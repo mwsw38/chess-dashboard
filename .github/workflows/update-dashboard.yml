@@ -1,0 +1,58 @@
+name: Daily Stockfish Chess Dashboard (go_lose_fast)
+
+on:
+  schedule:
+    # 20:30 UTC = 21:30 CET / 22:30 CEST (Vienna) every evening
+    - cron: "30 20 * * *"
+  workflow_dispatch:
+    inputs:
+      max_games:
+        description: "Max new games to analyze with Stockfish"
+        required: false
+        default: "20"
+      depth:
+        description: "Stockfish search depth"
+        required: false
+        default: "13"
+
+permissions:
+  contents: write
+
+jobs:
+  update-dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout chess-dashboard
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Stockfish and python-chess
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq stockfish
+          python3 -m pip install -q chess
+
+      - name: Run Stockfish analyzer and rebuild index.html
+        run: |
+          DEPTH="${{ github.event.inputs.depth || '13' }}"
+          MAX_GAMES="${{ github.event.inputs.max_games || '20' }}"
+          python3 scripts/analyze_chess.py \
+            --username go_lose_fast \
+            --months 2 \
+            --time-class rapid,blitz \
+            --stockfish --depth "$DEPTH" --max-sf-games "$MAX_GAMES" \
+            --only-new --state-file data/chess-state.json \
+            --json-out data/chess-data.json \
+            --html-out index.html
+
+      - name: Commit and publish updated GitHub Pages site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html data/chess-state.json data/chess-data.json
+          if ! git diff --cached --quiet; then
+            DATE_UTC=$(date -u +%Y-%m-%d)
+            git commit -m "Daily Stockfish dashboard update ($DATE_UTC)"
+            git push origin main
+          fi

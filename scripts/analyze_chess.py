@@ -1,0 +1,1178 @@
+#!/usr/bin/env python3
+"""Chess.com Leak, Clock & Stockfish Game Review Analyzer.
+
+Pulls recent games from the public Chess.com API (or parses a local PGN file),
+runs real Stockfish move-by-move analysis (Chess.com-style Accuracy %, move
+classifications, exact [%clk] time-pressure diagnostics), builds Daily (24h),
+Weekly (7d), and 60-Day Rolling summaries (with Vienna-time session fatigue and
+time-of-day analytics), and outputs Markdown + JSON + interactive HTML trainer.
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import math
+import re
+import shutil
+import statistics
+import sys
+import urllib.error
+import urllib.request
+from collections import Counter, defaultdict
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+
+USER_AGENT = "MartinChessAnalyzer/2.0 (contact: local-cli)"
+LOCAL_TZ = ZoneInfo("Europe/Vienna")
+
+WIN_RESULTS = {"win"}
+DRAW_RESULTS = {"agreed", "repetition", "stalemate", "insufficient", "50move", "timevsinsufficient"}
+LOSS_RESULTS = {"checkmated", "resigned", "timeout", "abandoned", "lose"}
+
+MATE_CP_CAP = 1500
+INACCURACY_CP = 100
+MISTAKE_CP = 200
+BLUNDER_CP = 300
+
+
+def http_get_json(url: str) -> Any:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def fetch_chesscom_games(username: str, months: int) -> list[dict[str, Any]]:
+    u = username.strip().lower()
+    archives_data = http_get_json(f"https://api.chess.com/pub/player/{u}/games/archives")
+    archives = archives_data.get("archives", [])
+    if not archives:
+        return []
+    selected = archives[-months:] if months > 0 else archives
+    all_games: list[dict[str, Any]] = []
+    for url in selected:
+        data = http_get_json(url)
+        all_games.extend(data.get("games", []))
+    return all_games
+
+
+def _extract_pgn_header(pgn: str, key: str) -> str:
+    m = re.search(rf'^\[{re.escape(key)}\s+"([^"]*)"\]', pgn, flags=re.MULTILINE)
+    return m.group(1) if m else ""
+
+
+def _count_full_moves(pgn: str) -> int:
+    body = re.sub(r'^\[.*?\]\s*$', "", pgn, flags=re.MULTILINE)
+    body = re.sub(r"\{[^}]*\}", " ", body)
+    nums = [int(x) for x in re.findall(r"\b(\d+)\.\s", body)]
+    return max(nums) if nums else 0
+
+
+def _parse_base_seconds(time_control: str) -> float:
+    m = re.match(r"^(\d+)", str(time_control or ""))
+    return float(m.group(1)) if m else 180.0
+
+
+def _opening_name_from_pgn(pgn: str) -> str:
+    eco_url = _extract_pgn_header(pgn, "ECOUrl")
+    eco = _extract_pgn_header(pgn, "ECO")
+    if eco_url:
+        slug = eco_url.rstrip("/").split("/")[-1]
+        parts = slug.replace("-", " ").split()
+        kept = []
+        for p in parts:
+            if re.match(r"^\d+\.", p):
+                break
+            kept.append(p)
+            if len(kept) >= 6:
+                break
+        name = " ".join(kept) or slug
+        return f"{eco} {name}".strip() if eco else name
+    opening = _extract_pgn_header(pgn, "Opening")
+    if opening:
+        return f"{eco} {opening}".strip() if eco else opening
+    return eco or "Unknown Opening"
+
+
+def parse_local_pgn(pgn_path: Path, username: str) -> list[dict[str, Any]]:
+    raw = pgn_path.read_text(encoding="utf-8", errors="replace")
+    chunks = re.split(r'\n\n(?=\[Event\s+")', raw.strip())
+    games = []
+    for idx, chunk in enumerate(chunks):
+        if not chunk.strip():
+            continue
+        white = _extract_pgn_header(chunk, "White")
+        black = _extract_pgn_header(chunk, "Black")
+        res = _extract_pgn_header(chunk, "Result")
+        tc = _extract_pgn_header(chunk, "TimeControl")
+        term = _extract_pgn_header(chunk, "Termination").lower()
+        w_elo = int(_extract_pgn_header(chunk, "WhiteElo") or 0)
+        b_elo = int(_extract_pgn_header(chunk, "BlackElo") or 0)
+
+        def _map_res(side: str) -> str:
+            if res == "1/2-1/2":
+                return "agreed"
+            won = (res == "1-0" and side == "white") or (res == "0-1" and side == "black")
+            if won:
+                return "win"
+            if "time" in term:
+                return "timeout"
+            if "checkmate" in term:
+                return "checkmated"
+            if "abandon" in term:
+                return "abandoned"
+            return "resigned"
+
+        base_sec = _parse_base_seconds(tc)
+        tclass = "bullet" if base_sec < 180 else ("blitz" if base_sec < 600 else "rapid")
+        games.append(
+            {
+                "time_class": tclass,
+                "time_control": tc,
+                "rules": "chess",
+                "end_time": idx + 1,
+                "url": _extract_pgn_header(chunk, "Link") or f"local://game/{idx+1}",
+                "pgn": chunk,
+                "white": {"username": white, "rating": w_elo, "result": _map_res("white")},
+                "black": {"username": black, "rating": b_elo, "result": _map_res("black")},
+            }
+        )
+    return games
+
+
+def normalize_games(raw_games: list[dict[str, Any]], username: str, time_classes: set[str]) -> list[dict[str, Any]]:
+    target = username.strip().lower()
+    norm = []
+    for g in raw_games:
+        if g.get("rules", "chess") != "chess":
+            continue
+        tc = str(g.get("time_class", "")).lower()
+        if time_classes and tc not in time_classes:
+            continue
+        w = g.get("white", {})
+        b = g.get("black", {})
+        w_name = str(w.get("username", "")).lower()
+        b_name = str(b.get("username", "")).lower()
+        if w_name == target:
+            color, me, opp = "white", w, b
+        elif b_name == target:
+            color, me, opp = "black", b, w
+        else:
+            continue
+
+        result_code = str(me.get("result", "")).lower()
+        if result_code in WIN_RESULTS:
+            outcome = "win"
+        elif result_code in DRAW_RESULTS:
+            outcome = "draw"
+        else:
+            outcome = "loss"
+
+        pgn = g.get("pgn") or ""
+        moves = _count_full_moves(pgn)
+        opening = _opening_name_from_pgn(pgn)
+        tc_raw = str(g.get("time_control") or _extract_pgn_header(pgn, "TimeControl") or "180")
+        url = g.get("url") or f"end:{g.get('end_time', 0)}:{color}:{opp.get('username', '')}"
+        norm.append(
+            {
+                "end_time": int(g.get("end_time") or 0),
+                "time_class": tc,
+                "time_control": tc_raw,
+                "base_sec": _parse_base_seconds(tc_raw),
+                "color": color,
+                "my_rating": int(me.get("rating") or 0),
+                "opp_name": str(opp.get("username") or "?"),
+                "opp_rating": int(opp.get("rating") or 0),
+                "outcome": outcome,
+                "result_code": result_code,
+                "moves": moves,
+                "opening": opening,
+                "url": url,
+                "pgn": pgn,
+            }
+        )
+    norm.sort(key=lambda x: x["end_time"])
+    return norm
+
+
+# ---------------------------------------------------------------------------
+# Accuracy % + Clock Parsing + Stockfish Game Review Engine
+# ---------------------------------------------------------------------------
+
+def win_prob(cp: int) -> float:
+    """Convert centipawns to expected win % (0–100), standard Chess.com/Lichess logistic."""
+    clamped = max(-1500, min(1500, cp))
+    return 50.0 + 50.0 * (2.0 / (1.0 + math.exp(-0.00368208 * clamped)) - 1.0)
+
+
+def move_accuracy_pct(cp_before: int, cp_after: int, matched_best: bool) -> float:
+    if matched_best:
+        return 100.0
+    wp_b = win_prob(cp_before)
+    wp_a = win_prob(cp_after)
+    delta = max(0.0, wp_b - wp_a)
+    acc = 103.1668 * math.exp(-0.04354 * delta) - 3.1669
+    return max(0.0, min(100.0, acc))
+
+
+def find_stockfish_binary(explicit: str | None = None) -> str | None:
+    if explicit and Path(explicit).exists():
+        return explicit
+    candidates = [
+        shutil.which("stockfish"),
+        "/usr/games/stockfish",
+        "/usr/bin/stockfish",
+        "/opt/homebrew/bin/stockfish",
+        "/usr/local/bin/stockfish",
+    ]
+    for c in candidates:
+        if c and Path(c).exists():
+            return c
+    return None
+
+
+def _score_to_cp_and_label(score_obj: Any, pov_white: bool) -> tuple[int, str, int | None]:
+    pov = score_obj.white() if pov_white else score_obj.black()
+    if pov.is_mate():
+        m = pov.mate()
+        assert m is not None
+        cp = MATE_CP_CAP if m > 0 else -MATE_CP_CAP
+        label = f"M{m}" if m > 0 else f"-M{abs(m)}"
+        return cp, label, m
+    raw_cp = pov.score(mate_score=MATE_CP_CAP) or 0
+    clamped = max(-MATE_CP_CAP, min(MATE_CP_CAP, raw_cp))
+    return clamped, f"{raw_cp / 100:+.2f}", None
+
+
+def _move_phase(fullmove_num: int) -> str:
+    if fullmove_num <= 12:
+        return "Opening"
+    if fullmove_num <= 30:
+        return "Middlegame"
+    return "Endgame"
+
+
+def _clock_bucket(clk_before: float | None) -> str:
+    if clk_before is None:
+        return "unknown"
+    if clk_before < 30.0:
+        return "time_trouble"
+    if clk_before < 60.0:
+        return "low_clock"
+    return "full_clock"
+
+
+def _analyze_single_game_stockfish(
+    engine: Any, game_rec: dict[str, Any], depth: int, movetime: float | None = None
+) -> dict[str, Any] | None:
+    import chess
+    import chess.engine
+    import chess.pgn
+
+    pgn_text = game_rec.get("pgn") or ""
+    if not pgn_text.strip():
+        return None
+    pgn_game = chess.pgn.read_game(io.StringIO(pgn_text))
+    if pgn_game is None:
+        return None
+
+    board = pgn_game.board()
+    my_white = game_rec["color"] == "white"
+    limit = chess.engine.Limit(time=movetime) if movetime else chess.engine.Limit(depth=depth)
+
+    cpls: list[int] = []
+    accs: list[float] = []
+    phase_cpls: dict[str, list[int]] = defaultdict(list)
+    phase_accs: dict[str, list[float]] = defaultdict(list)
+    events: list[dict[str, Any]] = []
+    class_counts = Counter()
+    ply_records: list[dict[str, Any]] = []
+
+    last_white_cp = 20
+    last_white_lbl = "+0.20"
+    my_prev_clk: float | None = game_rec.get("base_sec", 180.0)
+    clk_at_move_30: float | None = None
+
+    node = pgn_game
+    ply_idx = 0
+    while node.variations:
+        next_node = node.variation(0)
+        move = next_node.move
+        ply_idx += 1
+        is_my_turn = board.turn == (chess.WHITE if my_white else chess.BLACK)
+        fullmove = board.fullmove_number
+        fen_before = board.fen()
+        played_san = board.san(move)
+        played_uci = move.uci()
+
+        clk_after: float | None = None
+        try:
+            clk_after = next_node.clock()
+        except Exception:
+            clk_after = None
+
+        if not is_my_turn:
+            board.push(move)
+            ply_records.append(
+                {
+                    "ply": ply_idx,
+                    "fullmove": fullmove,
+                    "side": "w" if not my_white else "b",
+                    "mine": False,
+                    "san": played_san,
+                    "uci": played_uci,
+                    "eval_w_cp": last_white_cp,
+                    "eval_w_lbl": last_white_lbl,
+                    "best_uci": "",
+                    "best_san": "",
+                    "pv_san": [],
+                    "severity": "",
+                    "cls": "",
+                    "cp_loss": 0,
+                    "clk": round(clk_after, 1) if clk_after is not None else None,
+                    "spent": None,
+                }
+            )
+            node = next_node
+            continue
+
+        clk_before = my_prev_clk
+        spent_sec = round(max(0.0, clk_before - clk_after), 1) if (clk_before is not None and clk_after is not None) else None
+        if clk_after is not None:
+            my_prev_clk = clk_after
+        if fullmove == 30 and clk_at_move_30 is None and clk_after is not None:
+            clk_at_move_30 = round(clk_after, 1)
+
+        info_before = engine.analyse(board, limit)
+        cp_before, lbl_before, mate_before = _score_to_cp_and_label(info_before["score"], my_white)
+        best_pv = info_before.get("pv") or []
+        best_uci = best_pv[0].uci() if best_pv else ""
+        best_san = board.san(best_pv[0]) if best_pv else "?"
+        pv_san: list[str] = []
+        if best_pv:
+            pv_board = board.copy()
+            for pv_m in best_pv[:6]:
+                try:
+                    pv_san.append(pv_board.san(pv_m))
+                    pv_board.push(pv_m)
+                except Exception:
+                    break
+
+        board.push(move)
+
+        if board.is_checkmate():
+            phase = _move_phase(fullmove)
+            cpls.append(0)
+            accs.append(100.0)
+            phase_cpls[phase].append(0)
+            phase_accs[phase].append(100.0)
+            class_counts["Best"] += 1
+            last_white_cp = MATE_CP_CAP if my_white else -MATE_CP_CAP
+            last_white_lbl = "M0#" if my_white else "-M0#"
+            ply_records.append(
+                {
+                    "ply": ply_idx,
+                    "fullmove": fullmove,
+                    "side": "w" if my_white else "b",
+                    "mine": True,
+                    "san": played_san,
+                    "uci": played_uci,
+                    "eval_w_cp": last_white_cp,
+                    "eval_w_lbl": last_white_lbl,
+                    "best_uci": best_uci,
+                    "best_san": best_san,
+                    "pv_san": pv_san,
+                    "severity": "",
+                    "cls": "Best",
+                    "cp_loss": 0,
+                    "clk": round(clk_after, 1) if clk_after is not None else None,
+                    "spent": spent_sec,
+                }
+            )
+            node = next_node
+            continue
+
+        info_after = engine.analyse(board, limit)
+        cp_after, lbl_after, mate_after = _score_to_cp_and_label(info_after["score"], my_white)
+        w_cp_after, w_lbl_after, _ = _score_to_cp_and_label(info_after["score"], True)
+        last_white_cp, last_white_lbl = w_cp_after, w_lbl_after
+
+        matched_best = played_san == best_san
+        cp_loss = 0 if matched_best else max(0, cp_before - cp_after)
+        m_acc = move_accuracy_pct(cp_before, cp_after, matched_best)
+        decided = (cp_before >= 600 and cp_after >= 500) or (cp_before <= -600 and cp_after <= -600)
+
+        phase = _move_phase(fullmove)
+        cpls.append(cp_loss)
+        accs.append(m_acc)
+        phase_cpls[phase].append(cp_loss)
+        phase_accs[phase].append(m_acc)
+
+        missed_mate = (not matched_best) and (mate_before is not None and mate_before > 0) and (mate_after is None or mate_after <= 0)
+        allowed_mate = (not matched_best) and (mate_before is None or mate_before > 0) and (mate_after is not None and mate_after < 0)
+
+        severity = ""
+        if not decided:
+            if missed_mate or allowed_mate or cp_loss >= BLUNDER_CP:
+                severity = "Blunder"
+            elif cp_loss >= MISTAKE_CP:
+                severity = "Mistake"
+            elif cp_loss >= INACCURACY_CP:
+                severity = "Inaccuracy"
+
+        if severity:
+            mv_cls = severity
+        elif matched_best or cp_loss <= 10:
+            mv_cls = "Best"
+        elif cp_loss <= 35:
+            mv_cls = "Excellent"
+        else:
+            mv_cls = "Good"
+        class_counts[mv_cls] += 1
+
+        if severity in {"Blunder", "Mistake"}:
+            move_tag = f"{fullmove}.{played_san}" if my_white else f"{fullmove}...{played_san}"
+            note = ""
+            if missed_mate:
+                note = f" (missed {lbl_before})"
+            elif allowed_mate:
+                note = f" (allowed {lbl_after})"
+            clk_bucket = _clock_bucket(clk_before)
+            time_sink = bool(clk_before and spent_sec and clk_before > 20 and (spent_sec / clk_before) >= 0.22)
+            events.append(
+                {
+                    "id": f"{game_rec['url']}#{ply_idx}",
+                    "severity": severity,
+                    "fullmove": fullmove,
+                    "ply": ply_idx,
+                    "phase": phase,
+                    "move_tag": move_tag,
+                    "played": played_san,
+                    "played_uci": played_uci,
+                    "best": best_san,
+                    "best_uci": best_uci,
+                    "pv_san": pv_san,
+                    "fen_before": fen_before,
+                    "eval_before": lbl_before,
+                    "eval_after": lbl_after,
+                    "cp_loss": cp_loss,
+                    "note": note,
+                    "clk_before": round(clk_before, 1) if clk_before is not None else None,
+                    "spent_sec": spent_sec,
+                    "clk_bucket": clk_bucket,
+                    "time_sink": time_sink,
+                    "url": game_rec["url"],
+                    "color": game_rec["color"],
+                    "time_class": game_rec["time_class"],
+                    "outcome": game_rec["outcome"],
+                    "opening": game_rec["opening"],
+                    "opp_name": game_rec["opp_name"],
+                    "end_time": game_rec["end_time"],
+                }
+            )
+
+        ply_records.append(
+            {
+                "ply": ply_idx,
+                "fullmove": fullmove,
+                "side": "w" if my_white else "b",
+                "mine": True,
+                "san": played_san,
+                "uci": played_uci,
+                "eval_w_cp": w_cp_after,
+                "eval_w_lbl": w_lbl_after,
+                "best_uci": best_uci,
+                "best_san": best_san,
+                "pv_san": pv_san,
+                "severity": severity,
+                "cls": mv_cls,
+                "cp_loss": cp_loss,
+                "clk": round(clk_after, 1) if clk_after is not None else None,
+                "spent": spent_sec,
+            }
+        )
+        node = next_node
+
+    if not cpls:
+        return None
+
+    return {
+        "url": game_rec["url"],
+        "end_time": game_rec["end_time"],
+        "time_class": game_rec["time_class"],
+        "time_control": game_rec.get("time_control", ""),
+        "color": game_rec["color"],
+        "opp_name": game_rec["opp_name"],
+        "opp_rating": game_rec["opp_rating"],
+        "my_rating": game_rec["my_rating"],
+        "outcome": game_rec["outcome"],
+        "result_code": game_rec["result_code"],
+        "opening": game_rec["opening"],
+        "moves": game_rec["moves"],
+        "accuracy": round(statistics.mean(accs), 1),
+        "acpl": round(statistics.mean(cpls), 1),
+        "phase_acpl": {p: round(statistics.mean(v), 1) for p, v in phase_cpls.items() if v},
+        "phase_acc": {p: round(statistics.mean(v), 1) for p, v in phase_accs.items() if v},
+        "clk_at_30": clk_at_move_30,
+        "counts": {
+            "Best": class_counts["Best"],
+            "Excellent": class_counts["Excellent"],
+            "Good": class_counts["Good"],
+            "Inaccuracy": class_counts["Inaccuracy"],
+            "Mistake": class_counts["Mistake"],
+            "Blunder": class_counts["Blunder"],
+        },
+        "inaccuracies": class_counts["Inaccuracy"],
+        "mistakes": class_counts["Mistake"],
+        "blunders": class_counts["Blunder"],
+        "events": events,
+        "plies": ply_records,
+    }
+
+
+def run_stockfish_batch(
+    games: list[dict[str, Any]],
+    stockfish_path: str,
+    depth: int,
+    max_games: int,
+    threads: int = 2,
+    hash_mb: int = 128,
+) -> list[dict[str, Any]]:
+    import chess.engine
+
+    target_games = games[-max_games:] if max_games > 0 else games
+    results: list[dict[str, Any]] = []
+    engine = chess.engine.SimpleEngine.popen_uci(stockfish_path)
+    try:
+        try:
+            engine.configure({"Threads": threads, "Hash": hash_mb})
+        except Exception:
+            pass
+        for idx, g in enumerate(target_games, 1):
+            print(
+                f"  [Stockfish {idx}/{len(target_games)}] {g['time_class']} {g['color']} vs {g['opp_name']} ({g['outcome']}, {g['moves']}m)...",
+                file=sys.stderr,
+                flush=True,
+            )
+            res = _analyze_single_game_stockfish(engine, g, depth=depth)
+            if res:
+                results.append(res)
+    finally:
+        engine.quit()
+    return results
+
+
+# ---------------------------------------------------------------------------
+# Incremental State Tracking
+# ---------------------------------------------------------------------------
+
+def load_state(state_path: Path | None) -> dict[str, Any]:
+    if not state_path or not state_path.exists():
+        return {"seen_urls": [], "last_run_utc": None, "history": []}
+    try:
+        return json.loads(state_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return {"seen_urls": [], "last_run_utc": None, "history": []}
+
+
+def save_state(state_path: Path | None, state: dict[str, Any]) -> None:
+    if not state_path:
+        return
+    state_path.parent.mkdir(parents=True, exist_ok=True)
+    state["seen_urls"] = state.get("seen_urls", [])[-1200:]
+    state["history"] = state.get("history", [])[-150:]
+    state["last_run_utc"] = datetime.now(timezone.utc).isoformat()
+    state_path.write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------
+# Period & Habit Analytics (Daily / Weekly / 60-Day + Session Fatigue + Vienna TOD)
+# ---------------------------------------------------------------------------
+
+def _score_rate(subset: list[dict[str, Any]]) -> float:
+    if not subset:
+        return 0.0
+    w = sum(1 for x in subset if x["outcome"] == "win")
+    d = sum(1 for x in subset if x["outcome"] == "draw")
+    return ((w + 0.5 * d) / len(subset)) * 100.0
+
+
+def _compute_period_stats(
+    games: list[dict[str, Any]], sf_games: list[dict[str, Any]], label: str
+) -> dict[str, Any]:
+    total = len(games)
+    wins = sum(1 for g in games if g["outcome"] == "win")
+    draws = sum(1 for g in games if g["outcome"] == "draw")
+    losses = sum(1 for g in games if g["outcome"] == "loss")
+    rated = [g["my_rating"] for g in games if g["my_rating"] > 0]
+    rating_latest = rated[-1] if rated else 0
+    rating_delta = (rated[-1] - rated[0]) if len(rated) >= 2 else 0
+
+    by_color = {"white": [g for g in games if g["color"] == "white"], "black": [g for g in games if g["color"] == "black"]}
+    loss_games = [g for g in games if g["outcome"] == "loss"]
+    loss_mech = Counter(g["result_code"] for g in loss_games)
+
+    # Tilt check
+    after_win, after_loss = [], []
+    # Session fatigue (game # in a ≤30m session)
+    sess_buckets: dict[str, list[dict[str, Any]]] = {"1-3": [], "4-6": [], "7+": []}
+    # Vienna time-of-day
+    tod_buckets: dict[str, list[dict[str, Any]]] = {
+        "Morning (06-12)": [],
+        "Afternoon (12-18)": [],
+        "Evening (18-23)": [],
+        "Late Night (23-06)": [],
+    }
+    sess_pos = 0
+    prev_end = 0
+    for i, g in enumerate(games):
+        et = g["end_time"]
+        if i > 0 and et > 0 and prev_end > 0 and (et - prev_end) <= 1800:
+            sess_pos += 1
+            if games[i - 1]["outcome"] == "win":
+                after_win.append(g)
+            elif games[i - 1]["outcome"] == "loss":
+                after_loss.append(g)
+        else:
+            sess_pos = 1
+        prev_end = et
+
+        if sess_pos <= 3:
+            sess_buckets["1-3"].append(g)
+        elif sess_pos <= 6:
+            sess_buckets["4-6"].append(g)
+        else:
+            sess_buckets["7+"].append(g)
+
+        if et > 0:
+            hr = datetime.fromtimestamp(et, tz=LOCAL_TZ).hour
+            if 6 <= hr < 12:
+                tod_buckets["Morning (06-12)"].append(g)
+            elif 12 <= hr < 18:
+                tod_buckets["Afternoon (12-18)"].append(g)
+            elif 18 <= hr < 23:
+                tod_buckets["Evening (18-23)"].append(g)
+            else:
+                tod_buckets["Late Night (23-06)"].append(g)
+
+    # Stockfish + clock aggregates for this period
+    sf_events = [e for r in sf_games for e in r.get("events", [])]
+    blunders = [e for e in sf_events if e["severity"] == "Blunder"]
+    bl_phase = Counter(e["phase"] for e in blunders)
+    bl_clk = Counter(e.get("clk_bucket", "unknown") for e in blunders)
+    time_sinks = sum(1 for e in sf_events if e.get("time_sink"))
+    clk30_vals = [r["clk_at_30"] for r in sf_games if r.get("clk_at_30") is not None]
+
+    phase_acc = {}
+    phase_acpl = {}
+    for ph in ("Opening", "Middlegame", "Endgame"):
+        va = [r["phase_acc"][ph] for r in sf_games if ph in r.get("phase_acc", {})]
+        vc = [r["phase_acpl"][ph] for r in sf_games if ph in r.get("phase_acpl", {})]
+        if va:
+            phase_acc[ph] = round(statistics.mean(va), 1)
+        if vc:
+            phase_acpl[ph] = round(statistics.mean(vc), 1)
+
+    # Opening leaks (min 3 games for rolling/weekly, min 2 for daily)
+    min_op = 2 if total < 25 else 3
+    op_map: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for g in games:
+        op_map[(g["color"], g["opening"])].append(g)
+    openings = []
+    for (col, op), gs in op_map.items():
+        if len(gs) >= min_op:
+            openings.append(
+                {
+                    "color": col,
+                    "opening": op,
+                    "games": len(gs),
+                    "score_pct": round(_score_rate(gs), 1),
+                    "wins": sum(1 for x in gs if x["outcome"] == "win"),
+                    "draws": sum(1 for x in gs if x["outcome"] == "draw"),
+                    "losses": sum(1 for x in gs if x["outcome"] == "loss"),
+                }
+            )
+    openings.sort(key=lambda x: (x["score_pct"], -x["games"]))
+
+    # Rating curve downsampled
+    rated_games = [g for g in games if g["my_rating"] > 0]
+    step = max(1, len(rated_games) // 90)
+    rcurve = []
+    for i in range(0, len(rated_games), step):
+        g = rated_games[i]
+        dt = datetime.fromtimestamp(g["end_time"], tz=LOCAL_TZ).strftime("%b %d %H:%M") if g["end_time"] else f"#{i+1}"
+        rcurve.append([dt, g["my_rating"], g["time_class"][0]])
+    if rated_games and (not rcurve or rcurve[-1][1] != rated_games[-1]["my_rating"]):
+        g = rated_games[-1]
+        dt = datetime.fromtimestamp(g["end_time"], tz=LOCAL_TZ).strftime("%b %d %H:%M") if g["end_time"] else f"#{len(rated_games)}"
+        rcurve.append([dt, g["my_rating"], g["time_class"][0]])
+
+    return {
+        "label": label,
+        "total_games": total,
+        "wins": wins,
+        "draws": draws,
+        "losses": losses,
+        "score_pct": round(_score_rate(games), 1),
+        "rating_latest": rating_latest,
+        "rating_delta": rating_delta,
+        "rating_min": min(rated) if rated else 0,
+        "rating_max": max(rated) if rated else 0,
+        "white_score_pct": round(_score_rate(by_color["white"]), 1) if by_color["white"] else None,
+        "black_score_pct": round(_score_rate(by_color["black"]), 1) if by_color["black"] else None,
+        "sf_games_n": len(sf_games),
+        "avg_accuracy": round(statistics.mean(r["accuracy"] for r in sf_games), 1) if sf_games else None,
+        "avg_acpl": round(statistics.mean(r["acpl"] for r in sf_games), 1) if sf_games else None,
+        "phase_acc": phase_acc,
+        "phase_acpl": phase_acpl,
+        "blunders_total": len(blunders),
+        "blunders_by_phase": {
+            "Opening": bl_phase.get("Opening", 0),
+            "Middlegame": bl_phase.get("Middlegame", 0),
+            "Endgame": bl_phase.get("Endgame", 0),
+        },
+        "clock": {
+            "time_trouble_blunders": bl_clk.get("time_trouble", 0),
+            "low_clock_blunders": bl_clk.get("low_clock", 0),
+            "full_clock_blunders": bl_clk.get("full_clock", 0),
+            "time_sink_errors": time_sinks,
+            "avg_clk_at_30": round(statistics.mean(clk30_vals), 1) if clk30_vals else None,
+        },
+        "loss_mechanisms": dict(loss_mech.most_common()),
+        "tilt": {
+            "after_win_pct": round(_score_rate(after_win), 1) if after_win else None,
+            "after_win_n": len(after_win),
+            "after_loss_pct": round(_score_rate(after_loss), 1) if after_loss else None,
+            "after_loss_n": len(after_loss),
+        },
+        "session_fatigue": [
+            {"bucket": k, "games": len(v), "score_pct": round(_score_rate(v), 1) if v else None}
+            for k, v in sess_buckets.items()
+        ],
+        "time_of_day": [
+            {"slot": k, "games": len(v), "score_pct": round(_score_rate(v), 1) if v else None}
+            for k, v in tod_buckets.items()
+        ],
+        "openings": openings[:16],
+        "rating_curve": rcurve,
+    }
+
+
+def _daily_volume_bars(games: list[dict[str, Any]], days: int = 14) -> list[dict[str, Any]]:
+    now_local = datetime.now(LOCAL_TZ).date()
+    by_day: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for g in games:
+        if g["end_time"] > 0:
+            d = datetime.fromtimestamp(g["end_time"], tz=LOCAL_TZ).date().isoformat()
+            by_day[d].append(g)
+    out = []
+    for off in range(days - 1, -1, -1):
+        d = now_local - timedelta(days=off)
+        iso = d.isoformat()
+        gs = by_day.get(iso, [])
+        out.append(
+            {
+                "date": d.strftime("%b %d"),
+                "dow": d.strftime("%a"),
+                "games": len(gs),
+                "score_pct": round(_score_rate(gs), 1) if gs else None,
+            }
+        )
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Markdown Report Builder
+# ---------------------------------------------------------------------------
+
+def build_report(
+    username: str,
+    all_games: list[dict[str, Any]],
+    time_classes: set[str],
+    sf_results: list[dict[str, Any]] | None = None,
+    sf_depth: int = 13,
+    only_new_count: int | None = None,
+) -> str:
+    if not all_games:
+        return f"# Chess.com Analysis — `{username}`\n\nNo matching standard chess games found.\n"
+
+    sf_results = sf_results or []
+    now_ts = int(datetime.now(timezone.utc).timestamp())
+    daily_games = [g for g in all_games if g["end_time"] >= now_ts - 86400]
+    weekly_games = [g for g in all_games if g["end_time"] >= now_ts - 7 * 86400]
+    daily_sf = [r for r in sf_results if r["end_time"] >= now_ts - 86400]
+    weekly_sf = [r for r in sf_results if r["end_time"] >= now_ts - 7 * 86400]
+
+    p_day = _compute_period_stats(daily_games, daily_sf, "Last 24h")
+    p_week = _compute_period_stats(weekly_games, weekly_sf, "Last 7 Days")
+    p_roll = _compute_period_stats(all_games, sf_results, "60-Day Rolling")
+
+    now_vienna = datetime.now(LOCAL_TZ).strftime("%Y-%m-%d %H:%M %Z")
+    new_note = f" · New Stockfish games this run: **{only_new_count}**" if only_new_count is not None else ""
+    lines = [
+        f"# Chess.com Daily & Weekly Stockfish Report — `{username}`",
+        "",
+        f"*Updated {now_vienna} · Time classes: {', '.join(sorted(time_classes))} · Rolling window: **{p_roll['total_games']} games**{new_note}*",
+        "",
+        "## Daily vs. Weekly Snapshot",
+        "| Window | Games | Record | Score % | Rating (Δ) | Avg Accuracy | Blunders (<30s / Full) |",
+        "|---|---:|---|---:|---:|---:|---|",
+    ]
+    for p in (p_day, p_week, p_roll):
+        acc_s = f"{p['avg_accuracy']}%" if p["avg_accuracy"] is not None else "—"
+        delta_s = f"{p['rating_delta']:+d}" if p["total_games"] >= 2 else "0"
+        clk = p["clock"]
+        bl_s = f"{p['blunders_total']} ({clk['time_trouble_blunders']} / {clk['full_clock_blunders']})" if p["sf_games_n"] else "—"
+        lines.append(
+            f"| **{p['label']}** | {p['total_games']} | {p['wins']}W-{p['draws']}D-{p['losses']}L | "
+            f"{p['score_pct']}% | {p['rating_latest']} ({delta_s}) | {acc_s} | {bl_s} |"
+        )
+
+    if sf_results:
+        all_events = [e for r in sf_results for e in r.get("events", [])]
+        all_events.sort(key=lambda e: (e["severity"] != "Blunder", -e["cp_loss"]))
+        lines.extend(
+            [
+                "",
+                f"## Stockfish Game Review (Depth {sf_depth}, {len(sf_results)} games)",
+                "| Date | Color | vs Opponent | Result | Accuracy | ACPL | Move-30 Clock | ?? / ? | Link |",
+                "|---|---|---|---|---:|---:|---:|---:|---|",
+            ]
+        )
+        for r in reversed(sf_results):
+            dt = datetime.fromtimestamp(r["end_time"], tz=LOCAL_TZ).strftime("%Y-%m-%d") if r["end_time"] else "—"
+            c30 = f"{int(r['clk_at_30'])}s" if r.get("clk_at_30") is not None else "—"
+            link = f"[Game]({r['url']})" if r["url"].startswith("http") else "—"
+            lines.append(
+                f"| {dt} | {r['color']} | {r['opp_name']} ({r['opp_rating']}) | {r['outcome']} ({r['result_code']}) | "
+                f"**{r['accuracy']}%** | {r['acpl']:.0f} | {c30} | {r['blunders']} / {r['mistakes']} | {link} |"
+            )
+
+        if all_events:
+            lines.extend(
+                [
+                    "",
+                    "### Top Blunders & Clock Context",
+                    "| Severity | Phase | Move | Best | Eval Swing | Clock Left | Opponent | Link |",
+                    "|---|---|---|---|---|---:|---|---|",
+                ]
+            )
+            for e in all_events[:10]:
+                clk_s = f"{int(e['clk_before'])}s" if e.get("clk_before") is not None else "—"
+                flag = " ⏱" if e.get("clk_bucket") == "time_trouble" else ""
+                link = f"[Review]({e['url']})" if e["url"].startswith("http") else "—"
+                lines.append(
+                    f"| **{e['severity']}** | {e['phase']} | `{e['move_tag']}` | `{e['best']}` | "
+                    f"`{e['eval_before']} → {e['eval_after']}`{e['note']} | {clk_s}{flag} | {e['opp_name']} | {link} |"
+                )
+
+    lines.extend(["", "## Session Fatigue & Time-of-Day (Rolling)", "| Session Game # | Games | Score % |", "|---|---:|---:|"])
+    for b in p_roll["session_fatigue"]:
+        sc = f"{b['score_pct']}%" if b["score_pct"] is not None else "—"
+        lines.append(f"| Games {b['bucket']} | {b['games']} | {sc} |")
+
+    lines.extend(["", "| Time of Day (Vienna) | Games | Score % |", "|---|---:|---:|"])
+    for b in p_roll["time_of_day"]:
+        sc = f"{b['score_pct']}%" if b["score_pct"] is not None else "—"
+        lines.append(f"| {b['slot']} | {b['games']} | {sc} |")
+
+    return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------------------
+# Compact Dashboard Payload + Interactive HTML Renderer
+# ---------------------------------------------------------------------------
+
+def build_dashboard_payload(
+    username: str,
+    all_games: list[dict[str, Any]],
+    time_classes: set[str],
+    sf_results: list[dict[str, Any]],
+    sf_depth: int,
+    existing_json: Path | None = None,
+) -> dict[str, Any]:
+    merged_by_url: dict[str, dict[str, Any]] = {}
+    if existing_json and existing_json.exists():
+        try:
+            prev = json.loads(existing_json.read_text(encoding="utf-8"))
+            for g in prev.get("analyzed_games", []):
+                # Only keep v2 records that have accuracy field
+                if g.get("url") and "accuracy" in g:
+                    merged_by_url[g["url"]] = g
+        except Exception:
+            pass
+    for r in sf_results:
+        merged_by_url[r["url"]] = r
+    analyzed_games = sorted(merged_by_url.values(), key=lambda x: x.get("end_time", 0), reverse=True)[:15]
+
+    now_ts = int(datetime.now(timezone.utc).timestamp())
+    cutoff_24h = now_ts - 86400
+    cutoff_7d = now_ts - 7 * 86400
+
+    daily_games = [g for g in all_games if g["end_time"] >= cutoff_24h]
+    daily_label = "Last 24h"
+    if not daily_games and all_games:
+        # Fall back to the most recent active Vienna calendar day so Daily tab is never blank
+        latest_day = datetime.fromtimestamp(all_games[-1]["end_time"], tz=LOCAL_TZ).date()
+        daily_games = [
+            g for g in all_games
+            if g["end_time"] > 0 and datetime.fromtimestamp(g["end_time"], tz=LOCAL_TZ).date() == latest_day
+        ]
+        daily_label = f"Latest Day ({latest_day.strftime('%b %d')})"
+
+    daily_urls = {g["url"] for g in daily_games}
+    daily_sf = [r for r in analyzed_games if r["url"] in daily_urls]
+
+    weekly_games = [g for g in all_games if g["end_time"] >= cutoff_7d]
+    weekly_urls = {g["url"] for g in weekly_games}
+    weekly_sf = [r for r in analyzed_games if r["url"] in weekly_urls]
+
+    def _tc_pack(subset_games: list[dict[str, Any]], subset_sf: list[dict[str, Any]], label: str) -> dict[str, Any]:
+        out: dict[str, Any] = {"all": _compute_period_stats(subset_games, subset_sf, label)}
+        for tc in ("blitz", "rapid"):
+            tg = [g for g in subset_games if g["time_class"] == tc]
+            ts = [r for r in subset_sf if r["time_class"] == tc]
+            if tg:
+                out[tc] = _compute_period_stats(tg, ts, f"{label} · {tc.title()}")
+        return out
+
+    all_events = [e for r in analyzed_games for e in r.get("events", []) if e.get("fen_before") and e.get("best_uci")]
+    all_events.sort(key=lambda e: (e["severity"] != "Blunder", -e.get("cp_loss", 0)))
+
+    return {
+        "username": username,
+        "generated_vienna": datetime.now(LOCAL_TZ).strftime("%Y-%m-%d %H:%M %Z"),
+        "sf_depth": sf_depth,
+        "time_classes": sorted(time_classes),
+        "daily_volume": _daily_volume_bars(all_games, days=14),
+        "periods": {
+            "daily": _tc_pack(daily_games, daily_sf, daily_label),
+            "weekly": _tc_pack(weekly_games, weekly_sf, "Last 7 Days"),
+            "rolling": _tc_pack(all_games, analyzed_games, "60-Day Rolling"),
+        },
+        "analyzed_games": analyzed_games,
+        "puzzles": all_events[:25],
+    }
+
+
+def pack_payload_for_html(payload: dict[str, Any], max_games: int = 12, max_puzzles: int = 20) -> dict[str, Any]:
+    cls_code = {"Best": "S", "Excellent": "E", "Good": "G", "Inaccuracy": "I", "Mistake": "M", "Blunder": "B", "": ""}
+    packed_games = []
+    for g in payload.get("analyzed_games", [])[:max_games]:
+        plies = []
+        for p in g.get("plies", []):
+            pv = " ".join(p.get("pv_san") or []) if p.get("severity") in ("Blunder", "Mistake") else ""
+            plies.append([
+                p["uci"],
+                p["san"],
+                p["eval_w_cp"],
+                p["best_uci"] if p["mine"] else "",
+                p["best_san"] if p["mine"] else "",
+                cls_code.get(p.get("cls", ""), ""),
+                1 if p["mine"] else 0,
+                p.get("clk"),
+                p.get("spent"),
+                pv,
+            ])
+        packed_games.append({
+            "u": g["url"],
+            "t": g["end_time"],
+            "tc": g["time_class"],
+            "c": g["color"][0],
+            "on": g["opp_name"],
+            "or": g["opp_rating"],
+            "mr": g["my_rating"],
+            "o": g["outcome"],
+            "rc": g["result_code"],
+            "op": g["opening"],
+            "acc": g["accuracy"],
+            "ac": g["acpl"],
+            "c30": g.get("clk_at_30"),
+            "cnt": g.get("counts", {}),
+            "pl": plies,
+        })
+
+    packed_puzzles = []
+    for p in payload.get("puzzles", [])[:max_puzzles]:
+        packed_puzzles.append([
+            p.get("id") or f"{p['url']}#{p['ply']}",
+            p["severity"][0],
+            p["phase"],
+            p["color"][0],
+            p["move_tag"],
+            p["played_uci"],
+            p["best"],
+            p["best_uci"],
+            p["fen_before"],
+            p["eval_before"],
+            p["eval_after"],
+            p["opp_name"],
+            p["opening"],
+            p["url"],
+            p["ply"],
+            p.get("clk_before"),
+            p.get("clk_bucket", "unknown"),
+            " ".join((p.get("pv_san") or [])[:5]),
+        ])
+
+    return {
+        "username": payload["username"],
+        "generated_vienna": payload["generated_vienna"],
+        "sf_depth": payload["sf_depth"],
+        "daily_volume": payload["daily_volume"],
+        "periods": payload["periods"],
+        "games": packed_games,
+        "puzzles": packed_puzzles,
+    }
+
+
+def render_trainer_html(
+    payload: dict[str, Any],
+    output_html: Path,
+    standalone_theme: bool = True,
+    max_games: int = 12,
+    max_puzzles: int = 20,
+) -> None:
+    tpl_path = Path(__file__).parent / "chess_trainer_template.html"
+    if not tpl_path.exists():
+        raise FileNotFoundError(f"Missing HTML template: {tpl_path}")
+    tpl = tpl_path.read_text(encoding="utf-8")
+    packed = pack_payload_for_html(payload, max_games=max_games, max_puzzles=max_puzzles)
+    safe_json = json.dumps(packed, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
+    theme_block = ""
+    if standalone_theme:
+        # Authentic Chess.com dark charcoal + signature green palette for browser / GitHub Pages
+        theme_block = (
+            "<style>:root{"
+            "--background:#302e2b;--content:#262421;--card:#262421;--sidebar:#21201d;"
+            "--border:#3d3b37;--card-border:#3d3b37;--foreground:#f5f5f4;"
+            "--muted-foreground:#a8a29e;--primary:#81b64c;--primary-foreground:#16240c;"
+            "--secondary:#3c3934;--secondary-foreground:#e7e5e4;--accent:#81b64c;--link:#95cc5e;"
+            "--success:#81b64c;--warning:#e6912c;--error:#fa412d;"
+            "--chart-1:#81b64c;--chart-2:#26c2a3;--chart-3:#e6912c;--chart-4:#fa412d;"
+            "}</style>"
+        )
+    html_out = tpl.replace("__STANDALONE_THEME__", theme_block).replace("__CHESS_DATA_JSON__", safe_json)
+    output_html.parent.mkdir(parents=True, exist_ok=True)
+    output_html.write_text(html_out, encoding="utf-8")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Analyze Chess.com games for Daily/Weekly leaks, clock pressure & Stockfish blunders.")
+    parser.add_argument("--username", required=True, help="Chess.com username")
+    parser.add_argument("--months", type=int, default=2, help="Number of recent monthly archives to pull (default: 2)")
+    parser.add_argument("--time-class", default="rapid,blitz", help="Comma-separated time classes (rapid,blitz,bullet)")
+    parser.add_argument("--pgn", type=Path, default=None, help="Analyze a local PGN file instead of fetching live")
+    parser.add_argument("--stockfish", action="store_true", help="Run real Stockfish move-by-move blunder analysis")
+    parser.add_argument("--stockfish-bin", default=None, help="Explicit path to stockfish binary")
+    parser.add_argument("--depth", type=int, default=13, help="Stockfish search depth per move (default: 13)")
+    parser.add_argument("--max-sf-games", type=int, default=10, help="Max games to run through Stockfish per run (default: 10)")
+    parser.add_argument("--state-file", type=Path, default=None, help="JSON state file to track already-analyzed game URLs")
+    parser.add_argument("--only-new", action="store_true", help="With --state-file, only run Stockfish on unseen games")
+    parser.add_argument("--output", type=Path, default=None, help="Optional Markdown output file path")
+    parser.add_argument("--json-out", type=Path, default=None, help="Optional structured dashboard JSON output path")
+    parser.add_argument("--html-out", type=Path, default=None, help="Optional interactive HTML trainer output path")
+    args = parser.parse_args(argv)
+
+    tclasses = {x.strip().lower() for x in args.time_class.split(",") if x.strip()}
+    try:
+        if args.pgn:
+            raw = parse_local_pgn(args.pgn, args.username)
+        else:
+            raw = fetch_chesscom_games(args.username, args.months)
+    except urllib.error.HTTPError as e:
+        print(f"ERROR: Chess.com API returned HTTP {e.code} for user '{args.username}'.", file=sys.stderr)
+        return 1
+    except urllib.error.URLError as e:
+        print(f"ERROR: Could not reach Chess.com API ({e.reason}). Pass --pgn for offline analysis.", file=sys.stderr)
+        return 1
+
+    games = normalize_games(raw, args.username, tclasses)
+    state = load_state(args.state_file)
+    seen_set = set(state.get("seen_urls", []))
+
+    new_games = [g for g in games if g["url"] not in seen_set]
+    sf_results: list[dict[str, Any]] = []
+
+    if args.stockfish:
+        try:
+            import chess  # noqa: F401
+        except ImportError:
+            print("ERROR: --stockfish requires 'python-chess'. Install with: pip install chess", file=sys.stderr)
+            return 2
+        sf_bin = find_stockfish_binary(args.stockfish_bin)
+        if not sf_bin:
+            print("ERROR: Stockfish binary not found. Install with 'brew install stockfish' or 'apt install stockfish'.", file=sys.stderr)
+            return 2
+
+        sf_targets = new_games if (args.only_new and args.state_file) else games
+        is_initial_seed = bool(args.state_file) and len(seen_set) == 0
+        if sf_targets:
+            sf_results = run_stockfish_batch(
+                sf_targets, stockfish_path=sf_bin, depth=args.depth, max_games=args.max_sf_games
+            )
+            if is_initial_seed:
+                for g in games:
+                    if g["url"] not in seen_set:
+                        state.setdefault("seen_urls", []).append(g["url"])
+                        seen_set.add(g["url"])
+            for r in sf_results:
+                if r["url"] not in seen_set:
+                    state.setdefault("seen_urls", []).append(r["url"])
+                    seen_set.add(r["url"])
+                state.setdefault("history", []).append(
+                    {
+                        "url": r["url"],
+                        "end_time": r["end_time"],
+                        "tc": r["time_class"],
+                        "outcome": r["outcome"],
+                        "accuracy": r["accuracy"],
+                        "acpl": r["acpl"],
+                        "blunders": r["blunders"],
+                        "mistakes": r["mistakes"],
+                    }
+                )
+            save_state(args.state_file, state)
+        else:
+            save_state(args.state_file, state)
+    elif args.state_file:
+        for g in new_games:
+            state.setdefault("seen_urls", []).append(g["url"])
+        save_state(args.state_file, state)
+
+    payload = build_dashboard_payload(
+        args.username, games, tclasses, sf_results, sf_depth=args.depth, existing_json=args.json_out
+    )
+
+    if args.output:
+        only_new_cnt = len(sf_results) if (args.only_new and args.state_file) else None
+        report = build_report(
+            args.username,
+            games,
+            tclasses,
+            sf_results=payload["analyzed_games"],
+            sf_depth=args.depth,
+            only_new_count=only_new_cnt,
+        )
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(report, encoding="utf-8")
+
+    if args.json_out:
+        args.json_out.parent.mkdir(parents=True, exist_ok=True)
+        args.json_out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if args.html_out:
+        render_trainer_html(payload, args.html_out, standalone_theme=True)
+
+    if args.output or args.json_out or args.html_out:
+        print(f"OK: rolling={len(games)} new_sf={len(sf_results)} -> {args.output or args.html_out}")
+    else:
+        print(build_report(args.username, games, tclasses, sf_results=sf_results, sf_depth=args.depth))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

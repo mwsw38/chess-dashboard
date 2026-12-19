@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Chess Insights &amp; Game Review</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+__STANDALONE_THEME__
+<style>
+  /* Authentic Chess.com tournament green & cream board */
+  .sq-light { background-color: #eeeed2; }
+  .sq-dark  { background-color: #769656; }
+  .sq-last  { background-image: linear-gradient(rgba(246, 246, 105, 0.58), rgba(246, 246, 105, 0.58)); }
+  .sq-sel   { box-shadow: inset 0 0 0 3px #f6f669; }
+  .sq-hint  { box-shadow: inset 0 0 0 3px #26c2a3; }
+  .sq-bad   { background-image: linear-gradient(rgba(250, 65, 45, 0.52), rgba(250, 65, 45, 0.52)); }
+  .sq-check { background-image: radial-gradient(circle, rgba(250,65,45,0.9) 0%, rgba(250,65,45,0.18) 72%); }
+  .board-wrap { aspect-ratio: 1 / 1; position: relative; user-select: none; -webkit-user-select: none; }
+  .piece-svg { width: 88%; height: 88%; pointer-events: none; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,0.32)); }
+  .eval-fill { transition: height 0.22s ease; }
+  .cls-S { color: #81b64c; }
+  .cls-E { color: #96bc4b; }
+  .cls-G { color: #96bc4b; }
+  .cls-I { color: #f7c631; }
+  .cls-M { color: #e6912c; }
+  .cls-B { color: #fa412d; }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+<div class="max-w-6xl mx-auto px-3 sm:px-5 py-4 space-y-4">
+
+  <!-- Top Bar (Chess.com style) -->
+  <header class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-9 h-9 rounded-lg flex items-center justify-center font-black text-base shrink-0" style="background:#81b64c;color:#16240c;">♞</div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight" id="hdrTitle">go_lose_fast</h1>
+          <span class="text-xs font-mono px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]" id="hdrBadge">Stockfish</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] truncate" id="hdrSub"></p>
+      </div>
+    </div>
+    <nav class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap" role="tablist">
+      <button data-tab="report" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer">Daily &amp; Weekly</button>
+      <button data-tab="review" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer">Game Review &amp; Simulate</button>
+      <button data-tab="drills" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer">Blunder Queue</button>
+    </nav>
+  </header>
+
+  <!-- =================================================================== -->
+  <!-- TAB 1: DAILY & WEEKLY INSIGHTS REPORT                               -->
+  <!-- =================================================================== -->
+  <section id="tab-report" class="space-y-4">
+    <!-- Period & Time-Control Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5">
+      <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap">
+        <button data-period="daily" class="period-btn px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer">Daily</button>
+        <button data-period="weekly" class="period-btn px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer">Weekly (7d)</button>
+        <button data-period="rolling" class="period-btn px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer">60-Day</button>
+      </div>
+      <div class="flex items-center gap-1.5 text-xs" id="tcFilterRow">
+        <button data-tc="all" class="tc-btn px-2.5 py-1 rounded-md border font-semibold cursor-pointer">All</button>
+        <button data-tc="blitz" class="tc-btn px-2.5 py-1 rounded-md border font-semibold cursor-pointer">Blitz</button>
+        <button data-tc="rapid" class="tc-btn px-2.5 py-1 rounded-md border font-semibold cursor-pointer">Rapid</button>
+      </div>
+    </div>
+
+    <!-- KPI Strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="kpiGrid"></div>
+
+    <!-- Main Charts Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2 min-w-0">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h2 class="text-sm font-bold" id="ratingTitle">Rating Progression</h2>
+          <span class="text-xs font-mono text-[var(--muted-foreground)]" id="ratingHover">Hover or tap curve</span>
+        </div>
+        <div id="ratingChart" class="w-full overflow-x-auto"></div>
+      </div>
+
+      <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold">Accuracy &amp; Clock Pressure</h2>
+          <span class="text-xs text-[var(--muted-foreground)]" id="sfSampleLbl"></span>
+        </div>
+        <div id="phaseBars" class="space-y-2"></div>
+        <div class="pt-2.5 border-t border-[var(--border)] space-y-1.5" id="clockPanel"></div>
+      </div>
+    </div>
+
+    <!-- Weekly Volume, Session Fatigue & Vienna Time-of-Day Guardrails -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2 min-w-0">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold">Daily Volume (14d)</h2>
+          <span class="text-xs text-[var(--muted-foreground)]">Vienna time</span>
+        </div>
+        <div id="volumeChart" class="w-full overflow-x-auto"></div>
+        <p class="text-xs text-[var(--muted-foreground)]" id="volumeNote"></p>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5 min-w-0">
+        <div>
+          <h2 class="text-sm font-bold">Session Fatigue</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Win rate by game # in a sitting (≤30m gap)</p>
+        </div>
+        <div id="fatigueBars" class="space-y-2"></div>
+        <div class="pt-2 border-t border-[var(--border)] text-xs" id="tiltLine"></div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5 min-w-0">
+        <div>
+          <h2 class="text-sm font-bold">Time of Day (Vienna)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Spot when your play drops off</p>
+        </div>
+        <div id="todBars" class="space-y-2"></div>
+        <div class="pt-2 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)]" id="lossMechLine"></div>
+      </div>
+    </div>
+
+    <!-- Opening Leaks Explorer -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold">Opening Leaks Explorer</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Lowest scoring openings in selected period</p>
+        </div>
+        <div class="flex gap-1.5 text-xs">
+          <button data-op-filter="all" class="op-filter px-2.5 py-1 rounded-md border font-semibold cursor-pointer">All</button>
+          <button data-op-filter="white" class="op-filter px-2.5 py-1 rounded-md border font-semibold cursor-pointer">White</button>
+          <button data-op-filter="black" class="op-filter px-2.5 py-1 rounded-md border font-semibold cursor-pointer">Black</button>
+        </div>
+      </div>
+      <div id="openingsList" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 2: CHESS.COM GAME REVIEW & SIMULATOR                            -->
+  <!-- =================================================================== -->
+  <section id="tab-review" class="hidden space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5">
+      <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+        <label for="gameSelect" class="text-xs font-bold text-[var(--muted-foreground)]">Game:</label>
+        <select id="gameSelect" class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs font-medium max-w-full flex-1 min-w-[200px]"></select>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btnFlip" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">Flip</button>
+        <button id="btnArrow" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">Best Arrow: ON</button>
+        <a id="gameExternalLink" href="#" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] text-[var(--link)] border border-[var(--border)] no-underline">Chess.com ↗</a>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Left: Player Strip + Eval Bar + Green/Cream Board + Player Strip -->
+      <div class="lg:col-span-7 space-y-2 min-w-0">
+        <div class="max-w-[540px] space-y-1.5">
+          <!-- Top Player Banner -->
+          <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs">
+            <span class="font-bold truncate" id="topPlayerLbl">Opponent</span>
+            <span class="font-mono font-bold px-2 py-0.5 rounded bg-[var(--secondary)]" id="topClockLbl">--:--</span>
+          </div>
+
+          <!-- Eval Bar + Board -->
+          <div class="flex gap-2 items-stretch">
+            <div class="w-6 sm:w-7 rounded-md overflow-hidden border border-[var(--border)] bg-zinc-900 relative flex flex-col justify-end shrink-0" title="Stockfish Evaluation (White POV)">
+              <div id="evalWhiteBar" class="eval-fill bg-stone-100 w-full" style="height:50%"></div>
+              <span id="evalBarLabel" class="absolute inset-x-0 top-1 text-center text-[10px] font-mono font-bold text-stone-100 drop-shadow">0.0</span>
+            </div>
+            <div id="replayBoard" class="board-wrap flex-1 rounded-md overflow-hidden border border-[var(--border)] shadow-lg"></div>
+          </div>
+
+          <!-- Bottom Player Banner -->
+          <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs">
+            <span class="font-bold truncate" id="botPlayerLbl">go_lose_fast</span>
+            <span class="font-mono font-bold px-2 py-0.5 rounded bg-[var(--secondary)]" id="botClockLbl">--:--</span>
+          </div>
+
+          <!-- Clickable Eval Graph -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold">Advantage Graph</span>
+              <span class="text-[var(--muted-foreground)]">Click any move · <span style="color:#fa412d">●</span> ?? · <span style="color:#e6912c">●</span> ?</span>
+            </div>
+            <div id="evalGraph" class="w-full overflow-x-auto"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Chess.com Game Review Panel -->
+      <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3 min-w-0">
+        <!-- Game Review Score Header -->
+        <div id="reviewHeader" class="space-y-2 border-b border-[var(--border)] pb-3"></div>
+
+        <!-- Coach Callout -->
+        <div id="moveCommentary" class="text-xs p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] leading-relaxed"></div>
+
+        <!-- Simulation Banner -->
+        <div id="simBanner" class="hidden flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-[var(--secondary)] border border-[var(--primary)] text-xs">
+          <div>
+            <span class="font-bold text-[var(--primary)]" id="simModeTitle">Simulation Active</span>
+            <span class="text-[var(--muted-foreground)] ml-1" id="simStatus">Play your alternative line!</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btnSimUndo" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-bold cursor-pointer">Undo</button>
+            <button id="btnSimExit" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-bold cursor-pointer">Exit Sim</button>
+          </div>
+        </div>
+
+        <!-- Navigation & Simulate Buttons -->
+        <div class="space-y-2">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="btnStart" class="px-2.5 py-1.5 rounded-md text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">|◀</button>
+            <button id="btnPrev" class="flex-1 py-1.5 rounded-md text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">◀ Prev</button>
+            <button id="btnNext" class="flex-1 py-1.5 rounded-md text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Next ▶</button>
+            <button id="btnEnd" class="px-2.5 py-1.5 rounded-md text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">▶|</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button id="btnNextBlunder" class="py-1.5 px-2 rounded-lg text-xs font-bold text-white cursor-pointer" style="background:#fa412d;">Next ?? / ?</button>
+            <button id="btnSimBot" class="py-1.5 px-2 rounded-lg text-xs font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Play vs Bot</button>
+            <button id="btnSimFree" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Sandbox</button>
+          </div>
+        </div>
+
+        <!-- Move List -->
+        <div class="space-y-1">
+          <div class="text-xs font-bold text-[var(--muted-foreground)]">Move List (click to jump)</div>
+          <div id="moveList" class="grid grid-cols-2 gap-1 text-xs font-mono max-h-[290px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 3: PERSISTENT "FIX UNTIL MASTERED" BLUNDER QUEUE                -->
+  <!-- =================================================================== -->
+  <section id="tab-drills" class="hidden space-y-4">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div class="lg:col-span-7 min-w-0">
+        <div class="max-w-[520px]">
+          <div id="puzzleBoard" class="board-wrap w-full rounded-md overflow-hidden border border-[var(--border)] shadow-lg"></div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 space-y-3 min-w-0">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-extrabold uppercase tracking-wider" style="color:#81b64c;" id="pzCounter">Drill 1 / 1</span>
+            <span class="text-xs font-mono px-2 py-0.5 rounded-md bg-[var(--secondary)] border border-[var(--border)]" id="pzMasteryBadge">Mastered: 0</span>
+          </div>
+
+          <h2 class="text-sm sm:text-base font-extrabold leading-snug" id="pzHeadline"></h2>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed" id="pzContext"></p>
+
+          <div id="pzFeedback" class="p-3 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] leading-relaxed">
+            Find Stockfish's best move. Solve a blunder cleanly <strong>2×</strong> to mark it Mastered.
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button id="pzHint" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Hint</button>
+            <button id="pzShowBest" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Solution</button>
+            <button id="pzRetry" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Reset</button>
+            <button id="pzSimHere" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Play Out vs Bot</button>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-[var(--border)]">
+            <button id="pzPrev" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">← Prev</button>
+            <a id="pzExtLink" href="#" target="_blank" rel="noopener" class="text-xs text-[var(--link)] no-underline font-bold">Chess.com ↗</a>
+            <button id="pzNext" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Next →</button>
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex gap-1 text-xs">
+              <button data-pz-filter="due" class="pz-filter px-2.5 py-1 rounded-md border font-bold cursor-pointer">Due</button>
+              <button data-pz-filter="all" class="pz-filter px-2.5 py-1 rounded-md border font-bold cursor-pointer">All</button>
+              <button data-pz-filter="mastered" class="pz-filter px-2.5 py-1 rounded-md border font-bold cursor-pointer">Mastered</button>
+            </div>
+            <button id="pzResetAll" class="text-xs text-[var(--muted-foreground)] hover:underline cursor-pointer bg-transparent border-0">Reset Queue</button>
+          </div>
+          <div id="pzList" class="space-y-1 max-h-[250px] overflow-y-auto pr-1 text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const PACKED = __CHESS_DATA_JSON__;
+
+// =========================================================================
+// Unpack Compact Payload
+// =========================================================================
+const CLS_INFO = {
+  S: { name: "Best",       sym: "★",  color: "#81b64c" },
+  E: { name: "Excellent",  sym: "✓",  color: "#96bc4b" },
+  G: { name: "Good",       sym: "✓",  color: "#96bc4b" },
+  I: { name: "Inaccuracy", sym: "?!", color: "#f7c631" },
+  M: { name: "Mistake",    sym: "?",  color: "#e6912c" },
+  B: { name: "Blunder",    sym: "??", color: "#fa412d" },
+  "": { name: "", sym: "", color: "var(--muted-foreground)" }
+};
+const fmtCp = cp => cp >= 1450 ? "+M" : (cp <= -1450 ? "-M" : (cp >= 0 ? "+" : "") + (cp / 100).toFixed(2));
+const fmtClk = sec => {
+  if (sec === null || sec === undefined) return "--:--";
+  const s = Math.max(0, Math.round(sec));
+  const m = Math.floor(s / 60), r = s % 60;
+  return `${m}:${r < 10 ? "0" : ""}${r}`;
+};
+
+const DATA = {
+  username: PACKED.username,
+  generated_vienna: PACKED.generated_vienna,
+  sf_depth: PACKED.sf_depth,
+  daily_volume: PACKED.daily_volume || [],
+  periods: PACKED.periods || {},
+  games: (PACKED.games || []).map(g => ({
+    url: g.u, end_time: g.t, time_class: g.tc, color: g.c === "w" ? "white" : "black",
+    opp_name: g.on, opp_rating: g.or, my_rating: g.mr, outcome: g.o, result_code: g.rc,
+    opening: g.op, accuracy: g.acc, acpl: g.ac, clk_at_30: g.c30, counts: g.cnt || {},
+    plies: (g.pl || []).map((p, i) => ({
+      ply: i + 1, fullmove: Math.floor(i / 2) + 1, side: i % 2 === 0 ? "w" : "b",
+      uci: p[0], san: p[1], eval_w_cp: p[2], eval_w_lbl: fmtCp(p[2]),
+      best_uci: p[3], best_san: p[4], cls: p[5] || "", mine: p[6] === 1,
+      clk: p[7], spent: p[8], pv_san: p[9] ? p[9].split(" ") : []
+    }))
+  })),
+  puzzles: (PACKED.puzzles || []).map(p => ({
+    id: p[0], severity: p[1] === "B" ? "Blunder" : "Mistake", phase: p[2],
+    color: p[3] === "w" ? "white" : "black", move_tag: p[4], played_uci: p[5],
+    best: p[6], best_uci: p[7], fen_before: p[8], eval_before: p[9], eval_after: p[10],
+    opp_name: p[11], opening: p[12], url: p[13], ply: p[14],
+    clk_before: p[15], clk_bucket: p[16], pv_san: p[17] ? p[17].split(" ") : []
+  }))
+};
+
+// =========================================================================
+// Self-Contained Chess Engine (FEN, Legal Moves, UCI, Depth-3 Sparring Bot)
+// =========================================================================
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const FILES = "abcdefgh";
+const PIECE_VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+
+function sqToRC(sq) { return [8 - parseInt(sq[1], 10), FILES.indexOf(sq[0])]; }
+function rcToSq(r, c) { return FILES[c] + (8 - r); }
+function isWhitePiece(p) { return p && p === p.toUpperCase(); }
+function pieceColor(p) { return !p ? null : (p === p.toUpperCase() ? "w" : "b"); }
+
+function parseFEN(fen) {
+  const parts = fen.split(" ");
+  const rows = parts[0].split("/");
+  const board = Array.from({ length: 8 }, () => Array(8).fill(null));
+  for (let r = 0; r < 8; r++) {
+    let c = 0;
+    for (const ch of rows[r]) {
+      if (ch >= "1" && ch <= "8") c += parseInt(ch, 10);
+      else board[r][c++] = ch;
+    }
+  }
+  return { board, turn: parts[1] || "w", castling: parts[2] || "-", ep: parts[3] && parts[3] !== "-" ? parts[3] : null, half: parseInt(parts[4] || "0", 10), full: parseInt(parts[5] || "1", 10) };
+}
+
+function cloneState(s) { return { board: s.board.map(r => r.slice()), turn: s.turn, castling: s.castling, ep: s.ep, half: s.half, full: s.full }; }
+
+function isSquareAttacked(board, tr, tc, byColor) {
+  const pr = byColor === "w" ? tr + 1 : tr - 1, pawn = byColor === "w" ? "P" : "p";
+  if (pr >= 0 && pr < 8) {
+    if (tc > 0 && board[pr][tc - 1] === pawn) return true;
+    if (tc < 7 && board[pr][tc + 1] === pawn) return true;
+  }
+  const kn = byColor === "w" ? "N" : "n";
+  for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+    const r = tr + dr, c = tc + dc;
+    if (r >= 0 && r < 8 && c >= 0 && c < 8 && board[r][c] === kn) return true;
+  }
+  const kg = byColor === "w" ? "K" : "k";
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+    if (!dr && !dc) continue;
+    const r = tr + dr, c = tc + dc;
+    if (r >= 0 && r < 8 && c >= 0 && c < 8 && board[r][c] === kg) return true;
+  }
+  const bq = byColor === "w" ? ["B","Q"] : ["b","q"];
+  for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
+    let r = tr + dr, c = tc + dc;
+    while (r >= 0 && r < 8 && c >= 0 && c < 8) { const p = board[r][c]; if (p) { if (bq.includes(p)) return true; break; } r += dr; c += dc; }
+  }
+  const rq = byColor === "w" ? ["R","Q"] : ["r","q"];
+  for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+    let r = tr + dr, c = tc + dc;
+    while (r >= 0 && r < 8 && c >= 0 && c < 8) { const p = board[r][c]; if (p) { if (rq.includes(p)) return true; break; } r += dr; c += dc; }
+  }
+  return false;
+}
+
+function findKing(board, color) {
+  const k = color === "w" ? "K" : "k";
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (board[r][c] === k) return [r, c];
+  return null;
+}
+function inCheck(board, color) { const k = findKing(board, color); return k ? isSquareAttacked(board, k[0], k[1], color === "w" ? "b" : "w") : false; }
+
+function applyMoveRaw(state, mv) {
+  const ns = cloneState(state), b = ns.board, p = b[mv.fr][mv.fc], color = pieceColor(p), low = p.toLowerCase(), captured = b[mv.tr][mv.tc];
+  b[mv.tr][mv.tc] = mv.promo ? (color === "w" ? mv.promo.toUpperCase() : mv.promo.toLowerCase()) : p;
+  b[mv.fr][mv.fc] = null;
+  if (low === "p" && mv.epCap) b[mv.fr][mv.tc] = null;
+  if (low === "k" && Math.abs(mv.tc - mv.fc) === 2) {
+    if (mv.tc === 6) { b[mv.tr][5] = b[mv.tr][7]; b[mv.tr][7] = null; }
+    else if (mv.tc === 2) { b[mv.tr][3] = b[mv.tr][0]; b[mv.tr][0] = null; }
+  }
+  let cr = ns.castling;
+  if (p === "K") cr = cr.replace("K", "").replace("Q", "");
+  if (p === "k") cr = cr.replace("k", "").replace("q", "");
+  if ((mv.fr === 7 && mv.fc === 0) || (mv.tr === 7 && mv.tc === 0)) cr = cr.replace("Q", "");
+  if ((mv.fr === 7 && mv.fc === 7) || (mv.tr === 7 && mv.tc === 7)) cr = cr.replace("K", "");
+  if ((mv.fr === 0 && mv.fc === 0) || (mv.tr === 0 && mv.tc === 0)) cr = cr.replace("q", "");
+  if ((mv.fr === 0 && mv.fc === 7) || (mv.tr === 0 && mv.tc === 7)) cr = cr.replace("k", "");
+  ns.castling = cr || "-";
+  ns.ep = (low === "p" && Math.abs(mv.tr - mv.fr) === 2) ? rcToSq((mv.fr + mv.tr) / 2, mv.fc) : null;
+  ns.half = (low === "p" || captured) ? 0 : ns.half + 1;
+  if (color === "b") ns.full += 1;
+  ns.turn = color === "w" ? "b" : "w";
+  return ns;
+}
+
+function generateLegalMoves(state) {
+  const b = state.board, us = state.turn, them = us === "w" ? "b" : "w", pseudo = [];
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = b[r][c]; if (!p || pieceColor(p) !== us) continue;
+    const low = p.toLowerCase();
+    if (low === "p") {
+      const dir = us === "w" ? -1 : 1, startRow = us === "w" ? 6 : 1, promoRow = us === "w" ? 0 : 7, r1 = r + dir;
+      if (r1 >= 0 && r1 < 8 && !b[r1][c]) {
+        if (r1 === promoRow) { for (const pr of ["q","r","b","n"]) pseudo.push({ fr: r, fc: c, tr: r1, tc: c, promo: pr }); }
+        else { pseudo.push({ fr: r, fc: c, tr: r1, tc: c }); const r2 = r + 2 * dir; if (r === startRow && !b[r2][c]) pseudo.push({ fr: r, fc: c, tr: r2, tc: c }); }
+      }
+      for (const dc of [-1, 1]) {
+        const nc = c + dc; if (nc < 0 || nc > 7 || r1 < 0 || r1 > 7) continue;
+        const target = b[r1][nc];
+        if (target && pieceColor(target) === them) {
+          if (r1 === promoRow) { for (const pr of ["q","r","b","n"]) pseudo.push({ fr: r, fc: c, tr: r1, tc: nc, promo: pr }); }
+          else pseudo.push({ fr: r, fc: c, tr: r1, tc: nc });
+        } else if (state.ep && rcToSq(r1, nc) === state.ep) pseudo.push({ fr: r, fc: c, tr: r1, tc: nc, epCap: true });
+      }
+    } else if (low === "n") {
+      for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && pieceColor(b[nr][nc]) !== us) pseudo.push({ fr: r, fc: c, tr: nr, tc: nc });
+      }
+    } else if (low === "b" || low === "r" || low === "q") {
+      const dirs = []; if (low !== "r") dirs.push([-1,-1],[-1,1],[1,-1],[1,1]); if (low !== "b") dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+      for (const [dr, dc] of dirs) {
+        let nr = r + dr, nc = c + dc;
+        while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+          if (!b[nr][nc]) pseudo.push({ fr: r, fc: c, tr: nr, tc: nc });
+          else { if (pieceColor(b[nr][nc]) === them) pseudo.push({ fr: r, fc: c, tr: nr, tc: nc }); break; }
+          nr += dr; nc += dc;
+        }
+      }
+    } else if (low === "k") {
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && pieceColor(b[nr][nc]) !== us) pseudo.push({ fr: r, fc: c, tr: nr, tc: nc });
+      }
+      const home = us === "w" ? 7 : 0;
+      if (r === home && c === 4 && !inCheck(b, us)) {
+        if (state.castling.includes(us === "w" ? "K" : "k") && !b[home][5] && !b[home][6] && !isSquareAttacked(b, home, 5, them) && !isSquareAttacked(b, home, 6, them)) pseudo.push({ fr: home, fc: 4, tr: home, tc: 6 });
+        if (state.castling.includes(us === "w" ? "Q" : "q") && !b[home][3] && !b[home][2] && !b[home][1] && !isSquareAttacked(b, home, 3, them) && !isSquareAttacked(b, home, 2, them)) pseudo.push({ fr: home, fc: 4, tr: home, tc: 2 });
+      }
+    }
+  }
+  return pseudo.filter(mv => !inCheck(applyMoveRaw(state, mv).board, us)).map(mv => ({ ...mv, uci: rcToSq(mv.fr, mv.fc) + rcToSq(mv.tr, mv.tc) + (mv.promo || "") }));
+}
+
+function applyUCI(state, uci) {
+  const legal = generateLegalMoves(state);
+  const found = legal.find(m => m.uci === uci) || legal.find(m => m.uci.startsWith(uci.slice(0, 4)));
+  return found ? { state: applyMoveRaw(state, found), move: found } : null;
+}
+
+function evalBoard(state) {
+  let score = 0; const b = state.board;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = b[r][c]; if (!p) continue;
+    const w = isWhitePiece(p), low = p.toLowerCase();
+    let v = PIECE_VAL[low];
+    const center = (3.5 - Math.abs(c - 3.5)) * 6 + (3.5 - Math.abs(r - 3.5)) * 6;
+    if (low === "p") v += (w ? (6 - r) : (r - 1)) * 12 + (c >= 2 && c <= 5 ? 8 : 0);
+    else if (low === "n" || low === "b") v += center;
+    score += w ? v : -v;
+  }
+  return state.turn === "w" ? score : -score;
+}
+
+function negamax(state, depth, alpha, beta) {
+  const moves = generateLegalMoves(state);
+  if (!moves.length) return inCheck(state.board, state.turn) ? (-19000 - depth) : 0;
+  if (depth === 0) return evalBoard(state);
+  moves.sort((a, b) => (state.board[b.tr][b.tc] ? PIECE_VAL[state.board[b.tr][b.tc].toLowerCase()] : 0) - (state.board[a.tr][a.tc] ? PIECE_VAL[state.board[a.tr][a.tc].toLowerCase()] : 0));
+  let best = -999999;
+  for (const mv of moves) {
+    const val = -negamax(applyMoveRaw(state, mv), depth - 1, -beta, -alpha);
+    if (val > best) best = val;
+    if (val > alpha) alpha = val;
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+
+function pickBotMove(state) {
+  const moves = generateLegalMoves(state); if (!moves.length) return null;
+  const depth = moves.length > 32 ? 2 : 3;
+  let bestMv = moves[0], bestVal = -999999, alpha = -999999;
+  moves.sort((a, b) => (state.board[b.tr][b.tc] ? 1 : 0) - (state.board[a.tr][a.tc] ? 1 : 0));
+  for (const mv of moves) {
+    const val = -negamax(applyMoveRaw(state, mv), depth - 1, -999999, -alpha);
+    if (val > bestVal) { bestVal = val; bestMv = mv; }
+    if (val > alpha) alpha = val;
+  }
+  return bestMv;
+}
+
+// =========================================================================
+// Staunton SVG Pieces & Chess.com Board Renderer
+// =========================================================================
+function pieceSVG(p) {
+  const w = isWhitePiece(p), fill = w ? "#ffffff" : "#1f1e1c", stroke = w ? "#22211e" : "#f5f5f4", detail = w ? "#22211e" : "#e7e5e4";
+  const paths = {
+    p: `<path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z"/>`,
+    r: `<path d="M9 39h27v-3H9v3zm3-3v-4h21v4H12zm-1-22V9h4v2h5V9h5v2h5V9h4v5l-3 3v12.5H14V17l-3-3z"/>`,
+    n: `<path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/>`,
+    b: `<path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2zM15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.5"/><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" fill="none" stroke="${detail}" stroke-width="1.6"/>`,
+    q: `<path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26zM9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/><circle cx="6" cy="12" r="2"/><circle cx="14" cy="9" r="2"/><circle cx="22.5" cy="8" r="2"/><circle cx="31" cy="9" r="2"/><circle cx="39" cy="12" r="2"/>`,
+    k: `<path d="M22.5 11.63V6M20 8h5" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/>`
+  };
+  return `<svg viewBox="0 0 45 45" class="piece-svg" fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round">${paths[p.toLowerCase()] || ""}</svg>`;
+}
+
+function renderBoard(container, state, opts) {
+  const { flipped = false, selected = null, legalTargets = [], lastMove = null, arrow = null, hintSq = null, badSq = null, badgeSq = null, badgeSym = "", badgeColor = "", onSquareClick = null } = opts;
+  const kingInCheck = inCheck(state.board, state.turn) ? findKing(state.board, state.turn) : null;
+  let html = `<div class="grid grid-cols-8 grid-rows-8 w-full h-full">`;
+  for (let vr = 0; vr < 8; vr++) for (let vc = 0; vc < 8; vc++) {
+    const r = flipped ? 7 - vr : vr, c = flipped ? 7 - vc : vc, sq = rcToSq(r, c), isLight = (r + c) % 2 === 0, piece = state.board[r][c];
+    let cls = isLight ? "sq-light" : "sq-dark";
+    if (lastMove && (lastMove.slice(0,2) === sq || lastMove.slice(2,4) === sq)) cls += " sq-last";
+    if (selected === sq) cls += " sq-sel";
+    if (hintSq === sq) cls += " sq-hint";
+    if (badSq === sq) cls += " sq-bad";
+    if (kingInCheck && kingInCheck[0] === r && kingInCheck[1] === c) cls += " sq-check";
+    const isTarget = legalTargets.includes(sq);
+    const coordCol = isLight ? "#769656" : "#eeeed2";
+    const rankLbl = vc === 0 ? `<span class="absolute top-0.5 left-1 text-[10px] font-bold pointer-events-none" style="color:${coordCol}">${8 - r}</span>` : "";
+    const fileLbl = vr === 7 ? `<span class="absolute bottom-0.5 right-1 text-[10px] font-bold pointer-events-none" style="color:${coordCol}">${FILES[c]}</span>` : "";
+    const dot = isTarget ? (piece ? `<span class="absolute inset-1 rounded-full border-[4px] border-black/25 pointer-events-none"></span>` : `<span class="w-3.5 h-3.5 rounded-full bg-black/20 pointer-events-none"></span>`) : "";
+    const badge = (badgeSq === sq && badgeSym) ? `<span class="absolute -top-0.5 -right-0.5 w-5 h-5 rounded-full text-[10px] font-black text-white flex items-center justify-center shadow pointer-events-none" style="background:${badgeColor}">${badgeSym}</span>` : "";
+    html += `<div data-sq="${sq}" class="${cls} relative flex items-center justify-center cursor-pointer">${rankLbl}${fileLbl}${piece ? pieceSVG(piece) : ""}${dot}${badge}</div>`;
+  }
+  html += `</div>`;
+  if (arrow && arrow.length >= 4) {
+    const [fr, fc] = sqToRC(arrow.slice(0, 2)), [tr, tc] = sqToRC(arrow.slice(2, 4));
+    const x1 = ((flipped ? 7 - fc : fc) + 0.5) * 100, y1 = ((flipped ? 7 - fr : fr) + 0.5) * 100;
+    const x2 = ((flipped ? 7 - tc : tc) + 0.5) * 100, y2 = ((flipped ? 7 - tr : tr) + 0.5) * 100;
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    const ex = x2 - (dx / len) * 24, ey = y2 - (dy / len) * 24;
+    html += `<svg viewBox="0 0 800 800" class="absolute inset-0 w-full h-full pointer-events-none">
+      <defs><marker id="arrHead" markerWidth="4.5" markerHeight="4.5" refX="2.5" refY="2.2" orient="auto"><polygon points="0 0, 4.5 2.2, 0 4.5" fill="rgba(129,182,76,0.94)"/></marker></defs>
+      <line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="rgba(129,182,76,0.88)" stroke-width="20" stroke-linecap="round" marker-end="url(#arrHead)"/>
+    </svg>`;
+  }
+  container.innerHTML = html;
+  if (onSquareClick) container.querySelectorAll("[data-sq]").forEach(el => el.addEventListener("click", () => onSquareClick(el.getAttribute("data-sq"))));
+}
+
+// =========================================================================
+// Header & Top Tabs
+// =========================================================================
+function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+document.getElementById("hdrTitle").textContent = `${DATA.username} · Chess Insights`;
+document.getElementById("hdrBadge").textContent = `Stockfish d${DATA.sf_depth}`;
+document.getElementById("hdrSub").textContent = `Updated ${DATA.generated_vienna} · ${DATA.games.length} Stockfish reviews · ${DATA.puzzles.length} blunder drills`;
+
+function setTab(name) {
+  ["report", "review", "drills"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== name));
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    const active = btn.getAttribute("data-tab") === name;
+    btn.style.background = active ? "#81b64c" : "";
+    btn.style.color = active ? "#16240c" : "";
+    btn.style.borderColor = active ? "#81b64c" : "";
+    btn.className = "tab-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer " +
+      (active ? "" : "bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)]");
+  });
+}
+document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => setTab(btn.getAttribute("data-tab"))));
+
+// =========================================================================
+// TAB 1: DAILY & WEEKLY REPORT RENDERER
+// =========================================================================
+let curPeriod = "weekly";
+let curTc = "all";
+let curOpFilter = "all";
+
+function getActivePeriodStats() {
+  const bucket = DATA.periods[curPeriod] || DATA.periods.rolling || {};
+  return bucket[curTc] || bucket.all || Object.values(bucket)[0];
+}
+
+function setPeriod(p) {
+  curPeriod = p;
+  document.querySelectorAll(".period-btn").forEach(b => {
+    const act = b.getAttribute("data-period") === p;
+    b.style.background = act ? "#81b64c" : "";
+    b.style.color = act ? "#16240c" : "";
+    b.style.borderColor = act ? "#81b64c" : "";
+    b.className = "period-btn px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer " +
+      (act ? "" : "bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]");
+  });
+  // Update TC button visibility based on available slices
+  const bucket = DATA.periods[curPeriod] || {};
+  document.querySelectorAll(".tc-btn").forEach(b => {
+    const tc = b.getAttribute("data-tc");
+    b.classList.toggle("hidden", tc !== "all" && !bucket[tc]);
+  });
+  if (curTc !== "all" && !bucket[curTc]) curTc = "all";
+  setTcFilter(curTc);
+}
+
+function setTcFilter(tc) {
+  curTc = tc;
+  document.querySelectorAll(".tc-btn").forEach(b => {
+    const act = b.getAttribute("data-tc") === tc;
+    b.className = "tc-btn px-2.5 py-1 rounded-md border font-semibold cursor-pointer " +
+      (act ? "bg-[var(--secondary)] text-[var(--foreground)] border-[var(--primary)]"
+           : "bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]");
+  });
+  renderReport();
+}
+
+document.querySelectorAll(".period-btn").forEach(b => b.addEventListener("click", () => setPeriod(b.getAttribute("data-period"))));
+document.querySelectorAll(".tc-btn").forEach(b => b.addEventListener("click", () => setTcFilter(b.getAttribute("data-tc"))));
+
+function renderReport() {
+  const s = getActivePeriodStats();
+  if (!s) return;
+
+  const deltaStr = s.rating_delta > 0 ? `+${s.rating_delta}` : `${s.rating_delta}`;
+  const deltaCol = s.rating_delta >= 0 ? "#81b64c" : "#fa412d";
+  const accVal = s.avg_accuracy !== null ? `${s.avg_accuracy}%` : "—";
+  const accSub = s.avg_acpl !== null ? `ACPL ${s.avg_acpl} · ${s.sf_games_n} Stockfish games` : "No Stockfish games in window";
+  const clk = s.clock || {};
+  const ttBl = clk.time_trouble_blunders || 0;
+  const fullBl = clk.full_clock_blunders || 0;
+  const c30 = clk.avg_clk_at_30 !== null && clk.avg_clk_at_30 !== undefined ? fmtClk(clk.avg_clk_at_30) : "—";
+
+  const kpis = [
+    { label: `Accuracy (${s.label})`, val: accVal, sub: accSub, accent: "#81b64c" },
+    { label: "Rating & Delta", val: `${s.rating_latest || "—"} <span class="text-sm font-bold" style="color:${deltaCol}">(${deltaStr})</span>`, sub: `Range: ${s.rating_min || "—"}–${s.rating_max || "—"}`, html: true },
+    { label: "Score & Record", val: `${s.score_pct}%`, sub: `${s.wins}W – ${s.draws}D – ${s.losses}L (${s.total_games}g)` },
+    { label: "Clock at Move 30", val: c30, sub: `${ttBl} blunders <30s · ${fullBl} full-clock` },
+  ];
+  document.getElementById("kpiGrid").innerHTML = kpis.map(k => `
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+      <div class="text-xs text-[var(--muted-foreground)] font-semibold">${esc(k.label)}</div>
+      <div class="text-xl sm:text-2xl font-black mt-0.5 tabular-nums" ${k.accent ? `style="color:${k.accent}"` : ""}>${k.html ? k.val : esc(k.val)}</div>
+      <div class="text-xs text-[var(--muted-foreground)] mt-1">${esc(k.sub)}</div>
+    </div>
+  `).join("");
+
+  // Rating Curve
+  document.getElementById("ratingTitle").textContent = `Rating Progression — ${s.label}`;
+  const pts = s.rating_curve || [];
+  if (pts.length >= 2) {
+    const W = 620, H = 195, padL = 44, padR = 16, padT = 16, padB = 26;
+    const vals = pts.map(p => p[1]);
+    const minR = Math.floor((Math.min(...vals) - 10) / 10) * 10;
+    const maxR = Math.ceil((Math.max(...vals) + 10) / 10) * 10;
+    const xOf = i => padL + (i / (pts.length - 1)) * (W - padL - padR);
+    const yOf = r => padT + (1 - (r - minR) / Math.max(1, maxR - minR)) * (H - padT - padB);
+    const dLine = pts.map((p, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(p[1]).toFixed(1)}`).join(" ");
+    const dArea = dLine + ` L${xOf(pts.length - 1).toFixed(1)},${H - padB} L${padL},${H - padB} Z`;
+    const gridSvg = [minR, Math.round((minR + maxR) / 2), maxR].map(v => `
+      <line x1="${padL}" y1="${yOf(v).toFixed(1)}" x2="${W - padR}" y2="${yOf(v).toFixed(1)}" stroke="var(--border)" stroke-dasharray="3 3"/>
+      <text x="${padL - 6}" y="${(yOf(v) + 4).toFixed(1)}" text-anchor="end" fill="var(--muted-foreground)" font-size="12">${v}</text>
+    `).join("");
+    document.getElementById("ratingChart").innerHTML = `
+      <svg id="rcSvg" viewBox="0 0 ${W} ${H}" class="w-full min-w-[300px] h-auto">
+        <defs><linearGradient id="rcGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#81b64c" stop-opacity="0.34"/><stop offset="100%" stop-color="#81b64c" stop-opacity="0.02"/></linearGradient></defs>
+        ${gridSvg}<path d="${dArea}" fill="url(#rcGrad)"/><path d="${dLine}" fill="none" stroke="#81b64c" stroke-width="2.6" stroke-linejoin="round"/>
+        <text x="${padL}" y="${H - 6}" fill="var(--muted-foreground)" font-size="12">${esc(pts[0][0])}</text>
+        <text x="${W - padR}" y="${H - 6}" text-anchor="end" fill="var(--muted-foreground)" font-size="12">${esc(pts[pts.length - 1][0])}</text>
+        <circle id="rcDot" cx="${xOf(pts.length - 1)}" cy="${yOf(pts[pts.length - 1][1])}" r="4.5" fill="#81b64c" stroke="var(--card)" stroke-width="2"/>
+      </svg>`;
+    const svg = document.getElementById("rcSvg"), dot = document.getElementById("rcDot"), lbl = document.getElementById("ratingHover");
+    const upd = (cx) => {
+      const rect = svg.getBoundingClientRect();
+      const rel = Math.max(0, Math.min(1, ((cx - rect.left) / rect.width * W - padL) / (W - padL - padR)));
+      const idx = Math.round(rel * (pts.length - 1)), p = pts[idx];
+      dot.setAttribute("cx", xOf(idx).toFixed(1)); dot.setAttribute("cy", yOf(p[1]).toFixed(1));
+      lbl.textContent = `${p[0]} · ${p[1]}`;
+    };
+    svg.addEventListener("mousemove", e => upd(e.clientX));
+    svg.addEventListener("touchmove", e => { if (e.touches[0]) upd(e.touches[0].clientX); }, { passive: true });
+  } else {
+    document.getElementById("ratingChart").innerHTML = `<div class="text-xs text-[var(--muted-foreground)] py-8 text-center">Need at least 2 games in this period to plot a curve.</div>`;
+  }
+
+  // Phase Accuracy & Clock Panel
+  document.getElementById("sfSampleLbl").textContent = s.sf_games_n ? `${s.sf_games_n} Stockfish games` : "Stats only";
+  const bp = s.blunders_by_phase || { Opening: 0, Middlegame: 0, Endgame: 0 };
+  const pa = s.phase_acc || {};
+  const phases = [
+    { name: "Opening", acc: pa.Opening, bl: bp.Opening || 0, col: "#81b64c" },
+    { name: "Middlegame", acc: pa.Middlegame, bl: bp.Middlegame || 0, col: "#e6912c" },
+    { name: "Endgame", acc: pa.Endgame, bl: bp.Endgame || 0, col: "#fa412d" },
+  ];
+  document.getElementById("phaseBars").innerHTML = phases.map(p => {
+    const pct = p.acc !== undefined ? p.acc : 0;
+    return `<div class="space-y-1">
+      <div class="flex justify-between text-xs"><span class="font-bold">${p.name}</span><span class="font-mono text-[var(--muted-foreground)]">${p.acc !== undefined ? p.acc + "% acc" : "—"} · <strong style="color:${p.bl ? '#fa412d' : 'var(--foreground)'}">${p.bl} ??</strong></span></div>
+      <div class="h-2.5 rounded-full bg-[var(--secondary)] overflow-hidden"><div class="h-full rounded-full" style="width:${Math.max(6, pct)}%;background:${p.col}"></div></div>
+    </div>`;
+  }).join("");
+
+  const lowBl = clk.low_clock_blunders || 0;
+  const sinkN = clk.time_sink_errors || 0;
+  document.getElementById("clockPanel").innerHTML = `
+    <div class="text-xs font-bold">Blunders by Clock Remaining</div>
+    <div class="grid grid-cols-3 gap-1.5 text-center text-xs">
+      <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"><div class="font-black text-sm" style="color:#fa412d">${ttBl}</div><div class="text-[var(--muted-foreground)]">&lt;30s</div></div>
+      <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"><div class="font-black text-sm" style="color:#e6912c">${lowBl}</div><div class="text-[var(--muted-foreground)]">30–60s</div></div>
+      <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"><div class="font-black text-sm" style="color:#81b64c">${fullBl}</div><div class="text-[var(--muted-foreground)]">&gt;60s</div></div>
+    </div>
+    <div class="text-xs text-[var(--muted-foreground)]">Time-sink errors (burned &gt;22% clock &amp; erred): <strong class="text-[var(--foreground)]">${sinkN}</strong></div>
+  `;
+
+  // 14-Day Volume Bar Chart
+  const vol = DATA.daily_volume || [];
+  const maxV = Math.max(5, ...vol.map(d => d.games));
+  const bw = 24, gap = 6, vW = vol.length * (bw + gap) + 12, vH = 115;
+  const barsSvg = vol.map((d, i) => {
+    const x = 6 + i * (bw + gap);
+    const bh = d.games ? Math.max(6, (d.games / maxV) * 74) : 2;
+    const y = 84 - bh;
+    const col = d.games === 0 ? "var(--secondary)" : (d.games > 8 ? "#e6912c" : "#81b64c");
+    return `<g>
+      <rect x="${x}" y="${y.toFixed(1)}" width="${bw}" height="${bh.toFixed(1)}" rx="4" fill="${col}"><title>${d.date}: ${d.games} games (${d.score_pct ?? "—"}%)</title></rect>
+      ${d.games ? `<text x="${x + bw/2}" y="${(y - 4).toFixed(1)}" text-anchor="middle" fill="var(--foreground)" font-size="11" font-weight="700">${d.games}</text>` : ""}
+      <text x="${x + bw/2}" y="102" text-anchor="middle" fill="var(--muted-foreground)" font-size="11">${d.dow.slice(0,2)}</text>
+    </g>`;
+  }).join("");
+  document.getElementById("volumeChart").innerHTML = `<svg viewBox="0 0 ${vW} ${vH}" class="w-full min-w-[260px] h-auto">${barsSvg}</svg>`;
+  const last7Total = vol.slice(-7).reduce((a, d) => a + d.games, 0);
+  document.getElementById("volumeNote").textContent = `Last 7 days: ${last7Total} rapid/blitz games (orange = >8 games/day).`;
+
+  // Session Fatigue Bars
+  document.getElementById("fatigueBars").innerHTML = (s.session_fatigue || []).map(b => {
+    const sc = b.score_pct;
+    const col = sc === null ? "var(--secondary)" : (sc < 45 ? "#fa412d" : (sc < 52 ? "#e6912c" : "#81b64c"));
+    return `<div class="space-y-1">
+      <div class="flex justify-between text-xs"><span class="font-semibold">Games ${esc(b.bucket)}</span><span class="font-mono">${sc !== null ? sc + "%" : "—"} <span class="text-[var(--muted-foreground)]">(${b.games}g)</span></span></div>
+      <div class="h-2 rounded-full bg-[var(--secondary)] overflow-hidden"><div class="h-full rounded-full" style="width:${sc !== null ? Math.max(6, sc) : 0}%;background:${col}"></div></div>
+    </div>`;
+  }).join("");
+  const tilt = s.tilt || {};
+  const tiltDiff = (tilt.after_loss_pct !== null && tilt.after_win_pct !== null) ? (tilt.after_loss_pct - tilt.after_win_pct) : 0;
+  document.getElementById("tiltLine").innerHTML = tilt.after_loss_pct !== null
+    ? `Post-loss check: <strong style="color:${tiltDiff <= -8 ? '#fa412d' : '#81b64c'}">${tilt.after_loss_pct}% after loss</strong> vs ${tilt.after_win_pct}% after win`
+    : `<span class="text-[var(--muted-foreground)]">Not enough consecutive games in this window for tilt check.</span>`;
+
+  // Vienna Time-of-Day Bars
+  document.getElementById("todBars").innerHTML = (s.time_of_day || []).map(b => {
+    const sc = b.score_pct;
+    const col = sc === null ? "var(--secondary)" : (sc < 45 ? "#fa412d" : (sc < 52 ? "#e6912c" : "#81b64c"));
+    return `<div class="space-y-1">
+      <div class="flex justify-between text-xs"><span class="font-semibold">${esc(b.slot)}</span><span class="font-mono">${sc !== null ? sc + "%" : "—"} <span class="text-[var(--muted-foreground)]">(${b.games}g)</span></span></div>
+      <div class="h-2 rounded-full bg-[var(--secondary)] overflow-hidden"><div class="h-full rounded-full" style="width:${sc !== null ? Math.max(6, sc) : 0}%;background:${col}"></div></div>
+    </div>`;
+  }).join("");
+  const mech = Object.entries(s.loss_mechanisms || {}).map(([k, v]) => `${k}: ${v}`).join(" · ");
+  document.getElementById("lossMechLine").textContent = `Losses: ${mech || "None in window"}`;
+
+  renderOpenings(curOpFilter);
+}
+
+function renderOpenings(filter) {
+  curOpFilter = filter;
+  document.querySelectorAll(".op-filter").forEach(b => {
+    const act = b.getAttribute("data-op-filter") === filter;
+    b.style.background = act ? "#81b64c" : "";
+    b.style.color = act ? "#16240c" : "";
+    b.style.borderColor = act ? "#81b64c" : "";
+    b.className = "op-filter px-2.5 py-1 rounded-md border font-semibold cursor-pointer " +
+      (act ? "" : "bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]");
+  });
+  const s = getActivePeriodStats();
+  const list = ((s && s.openings) || []).filter(o => filter === "all" || o.color === filter).slice(0, 12);
+  document.getElementById("openingsList").innerHTML = list.map(o => {
+    const col = o.score_pct < 35 ? "#fa412d" : (o.score_pct < 50 ? "#e6912c" : "#81b64c");
+    return `<div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+      <div class="flex items-center justify-between gap-2 text-xs">
+        <span class="font-semibold truncate" title="${esc(o.opening)}"><span class="inline-block w-2.5 h-2.5 rounded-full mr-1.5 align-middle border border-[var(--border)]" style="background:${o.color === 'white' ? '#f8fafc' : '#18181b'}"></span>${esc(o.opening)}</span>
+        <span class="font-mono font-bold shrink-0" style="color:${col}">${o.score_pct}%</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="flex-1 h-2 rounded-full bg-[var(--secondary)] overflow-hidden"><div class="h-full rounded-full" style="width:${Math.max(4, o.score_pct)}%;background:${col}"></div></div>
+        <span class="text-xs font-mono text-[var(--muted-foreground)] shrink-0">${o.wins}W-${o.draws}D-${o.losses}L</span>
+      </div></div>`;
+  }).join("") || `<div class="text-xs text-[var(--muted-foreground)]">Need repeated openings in this window (switch to Weekly or 60-Day).</div>`;
+}
+document.querySelectorAll(".op-filter").forEach(b => b.addEventListener("click", () => renderOpenings(b.getAttribute("data-op-filter"))));
+
+// =========================================================================
+// TAB 2: CHESS.COM GAME REVIEW & SIMULATOR
+// =========================================================================
+let curGameIdx = 0, curPly = 0, replayStates = [], replayFlipped = false, showBestArrow = true;
+let simMode = null, simHistory = [], simLastMove = null, simSelected = null, simHumanColor = "w";
+
+function initReviewTab() {
+  const sel = document.getElementById("gameSelect");
+  sel.innerHTML = DATA.games.map((g, i) => {
+    const dt = g.end_time ? new Date(g.end_time * 1000).toISOString().slice(0, 10) : "";
+    const tag = g.outcome === "win" ? "WIN" : (g.outcome === "loss" ? "LOSS" : "DRAW");
+    const bl = (g.counts && g.counts.Blunder) || 0;
+    return `<option value="${i}">${dt} · ${tag} (${g.color[0].toUpperCase()}) vs ${g.opp_name} (${g.opp_rating}) · ${g.accuracy}% acc · ${bl}??</option>`;
+  }).join("");
+  sel.addEventListener("change", () => loadGame(parseInt(sel.value, 10)));
+  if (DATA.games.length) loadGame(0);
+}
+
+function loadGame(idx, jumpPly = 0) {
+  curGameIdx = idx;
+  document.getElementById("gameSelect").value = String(idx);
+  const g = DATA.games[idx];
+  simMode = null; simSelected = null;
+  document.getElementById("simBanner").classList.add("hidden");
+  replayFlipped = g.color === "black";
+  replayStates = [parseFEN(START_FEN)];
+  let st = replayStates[0];
+  for (const pl of g.plies || []) { const res = applyUCI(st, pl.uci); st = res ? res.state : cloneState(st); replayStates.push(st); }
+  curPly = Math.max(0, Math.min(jumpPly, replayStates.length - 1));
+  document.getElementById("gameExternalLink").href = g.url || "#";
+  renderReviewHeader(g); renderEvalGraph(g); renderMoveList(g); renderReplayBoard();
+}
+
+function renderReviewHeader(g) {
+  const c = g.counts || {};
+  const resCol = g.outcome === "win" ? "#81b64c" : (g.outcome === "loss" ? "#fa412d" : "#e6912c");
+  document.getElementById("reviewHeader").innerHTML = `
+    <div class="flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="font-extrabold text-sm truncate">vs ${esc(g.opp_name)} (${g.opp_rating})</div>
+        <div class="text-xs text-[var(--muted-foreground)] truncate">${esc(g.opening)}</div>
+      </div>
+      <div class="text-right shrink-0">
+        <div class="text-lg font-black tabular-nums" style="color:#81b64c">${g.accuracy}%</div>
+        <div class="text-xs font-bold uppercase" style="color:${resCol}">${esc(g.outcome)} (${esc(g.result_code)})</div>
+      </div>
+    </div>
+    <div class="grid grid-cols-5 gap-1 text-center text-xs font-mono">
+      <div class="p-1.5 rounded bg-[var(--background)] border border-[var(--border)]"><div class="font-black" style="color:#81b64c">★ ${c.Best || 0}</div><div class="text-[11px] text-[var(--muted-foreground)]">Best</div></div>
+      <div class="p-1.5 rounded bg-[var(--background)] border border-[var(--border)]"><div class="font-black" style="color:#96bc4b">✓ ${(c.Excellent || 0) + (c.Good || 0)}</div><div class="text-[11px] text-[var(--muted-foreground)]">Good</div></div>
+      <div class="p-1.5 rounded bg-[var(--background)] border border-[var(--border)]"><div class="font-black" style="color:#f7c631">?! ${c.Inaccuracy || 0}</div><div class="text-[11px] text-[var(--muted-foreground)]">Inacc</div></div>
+      <div class="p-1.5 rounded bg-[var(--background)] border border-[var(--border)]"><div class="font-black" style="color:#e6912c">? ${c.Mistake || 0}</div><div class="text-[11px] text-[var(--muted-foreground)]">Mist</div></div>
+      <div class="p-1.5 rounded bg-[var(--background)] border border-[var(--border)]"><div class="font-black" style="color:#fa412d">?? ${c.Blunder || 0}</div><div class="text-[11px] text-[var(--muted-foreground)]">Blund</div></div>
+    </div>
+  `;
+}
+
+function renderMoveList(g) {
+  const plies = g.plies || [];
+  let html = "";
+  for (let i = 0; i < plies.length; i += 2) {
+    const w = plies[i], b = plies[i + 1];
+    const fmt = (p, plyNum) => {
+      if (!p) return `<div></div>`;
+      const ci = CLS_INFO[p.cls] || CLS_INFO[""];
+      const badge = (p.mine && (p.cls === "B" || p.cls === "M" || p.cls === "I"))
+        ? `<span class="font-black ml-0.5" style="color:${ci.color}">${ci.sym}</span>` : "";
+      const active = plyNum === curPly && !simMode;
+      const st = active ? `style="background:#81b64c;color:#16240c;"` : "";
+      return `<button data-ply="${plyNum}" ${st} class="text-left px-2 py-1 rounded ${active ? "font-bold" : "hover:bg-[var(--secondary)]"} cursor-pointer truncate flex items-center justify-between gap-1">
+        <span>${p.side === "w" ? p.fullmove + "." : ""}${esc(p.san)}${badge}</span>
+        ${p.clk !== null && p.clk !== undefined ? `<span class="text-[10px] opacity-65">${fmtClk(p.clk)}</span>` : ""}
+      </button>`;
+    };
+    html += fmt(w, i + 1) + fmt(b, i + 2);
+  }
+  const ml = document.getElementById("moveList");
+  ml.innerHTML = html;
+  ml.querySelectorAll("[data-ply]").forEach(btn => btn.addEventListener("click", () => {
+    exitSim(); curPly = parseInt(btn.getAttribute("data-ply"), 10); renderReplayBoard(); renderMoveList(g);
+  }));
+}
+
+function renderEvalGraph(g) {
+  const plies = g.plies || []; if (!plies.length) return;
+  const W = 540, H = 90, pad = 10;
+  const clamp = cp => Math.max(-700, Math.min(700, cp));
+  const xOf = i => pad + (i / Math.max(1, plies.length - 1)) * (W - 2 * pad);
+  const yOf = cp => (H / 2) - (clamp(cp) / 700) * (H / 2 - pad);
+  const path = plies.map((p, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(p.eval_w_cp).toFixed(1)}`).join(" ");
+  const dots = plies.map((p, i) => (p.cls === "B" || p.cls === "M")
+    ? `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(p.eval_w_cp).toFixed(1)}" r="4" fill="${p.cls === "B" ? "#fa412d" : "#e6912c"}"/>` : "").join("");
+  document.getElementById("evalGraph").innerHTML = `
+    <svg id="egSvg" viewBox="0 0 ${W} ${H}" class="w-full min-w-[260px] h-auto cursor-pointer">
+      <line x1="${pad}" y1="${H/2}" x2="${W - pad}" y2="${H/2}" stroke="var(--border)" stroke-dasharray="3 3"/>
+      <path d="${path}" fill="none" stroke="#81b64c" stroke-width="2.2"/>${dots}
+      <line id="egCursor" x1="${pad}" y1="4" x2="${pad}" y2="${H - 4}" stroke="#f6f669" stroke-width="1.8" opacity="0.9"/>
+    </svg>`;
+  const svg = document.getElementById("egSvg");
+  svg.addEventListener("click", (e) => {
+    const rect = svg.getBoundingClientRect();
+    const rel = Math.max(0, Math.min(1, ((e.clientX - rect.left) / rect.width * W - pad) / (W - 2 * pad)));
+    exitSim(); curPly = Math.max(1, Math.min(plies.length, Math.round(rel * (plies.length - 1)) + 1)); renderReplayBoard(); renderMoveList(g);
+  });
+}
+
+function latestClockForSide(plies, upToPly, sideChar) {
+  for (let i = upToPly - 1; i >= 0; i--) {
+    if (plies[i].side === sideChar && plies[i].clk !== null && plies[i].clk !== undefined) return plies[i].clk;
+  }
+  return null;
+}
+
+function renderReplayBoard() {
+  const g = DATA.games[curGameIdx], plies = g.plies || [];
+  const state = simMode ? simHistory[simHistory.length - 1] : replayStates[curPly];
+  const pl = curPly > 0 ? plies[curPly - 1] : null, nextPl = curPly < plies.length ? plies[curPly] : null;
+
+  // Player headers + live clocks
+  const topSide = replayFlipped ? "w" : "b";
+  const botSide = replayFlipped ? "b" : "w";
+  const meSide = g.color === "white" ? "w" : "b";
+  const fmtPlayer = side => side === meSide ? `${DATA.username} (${g.my_rating})` : `${g.opp_name} (${g.opp_rating})`;
+  document.getElementById("topPlayerLbl").textContent = (topSide === "w" ? "⬜ " : "⬛ ") + fmtPlayer(topSide);
+  document.getElementById("botPlayerLbl").textContent = (botSide === "w" ? "⬜ " : "⬛ ") + fmtPlayer(botSide);
+  const topClk = latestClockForSide(plies, curPly, topSide);
+  const botClk = latestClockForSide(plies, curPly, botSide);
+  document.getElementById("topClockLbl").textContent = "⏱ " + fmtClk(topClk);
+  document.getElementById("botClockLbl").textContent = "⏱ " + fmtClk(botClk);
+  document.getElementById("botClockLbl").style.color = (botClk !== null && botClk < 30) ? "#fa412d" : "";
+
+  // Eval bar
+  const wCp = pl ? pl.eval_w_cp : 20, wLbl = pl ? pl.eval_w_lbl : "+0.20";
+  const pct = Math.max(5, Math.min(95, 50 + (Math.max(-600, Math.min(600, wCp)) / 600) * 45));
+  document.getElementById("evalWhiteBar").style.height = `${pct}%`;
+  document.getElementById("evalBarLabel").textContent = wLbl;
+  const curLine = document.getElementById("egCursor");
+  if (curLine && plies.length > 1) {
+    const cx = 10 + (Math.max(0, curPly - 1) / (plies.length - 1)) * 520;
+    curLine.setAttribute("x1", cx.toFixed(1)); curLine.setAttribute("x2", cx.toFixed(1));
+  }
+
+  const legalTargets = (simMode && simSelected) ? generateLegalMoves(state).filter(m => m.uci.startsWith(simSelected)).map(m => m.uci.slice(2, 4)) : [];
+  let arrow = null, badSq = null, badgeSq = null, badgeSym = "", badgeColor = "";
+  if (!simMode) {
+    if (pl && pl.mine && pl.cls) {
+      const ci = CLS_INFO[pl.cls];
+      badgeSq = pl.uci.slice(2, 4); badgeSym = ci.sym; badgeColor = ci.color;
+      if (pl.cls === "B" || pl.cls === "M") badSq = pl.uci.slice(2, 4);
+    }
+    if (showBestArrow && nextPl && nextPl.mine && nextPl.best_uci) arrow = nextPl.best_uci;
+  }
+
+  renderBoard(document.getElementById("replayBoard"), state, {
+    flipped: replayFlipped, selected: simSelected, legalTargets,
+    lastMove: simMode ? simLastMove : (pl ? pl.uci : null),
+    arrow, badSq, badgeSq, badgeSym, badgeColor,
+    onSquareClick: simMode ? onSimSquareClick : null,
+  });
+
+  const comm = document.getElementById("moveCommentary");
+  if (simMode) {
+    const legal = generateLegalMoves(state);
+    comm.innerHTML = !legal.length
+      ? (inCheck(state.board, state.turn) ? `<strong style="color:#81b64c">Checkmate!</strong> ${state.turn === "w" ? "Black" : "White"} wins.` : `<strong>Stalemate!</strong> Draw.`)
+      : `<strong>${state.turn === "w" ? "White" : "Black"} to move</strong> (${simMode === "bot" ? "vs Bot" : "Free Sandbox"}). Click a piece to play.`;
+  } else if (!pl) {
+    comm.innerHTML = `Starting position. Press <strong>▶</strong> or click <strong>Next ?? / ?</strong> to inspect your critical moments.`;
+  } else if (pl.mine && (pl.cls === "B" || pl.cls === "M")) {
+    const ci = CLS_INFO[pl.cls];
+    const pv = (pl.pv_san || []).slice(0, 5).join(" ");
+    const clkTag = pl.clk !== null ? ` · Clock left: <strong>${fmtClk(pl.clk)}</strong>${pl.clk < 30 ? ' <span style="color:#fa412d">(Time Trouble!)</span>' : ""}` : "";
+    comm.innerHTML = `<span class="font-black" style="color:${ci.color}">${ci.sym} ${ci.name}:</span> <code>${esc(pl.san)}</code> (Eval <code>${esc(pl.eval_w_lbl)}</code>${clkTag}).<br/>Stockfish preferred <code class="font-bold" style="color:#81b64c">${esc(pl.best_san)}</code>${pv ? ` <span class="text-[var(--muted-foreground)]">(${esc(pv)})</span>` : ""}. Step back 1 move &amp; click <strong>Play vs Bot</strong>!`;
+  } else {
+    const ci = pl.mine ? (CLS_INFO[pl.cls] || CLS_INFO[""]) : CLS_INFO[""];
+    const lbl = ci.name ? `<span class="font-bold" style="color:${ci.color}">${ci.sym} ${ci.name}</span> · ` : "";
+    const spent = pl.spent !== null && pl.spent !== undefined ? ` · ${pl.spent}s spent` : "";
+    comm.innerHTML = `${lbl}<strong>${pl.fullmove}${pl.side === "w" ? "." : "..."} ${esc(pl.san)}</strong> · Eval <code>${esc(pl.eval_w_lbl)}</code>${spent}`;
+  }
+}
+
+function startSim(mode) {
+  const base = replayStates[curPly];
+  simMode = mode; simHistory = [cloneState(base)]; simLastMove = null; simSelected = null; simHumanColor = base.turn;
+  document.getElementById("simBanner").classList.remove("hidden");
+  document.getElementById("simModeTitle").textContent = mode === "bot" ? `Playing vs Bot (${simHumanColor === "w" ? "White" : "Black"})` : "Free Sandbox";
+  document.getElementById("simStatus").textContent = "Click any piece to test your line.";
+  renderReplayBoard();
+}
+function exitSim() { if (!simMode) return; simMode = null; simSelected = null; document.getElementById("simBanner").classList.add("hidden"); renderReplayBoard(); }
+function onSimSquareClick(sq) {
+  const st = simHistory[simHistory.length - 1];
+  if (simMode === "bot" && st.turn !== simHumanColor) return;
+  const [r, c] = sqToRC(sq), p = st.board[r][c];
+  if (simSelected) {
+    const uci = simSelected + sq;
+    const match = generateLegalMoves(st).find(m => m.uci === uci || m.uci === uci + "q");
+    if (match) {
+      const ns = applyMoveRaw(st, match);
+      simHistory.push(ns); simLastMove = match.uci; simSelected = null; renderReplayBoard();
+      if (simMode === "bot" && generateLegalMoves(ns).length > 0) {
+        document.getElementById("simStatus").textContent = "Bot thinking...";
+        setTimeout(() => {
+          if (simMode !== "bot") return;
+          const cur = simHistory[simHistory.length - 1], botMv = pickBotMove(cur);
+          if (botMv) { simHistory.push(applyMoveRaw(cur, botMv)); simLastMove = botMv.uci; document.getElementById("simStatus").textContent = `Bot played ${botMv.uci}. Your move!`; renderReplayBoard(); }
+        }, 120);
+      }
+      return;
+    }
+  }
+  simSelected = (p && pieceColor(p) === st.turn) ? sq : null; renderReplayBoard();
+}
+
+document.getElementById("btnStart").onclick = () => { exitSim(); curPly = 0; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); };
+document.getElementById("btnPrev").onclick = () => { exitSim(); if (curPly > 0) curPly--; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); };
+document.getElementById("btnNext").onclick = () => { exitSim(); if (curPly < replayStates.length - 1) curPly++; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); };
+document.getElementById("btnEnd").onclick = () => { exitSim(); curPly = replayStates.length - 1; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); };
+document.getElementById("btnFlip").onclick = () => { replayFlipped = !replayFlipped; renderReplayBoard(); };
+document.getElementById("btnArrow").onclick = () => { showBestArrow = !showBestArrow; document.getElementById("btnArrow").textContent = `Best Arrow: ${showBestArrow ? "ON" : "OFF"}`; renderReplayBoard(); };
+document.getElementById("btnNextBlunder").onclick = () => {
+  exitSim(); const plies = DATA.games[curGameIdx].plies || [];
+  let found = plies.findIndex((p, i) => i + 1 > curPly && p.mine && (p.cls === "B" || p.cls === "M"));
+  if (found < 0) found = plies.findIndex(p => p.mine && (p.cls === "B" || p.cls === "M"));
+  if (found >= 0) { curPly = found + 1; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); }
+};
+document.getElementById("btnSimBot").onclick = () => startSim("bot");
+document.getElementById("btnSimFree").onclick = () => startSim("free");
+document.getElementById("btnSimExit").onclick = exitSim;
+document.getElementById("btnSimUndo").onclick = () => {
+  if (simHistory.length > 1) {
+    simHistory.pop();
+    if (simMode === "bot" && simHistory.length > 1 && simHistory[simHistory.length - 1].turn !== simHumanColor) simHistory.pop();
+    simLastMove = null; simSelected = null; renderReplayBoard();
+  }
+};
+document.addEventListener("keydown", (e) => {
+  if (document.getElementById("tab-review").classList.contains("hidden") || simMode) return;
+  if (e.key === "ArrowLeft") document.getElementById("btnPrev").click();
+  else if (e.key === "ArrowRight") document.getElementById("btnNext").click();
+});
+
+// =========================================================================
+// TAB 3: PERSISTENT "FIX UNTIL MASTERED" BLUNDER QUEUE (localStorage)
+// =========================================================================
+const STORE_KEY = `chess_mastery_v2_${DATA.username}`;
+function loadMastery() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || "{}"); } catch { return {}; } }
+function saveMastery(m) { try { localStorage.setItem(STORE_KEY, JSON.stringify(m)); } catch {} }
+
+let mastery = loadMastery(); // { [puzzleId]: cleanStreakCount } (2 = mastered)
+let pzFilter = "due";
+let pzIdx = 0, pzState = null, pzSelected = null, pzHintSq = null, pzShowArrow = false, pzUsedHelp = false;
+
+function filteredPuzzleIndices() {
+  const out = [];
+  DATA.puzzles.forEach((p, i) => {
+    const streak = mastery[p.id] || 0;
+    if (pzFilter === "all" || (pzFilter === "due" && streak < 2) || (pzFilter === "mastered" && streak >= 2)) out.push(i);
+  });
+  return out.length ? out : DATA.puzzles.map((_, i) => i);
+}
+
+function setPzFilter(f) {
+  pzFilter = f;
+  document.querySelectorAll(".pz-filter").forEach(b => {
+    const act = b.getAttribute("data-pz-filter") === f;
+    b.style.background = act ? "#81b64c" : "";
+    b.style.color = act ? "#16240c" : "";
+    b.style.borderColor = act ? "#81b64c" : "";
+    b.className = "pz-filter px-2.5 py-1 rounded-md border font-bold cursor-pointer " +
+      (act ? "" : "bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]");
+  });
+  const list = filteredPuzzleIndices();
+  if (!list.includes(pzIdx) && list.length) loadPuzzle(list[0]);
+  else renderPuzzleList();
+}
+document.querySelectorAll(".pz-filter").forEach(b => b.addEventListener("click", () => setPzFilter(b.getAttribute("data-pz-filter"))));
+
+function masteredCount() { return DATA.puzzles.filter(p => (mastery[p.id] || 0) >= 2).length; }
+
+function loadPuzzle(idx) {
+  if (!DATA.puzzles.length) return;
+  pzIdx = (idx + DATA.puzzles.length) % DATA.puzzles.length;
+  const pz = DATA.puzzles[pzIdx];
+  pzState = parseFEN(pz.fen_before); pzSelected = null; pzHintSq = null; pzShowArrow = false; pzUsedHelp = false;
+
+  const streak = mastery[pz.id] || 0;
+  const clkTxt = pz.clk_before !== null && pz.clk_before !== undefined
+    ? ` · Clock: <strong>${fmtClk(pz.clk_before)}</strong>${pz.clk_bucket === "time_trouble" ? ' <span style="color:#fa412d">(Time Trouble &lt;30s)</span>' : ""}`
+    : "";
+  document.getElementById("pzCounter").textContent = `Drill ${pzIdx + 1}/${DATA.puzzles.length} · ${pz.phase} · Streak ${Math.min(2, streak)}/2`;
+  document.getElementById("pzMasteryBadge").textContent = `Mastered: ${masteredCount()}/${DATA.puzzles.length}`;
+  document.getElementById("pzHeadline").textContent = `${pz.color === "white" ? "White" : "Black"} to move — Fix ${pz.move_tag} vs ${pz.opp_name}`;
+  document.getElementById("pzContext").innerHTML = `${esc(pz.opening)} · Game move: <code class="font-bold" style="color:#fa412d">${esc(pz.move_tag)}</code> (<code>${esc(pz.eval_before)} → ${esc(pz.eval_after)}</code>)${clkTxt}`;
+  document.getElementById("pzFeedback").innerHTML = `Find Stockfish's best move. Solve cleanly <strong>2×</strong> to mark Mastered.`;
+  document.getElementById("pzExtLink").href = pz.url || "#";
+  renderPuzzleList(); renderPuzzleBoard();
+}
+
+function renderPuzzleList() {
+  const idxs = filteredPuzzleIndices();
+  document.getElementById("pzList").innerHTML = idxs.map(i => {
+    const p = DATA.puzzles[i], streak = mastery[p.id] || 0;
+    const icon = streak >= 2 ? "✅" : (streak === 1 ? "🟡" : (p.severity === "Blunder" ? "🔴" : "🟠"));
+    const act = i === pzIdx ? "bg-[var(--secondary)] border-[var(--primary)]" : "bg-[var(--background)] border-[var(--border)]";
+    const clk = p.clk_before !== null && p.clk_before !== undefined ? `⏱${fmtClk(p.clk_before)}` : "";
+    return `<button data-pzi="${i}" class="w-full text-left px-2.5 py-1.5 rounded-lg border ${act} flex items-center justify-between gap-2 cursor-pointer">
+      <span class="truncate">${icon} <strong>${esc(p.move_tag)}</strong> vs ${esc(p.opp_name)} (${p.phase})</span>
+      <span class="font-mono text-[var(--muted-foreground)] shrink-0">${clk} ${esc(p.eval_before)}→${esc(p.eval_after)}</span></button>`;
+  }).join("");
+  document.getElementById("pzList").querySelectorAll("[data-pzi]").forEach(b => b.addEventListener("click", () => loadPuzzle(parseInt(b.getAttribute("data-pzi"), 10))));
+}
+
+function renderPuzzleBoard() {
+  const pz = DATA.puzzles[pzIdx]; if (!pz || !pzState) return;
+  const legalTargets = pzSelected ? generateLegalMoves(pzState).filter(m => m.uci.startsWith(pzSelected)).map(m => m.uci.slice(2, 4)) : [];
+  renderBoard(document.getElementById("puzzleBoard"), pzState, {
+    flipped: pz.color === "black", selected: pzSelected, legalTargets, hintSq: pzHintSq,
+    arrow: pzShowArrow ? pz.best_uci : null, onSquareClick: onPuzzleClick,
+  });
+}
+
+function onPuzzleClick(sq) {
+  const pz = DATA.puzzles[pzIdx], [r, c] = sqToRC(sq), p = pzState.board[r][c];
+  if (pzSelected) {
+    const uci = pzSelected + sq;
+    const match = generateLegalMoves(pzState).find(m => m.uci === uci || m.uci === uci + "q");
+    if (match) {
+      const fb = document.getElementById("pzFeedback");
+      if (match.uci === pz.best_uci || match.uci.slice(0, 4) === pz.best_uci.slice(0, 4)) {
+        pzState = applyMoveRaw(pzState, match); pzSelected = null; pzShowArrow = false;
+        if (!pzUsedHelp) { mastery[pz.id] = Math.min(2, (mastery[pz.id] || 0) + 1); saveMastery(mastery); }
+        const st = mastery[pz.id] || 0;
+        const pv = (pz.pv_san || []).slice(0, 5).join(" ");
+        fb.innerHTML = `<span class="font-black" style="color:#81b64c">★ Best Move (${esc(pz.best)})!</span> ${pv ? `Line: <code>${esc(pv)}</code>` : ""}<br/>${pzUsedHelp ? "Solved with help (clean solve needed to advance streak)." : (st >= 2 ? "<strong>Mastered!</strong> Removed from Due queue." : `Progress: <strong>${st}/2</strong> clean solves.`)}`;
+        document.getElementById("pzMasteryBadge").textContent = `Mastered: ${masteredCount()}/${DATA.puzzles.length}`;
+        document.getElementById("pzCounter").textContent = `Drill ${pzIdx + 1}/${DATA.puzzles.length} · ${pz.phase} · Streak ${Math.min(2, st)}/2`;
+        renderPuzzleList(); renderPuzzleBoard();
+      } else if (match.uci.slice(0, 4) === pz.played_uci.slice(0, 4)) {
+        pzSelected = null; mastery[pz.id] = 0; saveMastery(mastery);
+        fb.innerHTML = `<span class="font-black" style="color:#fa412d">?? Exact blunder from your game (${esc(pz.move_tag)})!</span> Streak reset to 0/2. Try again.`;
+        renderPuzzleList(); renderPuzzleBoard();
+      } else {
+        pzSelected = null;
+        fb.innerHTML = `<span class="font-bold" style="color:#e6912c">Not Stockfish's top move</span> (tried <code>${esc(match.uci)}</code>). Try again or click <strong>Hint</strong>.`;
+        renderPuzzleBoard();
+      }
+      return;
+    }
+  }
+  pzSelected = (p && pieceColor(p) === pzState.turn) ? sq : null; renderPuzzleBoard();
+}
+
+document.getElementById("pzHint").onclick = () => { const pz = DATA.puzzles[pzIdx]; if (!pz) return; pzUsedHelp = true; pzHintSq = pz.best_uci.slice(0, 2); document.getElementById("pzFeedback").innerHTML = `Hint: Move the piece on <strong>${pzHintSq}</strong>.`; renderPuzzleBoard(); };
+document.getElementById("pzShowBest").onclick = () => { const pz = DATA.puzzles[pzIdx]; if (!pz) return; pzUsedHelp = true; pzShowArrow = true; const pv = (pz.pv_san || []).slice(0, 5).join(" "); document.getElementById("pzFeedback").innerHTML = `Stockfish Best: <code class="font-bold" style="color:#81b64c">${esc(pz.best)}</code>${pv ? ` · Line: <code>${esc(pv)}</code>` : ""}`; renderPuzzleBoard(); };
+document.getElementById("pzRetry").onclick = () => loadPuzzle(pzIdx);
+document.getElementById("pzPrev").onclick = () => { const list = filteredPuzzleIndices(); const pos = list.indexOf(pzIdx); loadPuzzle(list[(pos - 1 + list.length) % list.length]); };
+document.getElementById("pzNext").onclick = () => { const list = filteredPuzzleIndices(); const pos = list.indexOf(pzIdx); loadPuzzle(list[(pos + 1) % list.length]); };
+document.getElementById("pzResetAll").onclick = () => { mastery = {}; saveMastery(mastery); loadPuzzle(pzIdx); };
+document.getElementById("pzSimHere").onclick = () => {
+  const pz = DATA.puzzles[pzIdx]; if (!pz) return;
+  const gi = DATA.games.findIndex(g => g.url === pz.url);
+  setTab("review");
+  if (gi >= 0) { loadGame(gi, Math.max(0, (pz.ply || 1) - 1)); startSim("bot"); }
+  else {
+    simMode = "bot"; const st = parseFEN(pz.fen_before);
+    simHistory = [st]; simLastMove = null; simSelected = null; simHumanColor = st.turn;
+    replayFlipped = pz.color === "black";
+    document.getElementById("simBanner").classList.remove("hidden");
+    document.getElementById("simModeTitle").textContent = `Playing vs Bot from ${pz.move_tag} vs ${pz.opp_name}`;
+    document.getElementById("simStatus").textContent = "Convert the position!";
+    renderReplayBoard();
+  }
+};
+
+// Boot
+setPeriod("weekly");
+initReviewTab();
+setPzFilter("due");
+loadPuzzle(0);
+setTab("report");
+</script>
+</body>
+</html>
