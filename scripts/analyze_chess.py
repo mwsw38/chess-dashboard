@@ -762,27 +762,97 @@ def _compute_period_stats(
     }
 
 
-def _daily_volume_bars(games: list[dict[str, Any]], days: int = 14) -> list[dict[str, Any]]:
+def _estimate_game_minutes(raw_game: dict[str, Any]) -> float:
+    pgn = raw_game.get("pgn") or ""
+    st = _extract_pgn_header(pgn, "StartTime")
+    et = _extract_pgn_header(pgn, "EndTime")
+    if st and et:
+        try:
+            t1 = datetime.strptime(st, "%H:%M:%S")
+            t2 = datetime.strptime(et, "%H:%M:%S")
+            diff = (t2 - t1).total_seconds()
+            if diff < 0:
+                diff += 86400
+            if 10 <= diff <= 3600:
+                return diff / 60.0
+        except ValueError:
+            pass
+    base = _parse_base_seconds(str(raw_game.get("time_control") or "180"))
+    return max(0.8, (base * 1.35) / 60.0)
+
+
+def _daily_volume_bars(
+    games: list[dict[str, Any]], raw_all_games: list[dict[str, Any]] | None = None, days: int = 14
+) -> list[dict[str, Any]]:
     now_local = datetime.now(LOCAL_TZ).date()
     by_day: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for g in games:
         if g["end_time"] > 0:
             d = datetime.fromtimestamp(g["end_time"], tz=LOCAL_TZ).date().isoformat()
             by_day[d].append(g)
+
+    bullet_by_day: dict[str, int] = defaultdict(int)
+    min_by_day: dict[str, float] = defaultdict(float)
+    for rg in (raw_all_games or []):
+        if rg.get("rules", "chess") != "chess":
+            continue
+        et = int(rg.get("end_time") or 0)
+        if et <= 0:
+            continue
+        d = datetime.fromtimestamp(et, tz=LOCAL_TZ).date().isoformat()
+        if str(rg.get("time_class", "")).lower() == "bullet":
+            bullet_by_day[d] += 1
+        min_by_day[d] += _estimate_game_minutes(rg)
+
     out = []
     for off in range(days - 1, -1, -1):
         d = now_local - timedelta(days=off)
         iso = d.isoformat()
         gs = by_day.get(iso, [])
+        b_cnt = bullet_by_day.get(iso, 0)
+        est_m = round(min_by_day.get(iso, 0.0), 1)
         out.append(
             {
                 "date": d.strftime("%b %d"),
                 "dow": d.strftime("%a"),
                 "games": len(gs),
+                "bullet": b_cnt,
+                "est_min": est_m,
                 "score_pct": round(_score_rate(gs), 1) if gs else None,
             }
         )
     return out
+
+
+def _extract_opening_first_mistakes(analyzed_games: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Find the earliest opening/early-middlegame mistake (move <= 20, cp_loss >= 120) per Stockfish game."""
+    items = []
+    for g in analyzed_games:
+        for pl in g.get("plies", []):
+            if not pl.get("mine"):
+                continue
+            if pl.get("fullmove", 99) > 20:
+                break
+            if pl.get("cp_loss", 0) >= 120 or pl.get("cls") in ("Inaccuracy", "Mistake", "Blunder"):
+                mv_tag = f"{pl['fullmove']}.{pl['san']}" if pl["side"] == "w" else f"{pl['fullmove']}...{pl['san']}"
+                items.append(
+                    {
+                        "opening": g["opening"],
+                        "color": g["color"],
+                        "move_tag": mv_tag,
+                        "best": pl.get("best_san") or "?",
+                        "cp_loss": pl.get("cp_loss", 0),
+                        "cls": pl.get("cls", ""),
+                        "eval_lbl": pl.get("eval_w_lbl", ""),
+                        "opp_name": g["opp_name"],
+                        "url": g["url"],
+                        "ply": pl["ply"],
+                        "clk": pl.get("clk"),
+                    }
+                )
+                break
+    items.sort(key=lambda x: -x["cp_loss"])
+    return items[:10]
 
 
 # ---------------------------------------------------------------------------
@@ -796,6 +866,7 @@ def build_report(
     sf_results: list[dict[str, Any]] | None = None,
     sf_depth: int = 13,
     only_new_count: int | None = None,
+    raw_all_games: list[dict[str, Any]] | None = None,
 ) -> str:
     if not all_games:
         return f"# Chess.com Analysis — `{username}`\n\nNo matching standard chess games found.\n"
@@ -811,12 +882,17 @@ def build_report(
     p_week = _compute_period_stats(weekly_games, weekly_sf, "Last 7 Days")
     p_roll = _compute_period_stats(all_games, sf_results, "60-Day Rolling")
 
+    vol = _daily_volume_bars(all_games, raw_all_games=raw_all_games, days=14)
+    w_bullet = sum(d["bullet"] for d in vol[-7:])
+    w_mins = round(sum(d["est_min"] for d in vol[-7:]))
+
     now_vienna = datetime.now(LOCAL_TZ).strftime("%Y-%m-%d %H:%M %Z")
     new_note = f" · New Stockfish games this run: **{only_new_count}**" if only_new_count is not None else ""
     lines = [
         f"# Chess.com Daily & Weekly Stockfish Report — `{username}`",
         "",
         f"*Updated {now_vienna} · Time classes: {', '.join(sorted(time_classes))} · Rolling window: **{p_roll['total_games']} games**{new_note}*",
+        f"*Honest 7-day volume (incl. bullet): **{p_week['total_games']} rapid/blitz + {w_bullet} bullet** (~**{w_mins} min** / {w_mins/60:.1f}h)*",
         "",
         "## Daily vs. Weekly Snapshot",
         "| Window | Games | Record | Score % | Rating (Δ) | Avg Accuracy | Blunders (<30s / Full) |",
@@ -894,13 +970,13 @@ def build_dashboard_payload(
     sf_results: list[dict[str, Any]],
     sf_depth: int,
     existing_json: Path | None = None,
+    raw_all_games: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     merged_by_url: dict[str, dict[str, Any]] = {}
     if existing_json and existing_json.exists():
         try:
             prev = json.loads(existing_json.read_text(encoding="utf-8"))
             for g in prev.get("analyzed_games", []):
-                # Only keep v2 records that have accuracy field
                 if g.get("url") and "accuracy" in g:
                     merged_by_url[g["url"]] = g
         except Exception:
@@ -912,11 +988,11 @@ def build_dashboard_payload(
     now_ts = int(datetime.now(timezone.utc).timestamp())
     cutoff_24h = now_ts - 86400
     cutoff_7d = now_ts - 7 * 86400
+    cutoff_14d = now_ts - 14 * 86400
 
     daily_games = [g for g in all_games if g["end_time"] >= cutoff_24h]
     daily_label = "Last 24h"
     if not daily_games and all_games:
-        # Fall back to the most recent active Vienna calendar day so Daily tab is never blank
         latest_day = datetime.fromtimestamp(all_games[-1]["end_time"], tz=LOCAL_TZ).date()
         daily_games = [
             g for g in all_games
@@ -931,6 +1007,17 @@ def build_dashboard_payload(
     weekly_urls = {g["url"] for g in weekly_games}
     weekly_sf = [r for r in analyzed_games if r["url"] in weekly_urls]
 
+    prev_week_games = [g for g in all_games if cutoff_14d <= g["end_time"] < cutoff_7d]
+    prev_week_score = round(_score_rate(prev_week_games), 1) if prev_week_games else None
+
+    vol = _daily_volume_bars(all_games, raw_all_games=raw_all_games, days=14)
+    w_bullet = sum(d["bullet"] for d in vol[-7:])
+    pw_bullet = sum(d["bullet"] for d in vol[:7])
+    w_mins = round(sum(d["est_min"] for d in vol[-7:]))
+    pw_mins = round(sum(d["est_min"] for d in vol[:7]))
+    d_bullet = vol[-1]["bullet"] if vol else 0
+    d_mins = round(vol[-1]["est_min"]) if vol else 0
+
     def _tc_pack(subset_games: list[dict[str, Any]], subset_sf: list[dict[str, Any]], label: str) -> dict[str, Any]:
         out: dict[str, Any] = {"all": _compute_period_stats(subset_games, subset_sf, label)}
         for tc in ("blitz", "rapid"):
@@ -940,6 +1027,21 @@ def build_dashboard_payload(
                 out[tc] = _compute_period_stats(tg, ts, f"{label} · {tc.title()}")
         return out
 
+    weekly_pack = _tc_pack(weekly_games, weekly_sf, "Last 7 Days")
+    weekly_pack["all"]["wow"] = {
+        "prev_games": len(prev_week_games),
+        "games_delta": len(weekly_games) - len(prev_week_games),
+        "prev_score_pct": prev_week_score,
+        "score_delta": round(weekly_pack["all"]["score_pct"] - prev_week_score, 1) if prev_week_score is not None else None,
+        "bullet_7d": w_bullet,
+        "bullet_delta": w_bullet - pw_bullet,
+        "est_min_7d": w_mins,
+        "min_delta": w_mins - pw_mins,
+    }
+    daily_pack = _tc_pack(daily_games, daily_sf, daily_label)
+    daily_pack["all"]["bullet_today"] = d_bullet
+    daily_pack["all"]["est_min_today"] = d_mins
+
     all_events = [e for r in analyzed_games for e in r.get("events", []) if e.get("fen_before") and e.get("best_uci")]
     all_events.sort(key=lambda e: (e["severity"] != "Blunder", -e.get("cp_loss", 0)))
 
@@ -948,10 +1050,11 @@ def build_dashboard_payload(
         "generated_vienna": datetime.now(LOCAL_TZ).strftime("%Y-%m-%d %H:%M %Z"),
         "sf_depth": sf_depth,
         "time_classes": sorted(time_classes),
-        "daily_volume": _daily_volume_bars(all_games, days=14),
+        "daily_volume": vol,
+        "opening_first_mistakes": _extract_opening_first_mistakes(analyzed_games),
         "periods": {
-            "daily": _tc_pack(daily_games, daily_sf, daily_label),
-            "weekly": _tc_pack(weekly_games, weekly_sf, "Last 7 Days"),
+            "daily": daily_pack,
+            "weekly": weekly_pack,
             "rolling": _tc_pack(all_games, analyzed_games, "60-Day Rolling"),
         },
         "analyzed_games": analyzed_games,
@@ -1024,6 +1127,7 @@ def pack_payload_for_html(payload: dict[str, Any], max_games: int = 12, max_puzz
         "generated_vienna": payload["generated_vienna"],
         "sf_depth": payload["sf_depth"],
         "daily_volume": payload["daily_volume"],
+        "opening_first_mistakes": payload.get("opening_first_mistakes", []),
         "periods": payload["periods"],
         "games": packed_games,
         "puzzles": packed_puzzles,
@@ -1145,7 +1249,13 @@ def main(argv: list[str] | None = None) -> int:
         save_state(args.state_file, state)
 
     payload = build_dashboard_payload(
-        args.username, games, tclasses, sf_results, sf_depth=args.depth, existing_json=args.json_out
+        args.username,
+        games,
+        tclasses,
+        sf_results,
+        sf_depth=args.depth,
+        existing_json=args.json_out,
+        raw_all_games=raw,
     )
 
     if args.output:
@@ -1157,6 +1267,7 @@ def main(argv: list[str] | None = None) -> int:
             sf_results=payload["analyzed_games"],
             sf_depth=args.depth,
             only_new_count=only_new_cnt,
+            raw_all_games=raw,
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(report, encoding="utf-8")
@@ -1170,7 +1281,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.output or args.json_out or args.html_out:
         print(f"OK: rolling={len(games)} new_sf={len(sf_results)} -> {args.output or args.html_out}")
     else:
-        print(build_report(args.username, games, tclasses, sf_results=sf_results, sf_depth=args.depth))
+        print(build_report(args.username, games, tclasses, sf_results=sf_results, sf_depth=args.depth, raw_all_games=raw))
     return 0
 
 

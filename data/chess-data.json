@@ -1,6 +1,6 @@
 {
   "username": "go_lose_fast",
-  "generated_vienna": "2026-12-19 01:39 CET",
+  "generated_vienna": "2026-12-19 01:56 CET",
   "sf_depth": 13,
   "time_classes": [
     "blitz",
@@ -11,85 +11,219 @@
       "date": "Dec 06",
       "dow": "Sun",
       "games": 0,
+      "bullet": 0,
+      "est_min": 0.0,
       "score_pct": null
     },
     {
       "date": "Dec 07",
       "dow": "Mon",
       "games": 0,
+      "bullet": 0,
+      "est_min": 0.0,
       "score_pct": null
     },
     {
       "date": "Dec 08",
       "dow": "Tue",
       "games": 0,
+      "bullet": 34,
+      "est_min": 57.9,
       "score_pct": null
     },
     {
       "date": "Dec 09",
       "dow": "Wed",
       "games": 0,
+      "bullet": 26,
+      "est_min": 42.7,
       "score_pct": null
     },
     {
       "date": "Dec 10",
       "dow": "Thu",
       "games": 0,
+      "bullet": 0,
+      "est_min": 0.0,
       "score_pct": null
     },
     {
       "date": "Dec 11",
       "dow": "Fri",
       "games": 20,
+      "bullet": 0,
+      "est_min": 60.7,
       "score_pct": 37.5
     },
     {
       "date": "Dec 12",
       "dow": "Sat",
       "games": 0,
+      "bullet": 0,
+      "est_min": 0.0,
       "score_pct": null
     },
     {
       "date": "Dec 13",
       "dow": "Sun",
       "games": 29,
+      "bullet": 0,
+      "est_min": 109.2,
       "score_pct": 63.8
     },
     {
       "date": "Dec 14",
       "dow": "Mon",
       "games": 17,
+      "bullet": 0,
+      "est_min": 65.2,
       "score_pct": 47.1
     },
     {
       "date": "Dec 15",
       "dow": "Tue",
       "games": 1,
+      "bullet": 0,
+      "est_min": 4.8,
       "score_pct": 100.0
     },
     {
       "date": "Dec 16",
       "dow": "Wed",
       "games": 11,
+      "bullet": 0,
+      "est_min": 44.7,
       "score_pct": 54.5
     },
     {
       "date": "Dec 17",
       "dow": "Thu",
       "games": 4,
+      "bullet": 0,
+      "est_min": 20.2,
       "score_pct": 25.0
     },
     {
       "date": "Dec 18",
       "dow": "Fri",
       "games": 2,
+      "bullet": 0,
+      "est_min": 10.3,
       "score_pct": 50.0
     },
     {
       "date": "Dec 19",
       "dow": "Sat",
       "games": 4,
+      "bullet": 0,
+      "est_min": 16.0,
       "score_pct": 75.0
+    }
+  ],
+  "opening_first_mistakes": [
+    {
+      "opening": "C61 Ruy Lopez Opening Birds Defense",
+      "color": "white",
+      "move_tag": "15.h4",
+      "best": "Nd6",
+      "cp_loss": 313,
+      "cls": "Blunder",
+      "eval_lbl": "+0.11",
+      "opp_name": "Nanard_56",
+      "url": "https://www.chess.com/game/live/190029969226",
+      "ply": 29,
+      "clk": 108.3
+    },
+    {
+      "opening": "B10 Caro Kann Defense",
+      "color": "white",
+      "move_tag": "4.d4",
+      "best": "exf6",
+      "cp_loss": 298,
+      "cls": "Mistake",
+      "eval_lbl": "+0.95",
+      "opp_name": "Ramuba",
+      "url": "https://www.chess.com/game/live/190083806404",
+      "ply": 7,
+      "clk": 178.7
+    },
+    {
+      "opening": "B51 Sicilian Defense Canal Attack",
+      "color": "white",
+      "move_tag": "12.Bxf6",
+      "best": "Nxe5",
+      "cp_loss": 173,
+      "cls": "Inaccuracy",
+      "eval_lbl": "-0.74",
+      "opp_name": "fehlgriff66",
+      "url": "https://www.chess.com/game/live/190084569982",
+      "ply": 23,
+      "clk": 144.1
+    },
+    {
+      "opening": "C60 Ruy Lopez Opening Cozio Defense",
+      "color": "white",
+      "move_tag": "19.Nb6",
+      "best": "Rxd6",
+      "cp_loss": 147,
+      "cls": "Inaccuracy",
+      "eval_lbl": "+4.92",
+      "opp_name": "Chagoyen",
+      "url": "https://www.chess.com/game/live/190084783338",
+      "ply": 37,
+      "clk": 120.5
+    },
+    {
+      "opening": "B10 Caro Kann Defense",
+      "color": "black",
+      "move_tag": "8...Bxf3",
+      "best": "Nd4",
+      "cp_loss": 126,
+      "cls": "Inaccuracy",
+      "eval_lbl": "-0.22",
+      "opp_name": "sliverek",
+      "url": "https://www.chess.com/game/live/189977966784",
+      "ply": 16,
+      "clk": 174.3
+    },
+    {
+      "opening": "B12 Caro Kann Defense Advance Botvinnik Carls",
+      "color": "black",
+      "move_tag": "5...Bf5",
+      "best": "e6",
+      "cp_loss": 125,
+      "cls": "Inaccuracy",
+      "eval_lbl": "+1.32",
+      "opp_name": "Abiltayss",
+      "url": "https://www.chess.com/game/live/189912403282",
+      "ply": 10,
+      "clk": 175.8
+    },
+    {
+      "opening": "B13 Caro Kann Defense Exchange Variation",
+      "color": "black",
+      "move_tag": "15...Ne4",
+      "best": "O-O",
+      "cp_loss": 106,
+      "cls": "Inaccuracy",
+      "eval_lbl": "+1.49",
+      "opp_name": "Last-Fischer",
+      "url": "https://www.chess.com/game/live/189912711980",
+      "ply": 30,
+      "clk": 158.4
+    },
+    {
+      "opening": "B10 Caro Kann Defense",
+      "color": "white",
+      "move_tag": "7.Nc3",
+      "best": "Qg3",
+      "cp_loss": 102,
+      "cls": "Inaccuracy",
+      "eval_lbl": "-1.39",
+      "opp_name": "FlynnLane12",
+      "url": "https://www.chess.com/game/live/189970633170",
+      "ply": 13,
+      "clk": 172.8
     }
   ],
   "periods": {
@@ -213,7 +347,9 @@
             1436,
             "b"
           ]
-        ]
+        ],
+        "bullet_today": 0,
+        "est_min_today": 16
       },
       "blitz": {
         "label": "Last 24h · Blitz",
@@ -815,7 +951,17 @@
             1436,
             "b"
           ]
-        ]
+        ],
+        "wow": {
+          "prev_games": 20,
+          "games_delta": 48,
+          "prev_score_pct": 37.5,
+          "score_delta": 19.1,
+          "bullet_7d": 0,
+          "bullet_delta": -60,
+          "est_min_7d": 270,
+          "min_delta": 109
+        }
       },
       "blitz": {
         "label": "Last 7 Days · Blitz",
