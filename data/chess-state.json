@@ -550,9 +550,15 @@
     "https://www.chess.com/game/live/190083806404",
     "https://www.chess.com/game/live/190083982140",
     "https://www.chess.com/game/live/190084569982",
-    "https://www.chess.com/game/live/190084783338"
+    "https://www.chess.com/game/live/190084783338",
+    "https://www.chess.com/game/live/190125858562",
+    "https://www.chess.com/game/live/190127200328",
+    "https://www.chess.com/game/live/190175354864",
+    "https://www.chess.com/game/live/190175604726",
+    "https://www.chess.com/game/live/190175857802",
+    "https://www.chess.com/game/live/190176294758"
   ],
-  "last_run_utc": "2026-12-19T00:56:49.928001+00:00",
+  "last_run_utc": "2026-12-19T20:56:00.646265+00:00",
   "history": [
     {
       "url": "https://www.chess.com/game/live/189912403282",
@@ -643,6 +649,66 @@
       "acpl": 27.4,
       "blunders": 0,
       "mistakes": 2
+    },
+    {
+      "url": "https://www.chess.com/game/live/190125858562",
+      "end_time": 1797679735,
+      "tc": "blitz",
+      "outcome": "win",
+      "accuracy": 92.2,
+      "acpl": 73.8,
+      "blunders": 4,
+      "mistakes": 1
+    },
+    {
+      "url": "https://www.chess.com/game/live/190127200328",
+      "end_time": 1797680664,
+      "tc": "blitz",
+      "outcome": "loss",
+      "accuracy": 85.1,
+      "acpl": 54.0,
+      "blunders": 0,
+      "mistakes": 3
+    },
+    {
+      "url": "https://www.chess.com/game/live/190175354864",
+      "end_time": 1797713067,
+      "tc": "blitz",
+      "outcome": "loss",
+      "accuracy": 85.9,
+      "acpl": 77.8,
+      "blunders": 1,
+      "mistakes": 2
+    },
+    {
+      "url": "https://www.chess.com/game/live/190175604726",
+      "end_time": 1797713260,
+      "tc": "blitz",
+      "outcome": "loss",
+      "accuracy": 80.1,
+      "acpl": 108.7,
+      "blunders": 2,
+      "mistakes": 3
+    },
+    {
+      "url": "https://www.chess.com/game/live/190175857802",
+      "end_time": 1797713565,
+      "tc": "blitz",
+      "outcome": "win",
+      "accuracy": 85.4,
+      "acpl": 62.9,
+      "blunders": 3,
+      "mistakes": 2
+    },
+    {
+      "url": "https://www.chess.com/game/live/190176294758",
+      "end_time": 1797713662,
+      "tc": "blitz",
+      "outcome": "win",
+      "accuracy": 80.1,
+      "acpl": 79.7,
+      "blunders": 2,
+      "mistakes": 0
     }
   ]
 }
