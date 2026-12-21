@@ -36,16 +36,270 @@ __STANDALONE_THEME__
       </div>
     </div>
     <nav class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap" role="tablist">
-      <button data-tab="report" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer">Daily &amp; Weekly</button>
-      <button data-tab="review" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer">Game Review &amp; Simulate</button>
-      <button data-tab="drills" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer">Blunder Queue</button>
+      <button data-tab="coach" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer">Coach Plan</button>
+      <button data-tab="review" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer">Game Review</button>
+      <button data-tab="drills" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer">Blunder Drills</button>
+      <button data-tab="report" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer">Deep Stats</button>
     </nav>
   </header>
 
   <!-- =================================================================== -->
-  <!-- TAB 1: DAILY & WEEKLY INSIGHTS REPORT                               -->
+  <!-- TAB 1 (DEFAULT): GUIDED COACH PLAN — START HERE                     -->
   <!-- =================================================================== -->
-  <section id="tab-report" class="space-y-4">
+  <section id="tab-coach" class="space-y-4">
+    <!-- Hero: Today's 5-Minute Guided Workout -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="space-y-1 max-w-2xl">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md" style="background:rgba(129,182,76,0.18);color:#81b64c;">Start Here · 5-Min Guided Session</span>
+            <span class="text-xs font-mono text-[var(--muted-foreground)]" id="coachQuickMeta"></span>
+          </div>
+          <h2 class="text-base sm:text-xl font-black tracking-tight" id="coachHeadline">Your #1 Focus This Week</h2>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">Skip the data overload — follow these 3 quick steps in order. Each step checks off automatically as you complete it.</p>
+        </div>
+        <div class="shrink-0 text-right space-y-1">
+          <div class="text-xs font-bold text-[var(--muted-foreground)]">Today's Progress</div>
+          <div class="text-lg font-black tabular-nums" style="color:#81b64c;" id="sessionScoreLbl">0 / 3 Done</div>
+          <div class="w-32 h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
+            <div id="sessionProgressBar" class="h-full rounded-full transition-all duration-300" style="width:0%;background:#81b64c;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-Step Interactive Daily Workout -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="dailyWorkoutSteps"></div>
+    </div>
+
+    <!-- Top 3 Focus Areas (What to Look For on the Board) -->
+    <div class="space-y-2.5">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <h3 class="text-sm font-extrabold">What to Focus On Right Now (Top 3 Leaks)</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">Ranked by actual Elo impact from your recent Stockfish reviews — ignore everything else until these improve.</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3" id="coachPriorities"></div>
+    </div>
+
+    <!-- Top 3 Most Educational Moments (Jump Straight to Interactive Board) -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <h3 class="text-sm font-extrabold">3 Turning Points Worth Fixing Today</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">Your highest-learning moments (with time on the clock) — try finding the better move yourself before seeing Stockfish's line.</p>
+        </div>
+        <button id="coachOpenStatsBtn" class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-[var(--foreground)] cursor-pointer">View All Charts &amp; Stats →</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="coachKeyMoments"></div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 2: INTERACTIVE GAME REVIEW & LIVE STOCKFISH WASM SIMULATOR      -->
+  <!-- =================================================================== -->
+  <section id="tab-review" class="hidden space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5">
+      <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+        <label for="gameSelect" class="text-xs font-bold text-[var(--muted-foreground)]">Game:</label>
+        <select id="gameSelect" class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs font-medium max-w-full flex-1 min-w-[200px]"></select>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btnWalkthrough" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border cursor-pointer" style="background:#81b64c;color:#16240c;border-color:#81b64c;">Coach Walkthrough</button>
+        <button id="btnFlip" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">Flip</button>
+        <button id="btnArrow" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">Best Arrow: ON</button>
+        <a id="gameExternalLink" href="#" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] text-[var(--link)] border border-[var(--border)] no-underline">Chess.com ↗</a>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div class="lg:col-span-7 space-y-2 min-w-0">
+        <div class="max-w-[540px] space-y-1.5">
+          <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs">
+            <span class="font-bold truncate" id="topPlayerLbl">Opponent</span>
+            <span class="font-mono font-bold px-2 py-0.5 rounded bg-[var(--secondary)]" id="topClockLbl">--:--</span>
+          </div>
+
+          <div class="flex gap-2 items-stretch">
+            <div class="w-6 sm:w-7 rounded-md overflow-hidden border border-[var(--border)] bg-zinc-900 relative flex flex-col justify-end shrink-0" title="Stockfish Evaluation (White POV)">
+              <div id="evalWhiteBar" class="eval-fill bg-stone-100 w-full" style="height:50%"></div>
+              <span id="evalBarLabel" class="absolute inset-x-0 top-1 text-center text-[10px] font-mono font-bold text-stone-100 drop-shadow">0.0</span>
+            </div>
+            <div id="replayBoard" class="board-wrap flex-1 rounded-md overflow-hidden border border-[var(--border)] shadow-lg"></div>
+          </div>
+
+          <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs">
+            <span class="font-bold truncate" id="botPlayerLbl">go_lose_fast</span>
+            <span class="font-mono font-bold px-2 py-0.5 rounded bg-[var(--secondary)]" id="botClockLbl">--:--</span>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold">Advantage Graph</span>
+              <span class="text-[var(--muted-foreground)]">Click any move · <span style="color:#fa412d">●</span> ?? · <span style="color:#e6912c">●</span> ?</span>
+            </div>
+            <div id="evalGraph" class="w-full overflow-x-auto"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3 min-w-0">
+        <div id="reviewHeader" class="space-y-2 border-b border-[var(--border)] pb-3"></div>
+
+        <!-- Turning Point Stepper (skip boring moves, jump key moments) -->
+        <div id="momentStepper" class="flex items-center justify-between gap-2 p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
+          <button id="btnPrevMoment" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-bold cursor-pointer">◀ Prev Key</button>
+          <span class="font-bold text-center truncate" id="momentCounter">Key Moments</span>
+          <button id="btnNextMoment" class="px-2 py-1 rounded font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Next Key ▶</button>
+        </div>
+
+        <!-- Interactive Coach Explanation & Inline Retry Challenge Card -->
+        <div id="moveCommentary" class="text-xs p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] leading-relaxed space-y-2"></div>
+
+        <!-- PV Line Playback Banner -->
+        <div id="pvBanner" class="hidden flex items-center justify-between gap-2 p-2 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-xs">
+          <span id="pvStatus" class="font-mono truncate">Playing Stockfish line...</span>
+          <button id="btnPvStop" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-bold cursor-pointer shrink-0">Back to Move</button>
+        </div>
+
+        <!-- Simulation Banner + Stockfish WASM Engine Status & Elo Selector -->
+        <div id="simBanner" class="hidden space-y-2 p-2.5 rounded-lg bg-[var(--secondary)] border border-[var(--primary)] text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-bold" style="color:#81b64c" id="simModeTitle">Simulation Active</span>
+              <span class="text-[var(--muted-foreground)] ml-1.5" id="simEnginePill">Engine: loading...</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <label for="simElo" class="text-[var(--muted-foreground)] font-semibold">Bot Elo:</label>
+              <select id="simElo" class="bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] rounded px-1.5 py-0.5 text-xs font-mono">
+                <option value="1400">1400</option>
+                <option value="1600" selected>1600</option>
+                <option value="1800">1800</option>
+                <option value="max">Max SF19</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[var(--muted-foreground)]" id="simStatus">Click a piece to play your alternative line.</span>
+            <div class="flex items-center gap-1.5">
+              <button id="btnSimUndo" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-bold cursor-pointer">Undo</button>
+              <button id="btnSimExit" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-bold cursor-pointer">Exit Sim</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="btnStart" class="px-2.5 py-1.5 rounded-md text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">|◀</button>
+            <button id="btnPrev" class="flex-1 py-1.5 rounded-md text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">◀ Prev</button>
+            <button id="btnNext" class="flex-1 py-1.5 rounded-md text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Next ▶</button>
+            <button id="btnEnd" class="px-2.5 py-1.5 rounded-md text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">▶|</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button id="btnNextBlunder" class="py-1.5 px-2 rounded-lg text-xs font-bold text-white cursor-pointer" style="background:#fa412d;">Next ?? / ?</button>
+            <button id="btnSimBot" class="py-1.5 px-2 rounded-lg text-xs font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Play vs Bot</button>
+            <button id="btnSimFree" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Sandbox</button>
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <div class="text-xs font-bold text-[var(--muted-foreground)]">Move List (click to jump)</div>
+          <div id="moveList" class="grid grid-cols-2 gap-1 text-xs font-mono max-h-[240px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 3: GUIDED BLUNDER DRILLS + 3-LEVEL HINTS + CROSS-DEVICE SYNC    -->
+  <!-- =================================================================== -->
+  <section id="tab-drills" class="hidden space-y-4">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div class="lg:col-span-7 min-w-0 space-y-2">
+        <div class="max-w-[520px] space-y-2">
+          <div id="puzzleBoard" class="board-wrap w-full rounded-md overflow-hidden border border-[var(--border)] shadow-lg"></div>
+          <div id="pzPvBanner" class="hidden flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs">
+            <span id="pzPvStatus" class="font-mono truncate">Playing best line...</span>
+            <button id="pzPvStop" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-bold cursor-pointer shrink-0">Reset Position</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 space-y-3 min-w-0">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-xs font-extrabold uppercase tracking-wider" style="color:#81b64c;" id="pzCounter">Drill 1 / 1</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[var(--secondary)] border border-[var(--border)]" id="pzMotifBadge">Tactic</span>
+            </div>
+            <span class="text-xs font-mono px-2 py-0.5 rounded-md bg-[var(--secondary)] border border-[var(--border)]" id="pzMasteryBadge">Mastered: 0</span>
+          </div>
+
+          <h2 class="text-sm sm:text-base font-extrabold leading-snug" id="pzHeadline"></h2>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed" id="pzContext"></p>
+
+          <div id="pzFeedback" class="p-3 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] leading-relaxed space-y-1.5">
+            Find Stockfish's best move. Solve a blunder cleanly <strong>2×</strong> to mark it Mastered.
+          </div>
+
+          <!-- 3-Level Progressive Coaching Controls -->
+          <div class="grid grid-cols-3 gap-1.5">
+            <button id="pzHintIdea" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">1. Idea Hint</button>
+            <button id="pzHint" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">2. Piece Hint</button>
+            <button id="pzShowBest" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">3. Solution</button>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button id="pzWatchLine" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">▶ Watch Best Line</button>
+            <button id="pzWhyBad" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Why My Move Failed</button>
+            <button id="pzRetry" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Reset</button>
+            <button id="pzSimHere" class="px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Play Out vs Bot</button>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-[var(--border)]">
+            <button id="pzPrev" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">← Prev</button>
+            <a id="pzExtLink" href="#" target="_blank" rel="noopener" class="text-xs text-[var(--link)] no-underline font-bold">Chess.com ↗</a>
+            <button id="pzNext" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Next →</button>
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex flex-wrap gap-1 text-xs">
+              <button data-pz-filter="due" class="pz-filter px-2 py-1 rounded-md border font-bold cursor-pointer">Due</button>
+              <button data-pz-filter="Opening" class="pz-filter px-2 py-1 rounded-md border font-bold cursor-pointer">Opening</button>
+              <button data-pz-filter="Middlegame" class="pz-filter px-2 py-1 rounded-md border font-bold cursor-pointer">Middlegame</button>
+              <button data-pz-filter="Endgame" class="pz-filter px-2 py-1 rounded-md border font-bold cursor-pointer">Endgame</button>
+              <button data-pz-filter="mastered" class="pz-filter px-2 py-1 rounded-md border font-bold cursor-pointer">Mastered</button>
+              <button data-pz-filter="all" class="pz-filter px-2 py-1 rounded-md border font-bold cursor-pointer">All</button>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <button id="pzCopySync" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-semibold cursor-pointer">Copy Sync</button>
+              <button id="pzToggleImport" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-semibold cursor-pointer">Import</button>
+              <button id="pzResetAll" class="text-[var(--muted-foreground)] hover:underline cursor-pointer bg-transparent border-0">Reset</button>
+            </div>
+          </div>
+
+          <!-- Inline Cross-Device Sync Box -->
+          <div id="pzSyncBox" class="hidden p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
+            <div class="text-[var(--muted-foreground)]">Paste sync code from your phone or MacBook to merge mastered drills:</div>
+            <div class="flex gap-1.5">
+              <input id="pzSyncInput" type="text" placeholder="SFM1:..." class="flex-1 min-w-0 px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-mono text-xs" />
+              <button id="pzApplySync" class="px-3 py-1 rounded font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Merge</button>
+            </div>
+            <div id="pzSyncStatus" class="text-[var(--muted-foreground)]"></div>
+          </div>
+
+          <div id="pzList" class="space-y-1 max-h-[220px] overflow-y-auto pr-1 text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 4: DEEP STATS & CHARTS (DAILY / WEEKLY / 60-DAY)                -->
+  <!-- =================================================================== -->
+  <section id="tab-report" class="hidden space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5">
       <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap">
         <button data-period="daily" class="period-btn px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer">Daily</button>
@@ -58,6 +312,9 @@ __STANDALONE_THEME__
         <button data-tc="rapid" class="tc-btn px-2.5 py-1 rounded-md border font-semibold cursor-pointer">Rapid</button>
       </div>
     </div>
+
+    <!-- Plain-English Summary Callout for Selected Window -->
+    <div id="statsTakeawayBanner" class="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs leading-relaxed"></div>
 
     <!-- KPI Strip (with Week-over-Week deltas) -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="kpiGrid"></div>
@@ -141,174 +398,6 @@ __STANDALONE_THEME__
     </div>
   </section>
 
-  <!-- =================================================================== -->
-  <!-- TAB 2: CHESS.COM GAME REVIEW & LIVE STOCKFISH WASM SIMULATOR        -->
-  <!-- =================================================================== -->
-  <section id="tab-review" class="hidden space-y-3">
-    <div class="flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5">
-      <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
-        <label for="gameSelect" class="text-xs font-bold text-[var(--muted-foreground)]">Game:</label>
-        <select id="gameSelect" class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs font-medium max-w-full flex-1 min-w-[200px]"></select>
-      </div>
-      <div class="flex flex-wrap items-center gap-1.5">
-        <button id="btnFlip" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">Flip</button>
-        <button id="btnArrow" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">Best Arrow: ON</button>
-        <a id="gameExternalLink" href="#" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] text-[var(--link)] border border-[var(--border)] no-underline">Chess.com ↗</a>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-      <div class="lg:col-span-7 space-y-2 min-w-0">
-        <div class="max-w-[540px] space-y-1.5">
-          <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs">
-            <span class="font-bold truncate" id="topPlayerLbl">Opponent</span>
-            <span class="font-mono font-bold px-2 py-0.5 rounded bg-[var(--secondary)]" id="topClockLbl">--:--</span>
-          </div>
-
-          <div class="flex gap-2 items-stretch">
-            <div class="w-6 sm:w-7 rounded-md overflow-hidden border border-[var(--border)] bg-zinc-900 relative flex flex-col justify-end shrink-0" title="Stockfish Evaluation (White POV)">
-              <div id="evalWhiteBar" class="eval-fill bg-stone-100 w-full" style="height:50%"></div>
-              <span id="evalBarLabel" class="absolute inset-x-0 top-1 text-center text-[10px] font-mono font-bold text-stone-100 drop-shadow">0.0</span>
-            </div>
-            <div id="replayBoard" class="board-wrap flex-1 rounded-md overflow-hidden border border-[var(--border)] shadow-lg"></div>
-          </div>
-
-          <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs">
-            <span class="font-bold truncate" id="botPlayerLbl">go_lose_fast</span>
-            <span class="font-mono font-bold px-2 py-0.5 rounded bg-[var(--secondary)]" id="botClockLbl">--:--</span>
-          </div>
-
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-1">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-bold">Advantage Graph</span>
-              <span class="text-[var(--muted-foreground)]">Click any move · <span style="color:#fa412d">●</span> ?? · <span style="color:#e6912c">●</span> ?</span>
-            </div>
-            <div id="evalGraph" class="w-full overflow-x-auto"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3 min-w-0">
-        <div id="reviewHeader" class="space-y-2 border-b border-[var(--border)] pb-3"></div>
-        <div id="moveCommentary" class="text-xs p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] leading-relaxed"></div>
-
-        <!-- Simulation Banner + Stockfish WASM Engine Status & Elo Selector -->
-        <div id="simBanner" class="hidden space-y-2 p-2.5 rounded-lg bg-[var(--secondary)] border border-[var(--primary)] text-xs">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="font-bold" style="color:#81b64c" id="simModeTitle">Simulation Active</span>
-              <span class="text-[var(--muted-foreground)] ml-1.5" id="simEnginePill">Engine: loading...</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <label for="simElo" class="text-[var(--muted-foreground)] font-semibold">Bot Elo:</label>
-              <select id="simElo" class="bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] rounded px-1.5 py-0.5 text-xs font-mono">
-                <option value="1400">1400</option>
-                <option value="1600" selected>1600</option>
-                <option value="1800">1800</option>
-                <option value="max">Max SF19</option>
-              </select>
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-[var(--muted-foreground)]" id="simStatus">Click a piece to play your alternative line.</span>
-            <div class="flex items-center gap-1.5">
-              <button id="btnSimUndo" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-bold cursor-pointer">Undo</button>
-              <button id="btnSimExit" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-bold cursor-pointer">Exit Sim</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button id="btnStart" class="px-2.5 py-1.5 rounded-md text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">|◀</button>
-            <button id="btnPrev" class="flex-1 py-1.5 rounded-md text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">◀ Prev</button>
-            <button id="btnNext" class="flex-1 py-1.5 rounded-md text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Next ▶</button>
-            <button id="btnEnd" class="px-2.5 py-1.5 rounded-md text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">▶|</button>
-          </div>
-          <div class="grid grid-cols-3 gap-1.5">
-            <button id="btnNextBlunder" class="py-1.5 px-2 rounded-lg text-xs font-bold text-white cursor-pointer" style="background:#fa412d;">Next ?? / ?</button>
-            <button id="btnSimBot" class="py-1.5 px-2 rounded-lg text-xs font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Play vs Bot</button>
-            <button id="btnSimFree" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Sandbox</button>
-          </div>
-        </div>
-
-        <div class="space-y-1">
-          <div class="text-xs font-bold text-[var(--muted-foreground)]">Move List (click to jump)</div>
-          <div id="moveList" class="grid grid-cols-2 gap-1 text-xs font-mono max-h-[290px] overflow-y-auto pr-1"></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- =================================================================== -->
-  <!-- TAB 3: PERSISTENT BLUNDER QUEUE + CROSS-DEVICE SYNC CODE            -->
-  <!-- =================================================================== -->
-  <section id="tab-drills" class="hidden space-y-4">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-      <div class="lg:col-span-7 min-w-0">
-        <div class="max-w-[520px]">
-          <div id="puzzleBoard" class="board-wrap w-full rounded-md overflow-hidden border border-[var(--border)] shadow-lg"></div>
-        </div>
-      </div>
-
-      <div class="lg:col-span-5 space-y-3 min-w-0">
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <span class="text-xs font-extrabold uppercase tracking-wider" style="color:#81b64c;" id="pzCounter">Drill 1 / 1</span>
-            <span class="text-xs font-mono px-2 py-0.5 rounded-md bg-[var(--secondary)] border border-[var(--border)]" id="pzMasteryBadge">Mastered: 0</span>
-          </div>
-
-          <h2 class="text-sm sm:text-base font-extrabold leading-snug" id="pzHeadline"></h2>
-          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed" id="pzContext"></p>
-
-          <div id="pzFeedback" class="p-3 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] leading-relaxed">
-            Find Stockfish's best move. Solve a blunder cleanly <strong>2×</strong> to mark it Mastered.
-          </div>
-
-          <div class="flex flex-wrap gap-1.5">
-            <button id="pzHint" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Hint</button>
-            <button id="pzShowBest" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Solution</button>
-            <button id="pzRetry" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Reset</button>
-            <button id="pzSimHere" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Play Out vs Bot</button>
-          </div>
-
-          <div class="flex items-center justify-between pt-2 border-t border-[var(--border)]">
-            <button id="pzPrev" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">← Prev</button>
-            <a id="pzExtLink" href="#" target="_blank" rel="noopener" class="text-xs text-[var(--link)] no-underline font-bold">Chess.com ↗</a>
-            <button id="pzNext" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Next →</button>
-          </div>
-        </div>
-
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div class="flex gap-1 text-xs">
-              <button data-pz-filter="due" class="pz-filter px-2.5 py-1 rounded-md border font-bold cursor-pointer">Due</button>
-              <button data-pz-filter="all" class="pz-filter px-2.5 py-1 rounded-md border font-bold cursor-pointer">All</button>
-              <button data-pz-filter="mastered" class="pz-filter px-2.5 py-1 rounded-md border font-bold cursor-pointer">Mastered</button>
-            </div>
-            <div class="flex items-center gap-1.5 text-xs">
-              <button id="pzCopySync" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-semibold cursor-pointer">Copy Sync</button>
-              <button id="pzToggleImport" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-semibold cursor-pointer">Import</button>
-              <button id="pzResetAll" class="text-[var(--muted-foreground)] hover:underline cursor-pointer bg-transparent border-0">Reset</button>
-            </div>
-          </div>
-
-          <!-- Inline Cross-Device Sync Box -->
-          <div id="pzSyncBox" class="hidden p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
-            <div class="text-[var(--muted-foreground)]">Paste sync code from your phone or MacBook to merge mastered drills:</div>
-            <div class="flex gap-1.5">
-              <input id="pzSyncInput" type="text" placeholder="SFM1:..." class="flex-1 min-w-0 px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-mono text-xs" />
-              <button id="pzApplySync" class="px-3 py-1 rounded font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Merge</button>
-            </div>
-            <div id="pzSyncStatus" class="text-[var(--muted-foreground)]"></div>
-          </div>
-
-          <div id="pzList" class="space-y-1 max-h-[240px] overflow-y-auto pr-1 text-xs"></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
 </div>
 
 <script>
@@ -333,12 +422,24 @@ const fmtClk = sec => {
   return `${m}:${r < 10 ? "0" : ""}${r}`;
 };
 
+function unpackCoach(arr) {
+  if (!arr || !Array.isArray(arr)) return null;
+  return {
+    motif: arr[0] || "",
+    hint_idea: arr[1] || "",
+    why_bad: arr[2] || "",
+    best_idea: arr[3] || "",
+    pv_uci: arr[4] ? arr[4].split(" ").filter(Boolean) : [],
+  };
+}
+
 const DATA = {
   username: PACKED.username,
   generated_vienna: PACKED.generated_vienna,
   sf_depth: PACKED.sf_depth,
   daily_volume: PACKED.daily_volume || [],
   opening_first_mistakes: PACKED.opening_first_mistakes || [],
+  coach_plan: PACKED.coach_plan || {},
   periods: PACKED.periods || {},
   games: (PACKED.games || []).map(g => ({
     url: g.u, end_time: g.t, time_class: g.tc, color: g.c === "w" ? "white" : "black",
@@ -348,7 +449,8 @@ const DATA = {
       ply: i + 1, fullmove: Math.floor(i / 2) + 1, side: i % 2 === 0 ? "w" : "b",
       uci: p[0], san: p[1], eval_w_cp: p[2], eval_w_lbl: fmtCp(p[2]),
       best_uci: p[3], best_san: p[4], cls: p[5] || "", mine: p[6] === 1,
-      clk: p[7], spent: p[8], pv_san: p[9] ? p[9].split(" ") : []
+      clk: p[7], spent: p[8], pv_san: p[9] ? p[9].split(" ") : [],
+      coach: unpackCoach(p[10]),
     }))
   })),
   puzzles: (PACKED.puzzles || []).map(p => ({
@@ -356,7 +458,8 @@ const DATA = {
     color: p[3] === "w" ? "white" : "black", move_tag: p[4], played_uci: p[5],
     best: p[6], best_uci: p[7], fen_before: p[8], eval_before: p[9], eval_after: p[10],
     opp_name: p[11], opening: p[12], url: p[13], ply: p[14],
-    clk_before: p[15], clk_bucket: p[16], pv_san: p[17] ? p[17].split(" ") : []
+    clk_before: p[15], clk_bucket: p[16], pv_san: p[17] ? p[17].split(" ") : [],
+    coach: unpackCoach(p[18]),
   }))
 };
 
@@ -690,15 +793,34 @@ function renderBoard(container, state, opts) {
 }
 
 // =========================================================================
-// Header & Tabs
+// Header, Tabs & Daily 5-Minute Session Progress (localStorage)
 // =========================================================================
 function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
-document.getElementById("hdrTitle").textContent = `${DATA.username} · Chess Insights`;
+document.getElementById("hdrTitle").textContent = `${DATA.username} · Chess Coach`;
 document.getElementById("hdrBadge").textContent = `Stockfish d${DATA.sf_depth}`;
-document.getElementById("hdrSub").textContent = `Updated ${DATA.generated_vienna} · ${DATA.games.length} Stockfish reviews · ${DATA.puzzles.length} blunder drills`;
+document.getElementById("hdrSub").textContent = `Updated ${DATA.generated_vienna} · ${DATA.games.length} Stockfish games · ${DATA.puzzles.length} blunder drills`;
+
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+const SESSION_KEY = `chess_session_v3_${DATA.username}_${todayKey()}`;
+function loadSession() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SESSION_KEY) || "{}");
+    return { drills: raw.drills || 0, moments: raw.moments || 0, simMoves: raw.simMoves || 0 };
+  } catch { return { drills: 0, moments: 0, simMoves: 0 }; }
+}
+let dailySession = loadSession();
+function saveSession() {
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify(dailySession)); } catch {}
+  renderCoachPlan();
+}
 
 function setTab(name) {
-  ["report", "review", "drills"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== name));
+  stopReviewPvLine();
+  stopPuzzlePvLine();
+  ["coach", "review", "drills", "report"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== name));
   document.querySelectorAll(".tab-btn").forEach(btn => {
     const active = btn.getAttribute("data-tab") === name;
     btn.style.background = active ? "#81b64c" : ""; btn.style.color = active ? "#16240c" : ""; btn.style.borderColor = active ? "#81b64c" : "";
@@ -708,7 +830,194 @@ function setTab(name) {
 document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => setTab(btn.getAttribute("data-tab"))));
 
 // =========================================================================
-// TAB 1: DAILY & WEEKLY REPORT + BULLET MIRROR + WOW DELTAS + OPENING AUDIT
+// TAB 1 (DEFAULT): GUIDED COACH PLAN — START HERE
+// =========================================================================
+function renderCoachPlan() {
+  const plan = DATA.coach_plan || {};
+  const wk = (DATA.periods && DATA.periods.weekly && DATA.periods.weekly.all) || (DATA.periods && DATA.periods.rolling && DATA.periods.rolling.all) || {};
+  const ratingTxt = wk.rating_latest ? `Rating ${wk.rating_latest}` : "";
+  const accTxt = wk.avg_accuracy !== null && wk.avg_accuracy !== undefined ? ` · ${wk.avg_accuracy}% weekly acc` : "";
+  document.getElementById("coachQuickMeta").textContent = `${ratingTxt}${accTxt}`;
+  document.getElementById("coachHeadline").textContent = plan.headline || "Focus on your top tactical & endgame turning points";
+
+  // 3-Step Daily Guided Workout
+  const s1Done = dailySession.drills >= 3;
+  const s2Done = dailySession.moments >= 2;
+  const s3Done = dailySession.simMoves >= 3;
+  const doneCount = (s1Done ? 1 : 0) + (s2Done ? 1 : 0) + (s3Done ? 1 : 0);
+  document.getElementById("sessionScoreLbl").textContent = doneCount === 3 ? "3 / 3 Complete ★" : `${doneCount} / 3 Done`;
+  document.getElementById("sessionProgressBar").style.width = `${Math.round((doneCount / 3) * 100)}%`;
+
+  const topPhasePriority = (plan.priorities || []).find(p => p.action_type === "drills_phase");
+  const drillTarget = topPhasePriority ? topPhasePriority.action_target : "due";
+  const fg = plan.featured_game;
+  const km0 = (plan.key_moments || [])[0];
+
+  const steps = [
+    {
+      num: "Step 1",
+      done: s1Done,
+      title: `Solve 3 Priority Drills (${Math.min(3, dailySession.drills)}/3)`,
+      desc: drillTarget !== "due"
+        ? `Warm up on your #1 leak (${drillTarget}) using Idea Hints before revealing answers.`
+        : "Warm up on 3 due blunders from your real games before playing rated blitz.",
+      btn: s1Done ? "Drill More →" : "Start Drills →",
+      id: "wkStep1",
+    },
+    {
+      num: "Step 2",
+      done: s2Done,
+      title: `Coach Walkthrough (${Math.min(2, dailySession.moments)}/2 moments)`,
+      desc: fg
+        ? `Walk through your ${fg.accuracy}% game vs ${fg.opp_name} (${fg.key_moments_n} key moments) and retry your mistakes.`
+        : "Step through the 2–4 turning points of your latest Stockfish game.",
+      btn: s2Done ? "Review Another →" : "Start Walkthrough →",
+      id: "wkStep2",
+    },
+    {
+      num: "Step 3",
+      done: s3Done,
+      title: `Convert vs Stockfish 19 (${Math.min(3, dailySession.simMoves)}/3 moves)`,
+      desc: km0
+        ? `Jump right before ${km0.move_tag} vs ${km0.opp_name} and play out the better line vs Stockfish 19.`
+        : "Practice converting a key turning point from your games against Stockfish 19.",
+      btn: s3Done ? "Simulate Again →" : "Launch Simulator →",
+      id: "wkStep3",
+    },
+  ];
+
+  document.getElementById("dailyWorkoutSteps").innerHTML = steps.map(st => `
+    <div class="p-3.5 rounded-xl bg-[var(--background)] border ${st.done ? "border-[#81b64c]" : "border-[var(--border)]"} flex flex-col justify-between gap-2.5">
+      <div class="space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider" style="color:${st.done ? "#81b64c" : "var(--muted-foreground)"}">${st.num}</span>
+          <span class="text-xs font-black" style="color:${st.done ? "#81b64c" : "var(--muted-foreground)"}">${st.done ? "✓ Done" : "○ Pending"}</span>
+        </div>
+        <div class="text-xs sm:text-sm font-extrabold">${esc(st.title)}</div>
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${esc(st.desc)}</p>
+      </div>
+      <button id="${st.id}" class="w-full py-1.5 px-3 rounded-lg text-xs font-bold cursor-pointer ${st.done ? "bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)]" : ""}" ${st.done ? "" : 'style="background:#81b64c;color:#16240c;"'}>${esc(st.btn)}</button>
+    </div>
+  `).join("");
+
+  document.getElementById("wkStep1").onclick = () => {
+    setTab("drills");
+    setPzFilter(drillTarget);
+  };
+  document.getElementById("wkStep2").onclick = () => {
+    const gi = fg ? DATA.games.findIndex(g => g.url === fg.url) : 0;
+    setTab("review");
+    loadGame(gi >= 0 ? gi : 0);
+    startCoachWalkthrough();
+  };
+  document.getElementById("wkStep3").onclick = () => {
+    setTab("review");
+    if (km0) {
+      const gi = DATA.games.findIndex(g => g.url === km0.url);
+      if (gi >= 0) { loadGame(gi, Math.max(0, (km0.ply || 1) - 1)); startSim("bot"); return; }
+    }
+    if (DATA.games.length) {
+      loadGame(0);
+      const kms = keyMomentPlies(DATA.games[0]);
+      if (kms.length) curPly = Math.max(0, kms[0] - 1);
+      startSim("bot");
+    }
+  };
+
+  // Top 3 Focus Priorities
+  const priorities = plan.priorities || [];
+  document.getElementById("coachPriorities").innerHTML = priorities.map((pr, idx) => {
+    const sevCol = idx === 0 ? "#fa412d" : (idx === 1 ? "#e6912c" : "#81b64c");
+    const rankLbl = idx === 0 ? "#1 PRIORITY" : (idx === 1 ? "#2 FOCUS" : "#3 HABIT");
+    const bullets = (pr.what_to_look_for || []).map(b => `<li class="flex gap-1.5"><span style="color:#81b64c" class="font-bold shrink-0">•</span><span>${esc(b)}</span></li>`).join("");
+    return `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between gap-3">
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded" style="background:rgba(255,255,255,0.06);color:${sevCol}">${rankLbl}</span>
+          <span class="text-[11px] font-semibold text-[var(--muted-foreground)]">${esc(pr.tag || "")}</span>
+        </div>
+        <h4 class="text-sm font-extrabold leading-snug">${esc(pr.title)}</h4>
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${esc(pr.summary)}</p>
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted-foreground)]">What to look for on the board</div>
+          <ul class="text-xs space-y-1 list-none p-0 m-0 leading-relaxed">${bullets}</ul>
+        </div>
+      </div>
+      <button data-pr-idx="${idx}" class="pr-action w-full py-1.5 px-3 rounded-lg text-xs font-bold bg-[var(--secondary)] hover:opacity-90 border border-[var(--border)] text-[var(--foreground)] cursor-pointer">${esc(pr.action_label || "Practice →")}</button>
+    </div>`;
+  }).join("") || `<div class="text-xs text-[var(--muted-foreground)]">Play a few Stockfish-reviewed games to unlock your Top 3 Focus Plan.</div>`;
+
+  document.querySelectorAll(".pr-action").forEach(btn => btn.addEventListener("click", () => {
+    const pr = priorities[parseInt(btn.getAttribute("data-pr-idx"), 10)];
+    if (!pr) return;
+    if (pr.action_type === "drills_phase") {
+      setTab("drills");
+      setPzFilter(pr.action_target || "due");
+    } else if (pr.action_type === "jump_moment" && pr.action_target && pr.action_target.url) {
+      const gi = DATA.games.findIndex(g => g.url === pr.action_target.url);
+      if (gi >= 0) {
+        setTab("review");
+        loadGame(gi, pr.action_target.ply || 0);
+        startRetryQuiz(pr.action_target.ply + 1);
+      } else {
+        setTab("report");
+      }
+    } else if (pr.action_type === "walkthrough_game") {
+      setTab("review");
+      loadGame(0);
+      startCoachWalkthrough();
+    } else {
+      setTab("report");
+    }
+  }));
+
+  // Top 3 Turning Points to Fix Today
+  const kms = plan.key_moments || [];
+  document.getElementById("coachKeyMoments").innerHTML = kms.map((m, idx) => {
+    const clkTxt = m.clk_before !== null && m.clk_before !== undefined ? `⏱ ${fmtClk(m.clk_before)}` : "";
+    const sevCol = m.severity === "Blunder" ? "#fa412d" : "#e6912c";
+    return `<div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] flex flex-col justify-between gap-2.5 text-xs">
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between gap-1.5 flex-wrap">
+          <span class="font-extrabold px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)]" style="color:${sevCol}">${esc(m.motif || m.phase)}</span>
+          <span class="font-mono text-[var(--muted-foreground)]">${esc(m.phase)} ${clkTxt}</span>
+        </div>
+        <div class="font-bold">Move <code style="color:${sevCol}">${esc(m.move_tag)}</code> vs ${esc(m.opp_name)}</div>
+        <p class="text-[var(--muted-foreground)] leading-relaxed">${esc(m.why_bad)}</p>
+      </div>
+      <div class="flex gap-1.5 pt-1">
+        <button data-km-fix="${idx}" class="km-fix flex-1 py-1.5 px-2.5 rounded-lg font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Try to Fix It →</button>
+        <button data-km-pz="${idx}" class="km-pz px-2.5 py-1.5 rounded-lg font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Drill</button>
+      </div>
+    </div>`;
+  }).join("") || `<div class="text-xs text-[var(--muted-foreground)]">No recent Stockfish turning points yet.</div>`;
+
+  document.querySelectorAll(".km-fix").forEach(btn => btn.addEventListener("click", () => {
+    const m = kms[parseInt(btn.getAttribute("data-km-fix"), 10)];
+    if (!m) return;
+    const gi = DATA.games.findIndex(g => g.url === m.url);
+    if (gi >= 0) {
+      setTab("review");
+      loadGame(gi, Math.max(0, (m.ply || 1) - 1));
+      startRetryQuiz(m.ply);
+    } else {
+      const pi = DATA.puzzles.findIndex(p => p.id === m.id);
+      setTab("drills");
+      loadPuzzle(pi >= 0 ? pi : 0);
+    }
+  }));
+  document.querySelectorAll(".km-pz").forEach(btn => btn.addEventListener("click", () => {
+    const m = kms[parseInt(btn.getAttribute("data-km-pz"), 10)];
+    const pi = m ? DATA.puzzles.findIndex(p => p.id === m.id) : 0;
+    setTab("drills");
+    setPzFilter("all");
+    loadPuzzle(pi >= 0 ? pi : 0);
+  }));
+}
+document.getElementById("coachOpenStatsBtn").onclick = () => setTab("report");
+
+// =========================================================================
+// TAB 4: DEEP STATS (DAILY / WEEKLY / 60-DAY REPORT + TAKEAWAY BANNER)
 // =========================================================================
 let curPeriod = "weekly", curTc = "all", curOpFilter = "all";
 function getActivePeriodStats() { const bucket = DATA.periods[curPeriod] || DATA.periods.rolling || {}; return bucket[curTc] || bucket.all || Object.values(bucket)[0]; }
@@ -754,6 +1063,15 @@ function renderReport() {
   const c30 = clk.avg_clk_at_30 !== null && clk.avg_clk_at_30 !== undefined ? fmtClk(clk.avg_clk_at_30) : "—";
   const wow = (curPeriod === "weekly" && s.wow) ? s.wow : null;
 
+  // Plain-English Takeaway Banner for Deep Stats
+  const bp = s.blunders_by_phase || { Opening: 0, Middlegame: 0, Endgame: 0 };
+  const topPhase = Object.entries(bp).sort((a, b) => b[1] - a[1])[0];
+  const phaseNote = topPhase && topPhase[1] > 0 ? `Most blunders happened in the <strong>${topPhase[0]} (${topPhase[1]})</strong>` : "No blunders logged in this window";
+  const clockNote = (fullBl + ttBl > 0)
+    ? (fullBl >= ttBl ? `and <strong>${fullBl} of ${fullBl + ttBl}</strong> happened with &gt;60s left (slow down 3s on critical moves).` : `with <strong>${ttBl}</strong> under 30s time trouble (speed up opening moves 1–12).`)
+    : "";
+  document.getElementById("statsTakeawayBanner").innerHTML = `<span class="font-black uppercase tracking-wider mr-1.5" style="color:#81b64c;">${esc(s.label)} Takeaway:</span> Score <strong>${s.score_pct}%</strong> (White <strong>${s.white_score_pct}%</strong> vs Black <strong>${s.black_score_pct}%</strong>). ${phaseNote} ${clockNote}`;
+
   let recordSub = `${s.wins}W – ${s.draws}D – ${s.losses}L (${s.total_games}g)`;
   if (wow && wow.score_delta !== null) recordSub += ` · prev wk ${wow.prev_score_pct}% (${wow.prev_games}g)`;
   if (curPeriod === "daily" && s.bullet_today !== undefined) recordSub += ` · +${s.bullet_today} bullet (~${s.est_min_today}m)`;
@@ -784,7 +1102,7 @@ function renderReport() {
 
   // Phase Accuracy & Clock Panel
   document.getElementById("sfSampleLbl").textContent = s.sf_games_n ? `${s.sf_games_n} Stockfish games` : "Stats only";
-  const bp = s.blunders_by_phase || { Opening: 0, Middlegame: 0, Endgame: 0 }, pa = s.phase_acc || {};
+  const pa = s.phase_acc || {};
   document.getElementById("phaseBars").innerHTML = [
     { name: "Opening", acc: pa.Opening, bl: bp.Opening || 0, col: "#81b64c" },
     { name: "Middlegame", acc: pa.Middlegame, bl: bp.Middlegame || 0, col: "#e6912c" },
@@ -842,7 +1160,7 @@ function renderReport() {
   document.querySelectorAll(".fm-jump").forEach(b => b.addEventListener("click", () => {
     const m = fms[parseInt(b.getAttribute("data-fm-idx"), 10)];
     const gi = DATA.games.findIndex(g => g.url === m.url);
-    if (gi >= 0) { setTab("review"); loadGame(gi, m.ply); }
+    if (gi >= 0) { setTab("review"); loadGame(gi, Math.max(0, m.ply - 1)); startRetryQuiz(m.ply); }
   }));
 
   renderOpenings(curOpFilter);
@@ -861,11 +1179,116 @@ function renderOpenings(filter) {
 document.querySelectorAll(".op-filter").forEach(b => b.addEventListener("click", () => renderOpenings(b.getAttribute("data-op-filter"))));
 
 // =========================================================================
-// TAB 2: GAME REVIEW & LIVE STOCKFISH WASM SIMULATOR
+// TAB 2: INTERACTIVE GAME REVIEW + COACH WALKTHROUGH + PV PLAYBACK + SF19
 // =========================================================================
 let curGameIdx = 0, curPly = 0, replayStates = [], replayFlipped = false, showBestArrow = true;
 let simMode = null, simHistory = [], simLastMove = null, simSelected = null, simHumanColor = "w";
 let simLiveEvalCp = null, simLiveEvalLbl = null, simLiveBestArrow = null;
+
+// Coach Walkthrough & Inline Retry Challenge state
+let retryTargetPly = null; // 1-indexed ply of the blunder being retried (board stands at retryTargetPly - 1)
+let retrySelected = null, retryHintLevel = 0, retryFeedbackHtml = "", retrySolved = false;
+let pvTimer = null, pvState = null, pvLastMove = null;
+const reviewedMomentsSet = new Set();
+
+function keyMomentPlies(g) {
+  if (!g) return [];
+  const out = [];
+  (g.plies || []).forEach((p, i) => {
+    if (p.mine && (p.cls === "B" || p.cls === "M")) out.push(i + 1);
+  });
+  if (!out.length) {
+    (g.plies || []).forEach((p, i) => {
+      if (p.mine && p.cls === "I") out.push(i + 1);
+    });
+  }
+  return out;
+}
+
+function stopReviewPvLine() {
+  if (pvTimer) { clearInterval(pvTimer); pvTimer = null; }
+  pvState = null; pvLastMove = null;
+  const b = document.getElementById("pvBanner");
+  if (b) b.classList.add("hidden");
+}
+
+function playReviewPvLine(basePly, uciList, sanList) {
+  stopReviewPvLine();
+  if (!uciList || !uciList.length) return;
+  let st = cloneState(replayStates[basePly] || replayStates[0]);
+  let step = 0;
+  document.getElementById("pvBanner").classList.remove("hidden");
+  const advance = () => {
+    if (step >= uciList.length) {
+      clearInterval(pvTimer); pvTimer = null;
+      document.getElementById("pvStatus").textContent = `Line done: ${(sanList || uciList).slice(0, uciList.length).join(" ")}`;
+      return;
+    }
+    const res = applyUCI(st, uciList[step]);
+    if (!res) { stopReviewPvLine(); renderReplayBoard(); return; }
+    st = res.state; pvState = st; pvLastMove = res.move.uci;
+    const lbl = (sanList && sanList[step]) ? sanList[step] : uciList[step];
+    document.getElementById("pvStatus").textContent = `Stockfish line (${step + 1}/${uciList.length}): ${lbl}`;
+    step++;
+    renderReplayBoard();
+  };
+  advance();
+  pvTimer = setInterval(advance, 720);
+}
+document.getElementById("btnPvStop").onclick = () => { stopReviewPvLine(); renderReplayBoard(); };
+
+function exitRetryQuiz() {
+  retryTargetPly = null; retrySelected = null; retryHintLevel = 0; retryFeedbackHtml = ""; retrySolved = false;
+}
+
+function markMomentReviewed(gameUrl, plyNum) {
+  const key = `${gameUrl}#${plyNum}`;
+  if (!reviewedMomentsSet.has(key)) {
+    reviewedMomentsSet.add(key);
+    dailySession.moments = Math.max(dailySession.moments, reviewedMomentsSet.size);
+    saveSession();
+  }
+}
+
+function startRetryQuiz(targetPly) {
+  exitSim();
+  stopReviewPvLine();
+  const g = DATA.games[curGameIdx];
+  const pl = g && g.plies && g.plies[targetPly - 1];
+  if (!pl) return;
+  curPly = Math.max(0, targetPly - 1);
+  retryTargetPly = targetPly;
+  retrySelected = null;
+  retryHintLevel = 0;
+  retrySolved = false;
+  retryFeedbackHtml = "";
+  markMomentReviewed(g.url, targetPly);
+  renderReplayBoard();
+  renderMoveList(g);
+}
+
+function startCoachWalkthrough() {
+  const g = DATA.games[curGameIdx];
+  const kms = keyMomentPlies(g);
+  if (!kms.length) return;
+  startRetryQuiz(kms[0]);
+}
+
+function jumpRelativeMoment(dir) {
+  const g = DATA.games[curGameIdx];
+  const kms = keyMomentPlies(g);
+  if (!kms.length) return;
+  const refPly = retryTargetPly || curPly;
+  let idx = kms.findIndex(p => p === refPly);
+  if (idx < 0) {
+    idx = dir > 0 ? kms.findIndex(p => p > curPly) : (kms.slice().reverse().findIndex(p => p < curPly));
+    if (dir < 0 && idx >= 0) idx = kms.length - 1 - idx;
+    if (idx < 0) idx = dir > 0 ? 0 : kms.length - 1;
+  } else {
+    idx = (idx + dir + kms.length) % kms.length;
+  }
+  startRetryQuiz(kms[idx]);
+}
 
 function initReviewTab() {
   const sel = document.getElementById("gameSelect");
@@ -880,6 +1303,8 @@ function initReviewTab() {
 }
 
 function loadGame(idx, jumpPly = 0) {
+  stopReviewPvLine();
+  exitRetryQuiz();
   curGameIdx = idx; document.getElementById("gameSelect").value = String(idx);
   const g = DATA.games[idx]; simMode = null; simSelected = null; simLiveEvalCp = null; simLiveEvalLbl = null; simLiveBestArrow = null;
   document.getElementById("simBanner").classList.add("hidden");
@@ -902,13 +1327,13 @@ function renderMoveList(g) {
     const fmt = (p, plyNum) => {
       if (!p) return `<div></div>`;
       const ci = CLS_INFO[p.cls] || CLS_INFO[""], badge = (p.mine && (p.cls === "B" || p.cls === "M" || p.cls === "I")) ? `<span class="font-black ml-0.5" style="color:${ci.color}">${ci.sym}</span>` : "";
-      const active = plyNum === curPly && !simMode, st = active ? `style="background:#81b64c;color:#16240c;"` : "";
+      const active = plyNum === curPly && !simMode && !retryTargetPly, st = active ? `style="background:#81b64c;color:#16240c;"` : "";
       return `<button data-ply="${plyNum}" ${st} class="text-left px-2 py-1 rounded ${active ? "font-bold" : "hover:bg-[var(--secondary)]"} cursor-pointer truncate flex items-center justify-between gap-1"><span>${p.side === "w" ? p.fullmove + "." : ""}${esc(p.san)}${badge}</span>${p.clk !== null && p.clk !== undefined ? `<span class="text-[10px] opacity-65">${fmtClk(p.clk)}</span>` : ""}</button>`;
     };
     html += fmt(w, i + 1) + fmt(b, i + 2);
   }
   const ml = document.getElementById("moveList"); ml.innerHTML = html;
-  ml.querySelectorAll("[data-ply]").forEach(btn => btn.addEventListener("click", () => { exitSim(); curPly = parseInt(btn.getAttribute("data-ply"), 10); renderReplayBoard(); renderMoveList(g); }));
+  ml.querySelectorAll("[data-ply]").forEach(btn => btn.addEventListener("click", () => { exitSim(); exitRetryQuiz(); stopReviewPvLine(); curPly = parseInt(btn.getAttribute("data-ply"), 10); renderReplayBoard(); renderMoveList(g); }));
 }
 
 function renderEvalGraph(g) {
@@ -919,13 +1344,44 @@ function renderEvalGraph(g) {
   const dots = plies.map((p, i) => (p.cls === "B" || p.cls === "M") ? `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(p.eval_w_cp).toFixed(1)}" r="4" fill="${p.cls === "B" ? "#fa412d" : "#e6912c"}"/>` : "").join("");
   document.getElementById("evalGraph").innerHTML = `<svg id="egSvg" viewBox="0 0 ${W} ${H}" class="w-full min-w-[260px] h-auto cursor-pointer"><line x1="${pad}" y1="${H/2}" x2="${W - pad}" y2="${H/2}" stroke="var(--border)" stroke-dasharray="3 3"/><path d="${path}" fill="none" stroke="#81b64c" stroke-width="2.2"/>${dots}<line id="egCursor" x1="${pad}" y1="4" x2="${pad}" y2="${H - 4}" stroke="#f6f669" stroke-width="1.8" opacity="0.9"/></svg>`;
   const svg = document.getElementById("egSvg");
-  svg.addEventListener("click", (e) => { const rect = svg.getBoundingClientRect(), rel = Math.max(0, Math.min(1, ((e.clientX - rect.left) / rect.width * W - pad) / (W - 2 * pad))); exitSim(); curPly = Math.max(1, Math.min(plies.length, Math.round(rel * (plies.length - 1)) + 1)); renderReplayBoard(); renderMoveList(g); });
+  svg.addEventListener("click", (e) => { const rect = svg.getBoundingClientRect(), rel = Math.max(0, Math.min(1, ((e.clientX - rect.left) / rect.width * W - pad) / (W - 2 * pad))); exitSim(); exitRetryQuiz(); stopReviewPvLine(); curPly = Math.max(1, Math.min(plies.length, Math.round(rel * (plies.length - 1)) + 1)); renderReplayBoard(); renderMoveList(g); });
 }
 
 function latestClockForSide(plies, upToPly, sideChar) { for (let i = upToPly - 1; i >= 0; i--) if (plies[i].side === sideChar && plies[i].clk !== null && plies[i].clk !== undefined) return plies[i].clk; return null; }
 
+function onRetrySquareClick(sq) {
+  const g = DATA.games[curGameIdx], targetPl = g && g.plies && g.plies[retryTargetPly - 1];
+  if (!targetPl || retrySolved) return;
+  const st = replayStates[curPly], [r, c] = sqToRC(sq), p = st.board[r][c];
+  if (retrySelected) {
+    const uci = retrySelected + sq;
+    const match = generateLegalMoves(st).find(m => m.uci === uci || m.uci === uci + "q");
+    if (match) {
+      const cNote = targetPl.coach || {};
+      if (match.uci === targetPl.best_uci || match.uci.slice(0, 4) === (targetPl.best_uci || "").slice(0, 4)) {
+        retrySolved = true; retrySelected = null; retryHintLevel = 3;
+        retryFeedbackHtml = `<span class="font-black" style="color:#81b64c">★ Nailed it! (${esc(targetPl.best_san)})</span> ${esc(cNote.best_idea || "That's Stockfish's top move!")}`;
+        renderReplayBoard();
+      } else if (match.uci.slice(0, 4) === targetPl.uci.slice(0, 4)) {
+        retrySelected = null;
+        retryFeedbackHtml = `<span class="font-black" style="color:#fa412d">?? That's your exact game blunder (${esc(targetPl.san)})!</span> ${esc(cNote.why_bad || "Try another move.")}`;
+        renderReplayBoard();
+      } else {
+        retrySelected = null;
+        retryFeedbackHtml = `<span class="font-bold" style="color:#e6912c">Not Stockfish's #1</span> (tried <code>${esc(match.uci)}</code>). Try again or click <strong>1. Idea Hint</strong>.`;
+        renderReplayBoard();
+      }
+      return;
+    }
+  }
+  retrySelected = (p && pieceColor(p) === st.turn) ? sq : null;
+  renderReplayBoard();
+}
+
 function renderReplayBoard() {
-  const g = DATA.games[curGameIdx], plies = g.plies || [], state = simMode ? simHistory[simHistory.length - 1] : replayStates[curPly];
+  const g = DATA.games[curGameIdx]; if (!g) return;
+  const plies = g.plies || [];
+  const state = pvState ? pvState : (simMode ? simHistory[simHistory.length - 1] : replayStates[curPly]);
   const pl = curPly > 0 ? plies[curPly - 1] : null, nextPl = curPly < plies.length ? plies[curPly] : null;
   const topSide = replayFlipped ? "w" : "b", botSide = replayFlipped ? "b" : "w", meSide = g.color === "white" ? "w" : "b";
   const fmtPlayer = side => side === meSide ? `${DATA.username} (${g.my_rating})` : `${g.opp_name} (${g.opp_rating})`;
@@ -936,7 +1392,15 @@ function renderReplayBoard() {
   document.getElementById("botClockLbl").textContent = "⏱ " + fmtClk(botClk);
   document.getElementById("botClockLbl").style.color = (botClk !== null && botClk < 30) ? "#fa412d" : "";
 
-  // Live Eval Bar (uses live Stockfish WASM eval during simulation if available!)
+  // Update Turning-Point Stepper
+  const kms = keyMomentPlies(g);
+  const activeKeyPly = retryTargetPly || (kms.includes(curPly) ? curPly : null);
+  const kmPos = activeKeyPly ? kms.indexOf(activeKeyPly) + 1 : 0;
+  document.getElementById("momentCounter").textContent = kms.length
+    ? (kmPos ? `Key Moment ${kmPos} / ${kms.length}` : `${kms.length} Key Moments in Game`)
+    : "Clean Game (0 ?? / ?)";
+
+  // Live Eval Bar
   const wCp = (simMode && simLiveEvalCp !== null) ? simLiveEvalCp : (pl ? pl.eval_w_cp : 20);
   const wLbl = (simMode && simLiveEvalLbl !== null) ? simLiveEvalLbl : (pl ? pl.eval_w_lbl : "+0.20");
   document.getElementById("evalWhiteBar").style.height = `${Math.max(5, Math.min(95, 50 + (Math.max(-600, Math.min(600, wCp)) / 600) * 45))}%`;
@@ -944,17 +1408,34 @@ function renderReplayBoard() {
   const curLine = document.getElementById("egCursor");
   if (curLine && plies.length > 1) { const cx = 10 + (Math.max(0, curPly - 1) / (plies.length - 1)) * 520; curLine.setAttribute("x1", cx.toFixed(1)); curLine.setAttribute("x2", cx.toFixed(1)); }
 
-  const legalTargets = (simMode && simSelected) ? generateLegalMoves(state).filter(m => m.uci.startsWith(simSelected)).map(m => m.uci.slice(2, 4)) : [];
-  let arrow = null, badSq = null, badgeSq = null, badgeSym = "", badgeColor = "";
-  if (!simMode) {
+  const activeSel = simMode ? simSelected : (retryTargetPly ? retrySelected : null);
+  const legalTargets = activeSel ? generateLegalMoves(state).filter(m => m.uci.startsWith(activeSel)).map(m => m.uci.slice(2, 4)) : [];
+  let arrow = null, badSq = null, badgeSq = null, badgeSym = "", badgeColor = "", hintSq = null;
+
+  if (pvState) {
+    // Animating Stockfish PV line
+  } else if (retryTargetPly) {
+    const tpl = plies[retryTargetPly - 1];
+    if (tpl && tpl.best_uci) {
+      if (retryHintLevel >= 2 && !retrySolved) hintSq = tpl.best_uci.slice(0, 2);
+      if (retryHintLevel >= 3 || retrySolved) arrow = tpl.best_uci;
+    }
+  } else if (!simMode) {
     if (pl && pl.mine && pl.cls) { const ci = CLS_INFO[pl.cls]; badgeSq = pl.uci.slice(2, 4); badgeSym = ci.sym; badgeColor = ci.color; if (pl.cls === "B" || pl.cls === "M") badSq = pl.uci.slice(2, 4); }
     if (showBestArrow && nextPl && nextPl.mine && nextPl.best_uci) arrow = nextPl.best_uci;
   } else if (showBestArrow && simLiveBestArrow) {
     arrow = simLiveBestArrow;
   }
 
-  renderBoard(document.getElementById("replayBoard"), state, { flipped: replayFlipped, selected: simSelected, legalTargets, lastMove: simMode ? simLastMove : (pl ? pl.uci : null), arrow, badSq, badgeSq, badgeSym, badgeColor, onSquareClick: simMode ? onSimSquareClick : null });
+  const clickHandler = pvState ? null : (simMode ? onSimSquareClick : (retryTargetPly ? onRetrySquareClick : null));
+  renderBoard(document.getElementById("replayBoard"), state, {
+    flipped: replayFlipped, selected: activeSel, legalTargets,
+    lastMove: pvState ? pvLastMove : (simMode ? simLastMove : (pl ? pl.uci : null)),
+    arrow, hintSq, badSq, badgeSq, badgeSym, badgeColor,
+    onSquareClick: clickHandler,
+  });
 
+  // Rich Coach Commentary / Inline Retry Card
   const comm = document.getElementById("moveCommentary");
   if (simMode) {
     const legal = generateLegalMoves(state);
@@ -964,11 +1445,61 @@ function renderReplayBoard() {
       const liveTxt = simLiveEvalLbl !== null ? ` · Live Eval: <code>${esc(simLiveEvalLbl)}</code>${simLiveBestArrow ? ` · Best: <code style="color:#81b64c">${esc(simLiveBestArrow)}</code>` : ""}` : "";
       comm.innerHTML = `<strong>${state.turn === "w" ? "White" : "Black"} to move</strong> (${simMode === "bot" ? "vs Bot" : "Free Sandbox"})${liveTxt}`;
     }
-  } else if (!pl) { comm.innerHTML = `Starting position. Press <strong>▶</strong> or click <strong>Next ?? / ?</strong> to inspect your critical moments.`; }
-  else if (pl.mine && (pl.cls === "B" || pl.cls === "M")) {
-    const ci = CLS_INFO[pl.cls], pv = (pl.pv_san || []).slice(0, 5).join(" ");
-    const clkTag = pl.clk !== null ? ` · Clock left: <strong>${fmtClk(pl.clk)}</strong>${pl.clk < 30 ? ' <span style="color:#fa412d">(Time Trouble!)</span>' : ""}` : "";
-    comm.innerHTML = `<span class="font-black" style="color:${ci.color}">${ci.sym} ${ci.name}:</span> <code>${esc(pl.san)}</code> (Eval <code>${esc(pl.eval_w_lbl)}</code>${clkTag}).<br/>Stockfish preferred <code class="font-bold" style="color:#81b64c">${esc(pl.best_san)}</code>${pv ? ` <span class="text-[var(--muted-foreground)]">(${esc(pv)})</span>` : ""}. Step back 1 move &amp; click <strong>Play vs Bot</strong>!`;
+  } else if (retryTargetPly) {
+    const tpl = plies[retryTargetPly - 1], cNote = (tpl && tpl.coach) || {}, ci = CLS_INFO[(tpl && tpl.cls) || "B"];
+    const mvTag = tpl ? `${tpl.fullmove}${tpl.side === "w" ? "." : "..."}${tpl.san}` : "";
+    const motifPill = cNote.motif ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)]" style="color:${ci.color}">${esc(cNote.motif)}</span>` : "";
+    const ideaLine = retryHintLevel >= 1 ? `<div class="p-2 rounded bg-[var(--card)] border border-[var(--border)]"><strong style="color:#81b64c">Idea Hint:</strong> ${esc(cNote.hint_idea || "Check all forcing checks, captures, and undefended pieces.")}</div>` : "";
+    const revealLine = (retryHintLevel >= 3 || retrySolved) ? `<div class="p-2 rounded bg-[var(--card)] border border-[var(--border)]"><strong style="color:#81b64c">Why ${esc(tpl.best_san)} works:</strong> ${esc(cNote.best_idea || "")}</div>` : "";
+    const fbLine = retryFeedbackHtml ? `<div>${retryFeedbackHtml}</div>` : `<div class="text-[var(--muted-foreground)]">In the game you played <code class="font-bold" style="color:${ci.color}">${esc(mvTag)}</code>. Click directly on the board to find Stockfish's better move!</div>`;
+    const pvUci = (cNote.pv_uci && cNote.pv_uci.length) ? cNote.pv_uci : (tpl && tpl.best_uci ? [tpl.best_uci] : []);
+    comm.innerHTML = `
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <span class="font-black" style="color:#81b64c">COACH CHALLENGE · Retry Move ${tpl ? tpl.fullmove : ""}</span>
+        ${motifPill}
+      </div>
+      ${fbLine}
+      ${ideaLine}
+      ${revealLine}
+      <div class="flex flex-wrap gap-1.5 pt-1">
+        ${!retrySolved ? `<button id="rtHint1" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-bold cursor-pointer">1. Idea Hint</button>` : ""}
+        ${!retrySolved ? `<button id="rtHint2" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-bold cursor-pointer">2. Piece Hint</button>` : ""}
+        ${!retrySolved ? `<button id="rtReveal" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-bold cursor-pointer">Reveal</button>` : ""}
+        ${(retrySolved || retryHintLevel >= 3) && pvUci.length ? `<button id="rtWatchPv" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-bold cursor-pointer">▶ Watch Line</button>` : ""}
+        <button id="rtSim" class="px-2 py-1 rounded font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Play vs SF19</button>
+        <button id="rtShowGameMv" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-semibold cursor-pointer">See My Move</button>
+      </div>`;
+    const b1 = document.getElementById("rtHint1"); if (b1) b1.onclick = () => { retryHintLevel = Math.max(retryHintLevel, 1); renderReplayBoard(); };
+    const b2 = document.getElementById("rtHint2"); if (b2) b2.onclick = () => { retryHintLevel = Math.max(retryHintLevel, 2); renderReplayBoard(); };
+    const br = document.getElementById("rtReveal"); if (br) br.onclick = () => { retryHintLevel = 3; retryFeedbackHtml = `Stockfish Best: <code class="font-bold" style="color:#81b64c">${esc(tpl.best_san)}</code>`; renderReplayBoard(); };
+    const bw = document.getElementById("rtWatchPv"); if (bw) bw.onclick = () => playReviewPvLine(curPly, pvUci, tpl.pv_san);
+    document.getElementById("rtSim").onclick = () => { exitRetryQuiz(); startSim("bot"); };
+    document.getElementById("rtShowGameMv").onclick = () => { const tp = retryTargetPly; exitRetryQuiz(); curPly = tp; renderReplayBoard(); renderMoveList(g); };
+  } else if (!pl) {
+    comm.innerHTML = `<div class="flex items-center justify-between gap-2 flex-wrap"><span>Starting position. Click <strong>Coach Walkthrough</strong> to jump straight to the key moments and try fixing them yourself.</span></div>`;
+  } else if (pl.mine && (pl.cls === "B" || pl.cls === "M" || pl.cls === "I")) {
+    const ci = CLS_INFO[pl.cls], cNote = pl.coach || {}, pv = (pl.pv_san || []).slice(0, 5).join(" ");
+    const clkTag = pl.clk !== null ? `⏱ ${fmtClk(pl.clk)}${pl.clk < 30 ? ' <span style="color:#fa412d">(Time Trouble)</span>' : ""}` : "";
+    const pvUci = (cNote.pv_uci && cNote.pv_uci.length) ? cNote.pv_uci : (pl.best_uci ? [pl.best_uci] : []);
+    comm.innerHTML = `
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <span class="font-black" style="color:${ci.color}">${ci.sym} ${ci.name}: <code>${esc(pl.san)}</code></span>
+        <div class="flex items-center gap-1.5">
+          ${cNote.motif ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)]">${esc(cNote.motif)}</span>` : ""}
+          ${clkTag ? `<span class="font-mono text-[var(--muted-foreground)]">${clkTag}</span>` : ""}
+        </div>
+      </div>
+      <div><strong>Why it hurt:</strong> ${esc(cNote.why_bad || `Eval shifted to ${pl.eval_w_lbl}.`)}</div>
+      <div><strong style="color:#81b64c">Better move (${esc(pl.best_san)}):</strong> ${esc(cNote.best_idea || "")}${pv ? ` <span class="font-mono text-[var(--muted-foreground)]">(${esc(pv)})</span>` : ""}</div>
+      <div class="flex flex-wrap gap-1.5 pt-1">
+        <button id="cmRetryBtn" class="px-2.5 py-1 rounded font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Try to Fix This Move</button>
+        ${pvUci.length ? `<button id="cmWatchPv" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-bold cursor-pointer">▶ Watch Best Line</button>` : ""}
+        <button id="cmSimBefore" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-bold cursor-pointer">Play From Here vs SF19</button>
+      </div>`;
+    document.getElementById("cmRetryBtn").onclick = () => startRetryQuiz(curPly);
+    const wBtn = document.getElementById("cmWatchPv");
+    if (wBtn) wBtn.onclick = () => playReviewPvLine(Math.max(0, curPly - 1), pvUci, pl.pv_san);
+    document.getElementById("cmSimBefore").onclick = () => { curPly = Math.max(0, curPly - 1); startSim("bot"); };
   } else {
     const ci = pl.mine ? (CLS_INFO[pl.cls] || CLS_INFO[""]) : CLS_INFO[""], lbl = ci.name ? `<span class="font-bold" style="color:${ci.color}">${ci.sym} ${ci.name}</span> · ` : "";
     const spent = pl.spent !== null && pl.spent !== undefined ? ` · ${pl.spent}s spent` : "";
@@ -990,6 +1521,8 @@ async function refreshLiveSimEval() {
 }
 
 async function startSim(mode) {
+  stopReviewPvLine();
+  exitRetryQuiz();
   const base = replayStates[curPly];
   simMode = mode; simHistory = [cloneState(base)]; simLastMove = null; simSelected = null; simHumanColor = base.turn;
   simLiveEvalCp = null; simLiveEvalLbl = null; simLiveBestArrow = null;
@@ -1023,6 +1556,8 @@ async function onSimSquareClick(sq) {
     if (match) {
       const ns = applyMoveRaw(st, match);
       simHistory.push(ns); simLastMove = match.uci; simSelected = null; simLiveBestArrow = null;
+      dailySession.simMoves = (dailySession.simMoves || 0) + 1;
+      saveSession();
       renderReplayBoard();
 
       if (simMode === "bot" && generateLegalMoves(ns).length > 0) {
@@ -1060,13 +1595,16 @@ async function onSimSquareClick(sq) {
   renderReplayBoard();
 }
 
-document.getElementById("btnStart").onclick = () => { exitSim(); curPly = 0; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); };
-document.getElementById("btnPrev").onclick = () => { exitSim(); if (curPly > 0) curPly--; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); };
-document.getElementById("btnNext").onclick = () => { exitSim(); if (curPly < replayStates.length - 1) curPly++; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); };
-document.getElementById("btnEnd").onclick = () => { exitSim(); curPly = replayStates.length - 1; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); };
+document.getElementById("btnWalkthrough").onclick = startCoachWalkthrough;
+document.getElementById("btnPrevMoment").onclick = () => jumpRelativeMoment(-1);
+document.getElementById("btnNextMoment").onclick = () => jumpRelativeMoment(1);
+document.getElementById("btnStart").onclick = () => { exitSim(); exitRetryQuiz(); stopReviewPvLine(); curPly = 0; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); };
+document.getElementById("btnPrev").onclick = () => { exitSim(); exitRetryQuiz(); stopReviewPvLine(); if (curPly > 0) curPly--; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); };
+document.getElementById("btnNext").onclick = () => { exitSim(); exitRetryQuiz(); stopReviewPvLine(); if (curPly < replayStates.length - 1) curPly++; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); };
+document.getElementById("btnEnd").onclick = () => { exitSim(); exitRetryQuiz(); stopReviewPvLine(); curPly = replayStates.length - 1; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); };
 document.getElementById("btnFlip").onclick = () => { replayFlipped = !replayFlipped; renderReplayBoard(); };
 document.getElementById("btnArrow").onclick = () => { showBestArrow = !showBestArrow; document.getElementById("btnArrow").textContent = `Best Arrow: ${showBestArrow ? "ON" : "OFF"}`; renderReplayBoard(); };
-document.getElementById("btnNextBlunder").onclick = () => { exitSim(); const plies = DATA.games[curGameIdx].plies || []; let found = plies.findIndex((p, i) => i + 1 > curPly && p.mine && (p.cls === "B" || p.cls === "M")); if (found < 0) found = plies.findIndex(p => p.mine && (p.cls === "B" || p.cls === "M")); if (found >= 0) { curPly = found + 1; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); } };
+document.getElementById("btnNextBlunder").onclick = () => { exitSim(); exitRetryQuiz(); stopReviewPvLine(); const plies = DATA.games[curGameIdx].plies || []; let found = plies.findIndex((p, i) => i + 1 > curPly && p.mine && (p.cls === "B" || p.cls === "M")); if (found < 0) found = plies.findIndex(p => p.mine && (p.cls === "B" || p.cls === "M")); if (found >= 0) { curPly = found + 1; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); } };
 document.getElementById("btnSimBot").onclick = () => startSim("bot");
 document.getElementById("btnSimFree").onclick = () => startSim("free");
 document.getElementById("btnSimExit").onclick = exitSim;
@@ -1077,10 +1615,10 @@ document.getElementById("btnSimUndo").onclick = () => {
     simLastMove = null; simSelected = null; simLiveBestArrow = null; renderReplayBoard(); refreshLiveSimEval();
   }
 };
-document.addEventListener("keydown", (e) => { if (document.getElementById("tab-review").classList.contains("hidden") || simMode) return; if (e.key === "ArrowLeft") document.getElementById("btnPrev").click(); else if (e.key === "ArrowRight") document.getElementById("btnNext").click(); });
+document.addEventListener("keydown", (e) => { if (document.getElementById("tab-review").classList.contains("hidden") || simMode || retryTargetPly) return; if (e.key === "ArrowLeft") document.getElementById("btnPrev").click(); else if (e.key === "ArrowRight") document.getElementById("btnNext").click(); });
 
 // =========================================================================
-// TAB 3: PERSISTENT BLUNDER QUEUE + CROSS-DEVICE SYNC CODE
+// TAB 3: GUIDED BLUNDER DRILLS + 3-LEVEL HINTS + PV PLAYBACK + SYNC CODE
 // =========================================================================
 const STORE_KEY = `chess_mastery_v2_${DATA.username}`;
 function loadMastery() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || "{}"); } catch { return {}; } }
@@ -1095,14 +1633,32 @@ function decodeSyncCode(str) {
 }
 
 let mastery = loadMastery(), pzFilter = "due", pzIdx = 0, pzState = null, pzSelected = null, pzHintSq = null, pzShowArrow = false, pzUsedHelp = false;
+let pzBadSq = null, pzLastMove = null, pzPvTimer = null;
 
-function filteredPuzzleIndices() { const out = []; DATA.puzzles.forEach((p, i) => { const st = mastery[p.id] || 0; if (pzFilter === "all" || (pzFilter === "due" && st < 2) || (pzFilter === "mastered" && st >= 2)) out.push(i); }); return out.length ? out : DATA.puzzles.map((_, i) => i); }
+function stopPuzzlePvLine() {
+  if (pzPvTimer) { clearInterval(pzPvTimer); pzPvTimer = null; }
+  const b = document.getElementById("pzPvBanner");
+  if (b) b.classList.add("hidden");
+}
+
+function filteredPuzzleIndices() {
+  const out = [];
+  DATA.puzzles.forEach((p, i) => {
+    const st = mastery[p.id] || 0;
+    if (pzFilter === "all") out.push(i);
+    else if (pzFilter === "due" && st < 2) out.push(i);
+    else if (pzFilter === "mastered" && st >= 2) out.push(i);
+    else if ((pzFilter === "Opening" || pzFilter === "Middlegame" || pzFilter === "Endgame") && p.phase === pzFilter) out.push(i);
+  });
+  return out.length ? out : DATA.puzzles.map((_, i) => i);
+}
+
 function setPzFilter(f) {
   pzFilter = f;
   document.querySelectorAll(".pz-filter").forEach(b => {
     const act = b.getAttribute("data-pz-filter") === f;
     b.style.background = act ? "#81b64c" : ""; b.style.color = act ? "#16240c" : ""; b.style.borderColor = act ? "#81b64c" : "";
-    b.className = "pz-filter px-2.5 py-1 rounded-md border font-bold cursor-pointer " + (act ? "" : "bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]");
+    b.className = "pz-filter px-2 py-1 rounded-md border font-bold cursor-pointer " + (act ? "" : "bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]");
   });
   const list = filteredPuzzleIndices(); if (!list.includes(pzIdx) && list.length) loadPuzzle(list[0]); else renderPuzzleList();
 }
@@ -1110,16 +1666,19 @@ document.querySelectorAll(".pz-filter").forEach(b => b.addEventListener("click",
 function masteredCount() { return DATA.puzzles.filter(p => (mastery[p.id] || 0) >= 2).length; }
 
 function loadPuzzle(idx) {
+  stopPuzzlePvLine();
   if (!DATA.puzzles.length) return;
   pzIdx = (idx + DATA.puzzles.length) % DATA.puzzles.length;
-  const pz = DATA.puzzles[pzIdx]; pzState = parseFEN(pz.fen_before); pzSelected = null; pzHintSq = null; pzShowArrow = false; pzUsedHelp = false;
+  const pz = DATA.puzzles[pzIdx], cNote = pz.coach || {};
+  pzState = parseFEN(pz.fen_before); pzSelected = null; pzHintSq = null; pzShowArrow = false; pzUsedHelp = false; pzBadSq = null; pzLastMove = null;
   const streak = mastery[pz.id] || 0;
   const clkTxt = pz.clk_before !== null && pz.clk_before !== undefined ? ` · Clock: <strong>${fmtClk(pz.clk_before)}</strong>${pz.clk_bucket === "time_trouble" ? ' <span style="color:#fa412d">(Time Trouble &lt;30s)</span>' : ""}` : "";
   document.getElementById("pzCounter").textContent = `Drill ${pzIdx + 1}/${DATA.puzzles.length} · ${pz.phase} · Streak ${Math.min(2, streak)}/2`;
+  document.getElementById("pzMotifBadge").textContent = cNote.motif || pz.phase;
   document.getElementById("pzMasteryBadge").textContent = `Mastered: ${masteredCount()}/${DATA.puzzles.length}`;
   document.getElementById("pzHeadline").textContent = `${pz.color === "white" ? "White" : "Black"} to move — Fix ${pz.move_tag} vs ${pz.opp_name}`;
   document.getElementById("pzContext").innerHTML = `${esc(pz.opening)} · Game move: <code class="font-bold" style="color:#fa412d">${esc(pz.move_tag)}</code> (<code>${esc(pz.eval_before)} → ${esc(pz.eval_after)}</code>)${clkTxt}`;
-  document.getElementById("pzFeedback").innerHTML = `Find Stockfish's best move. Solve cleanly <strong>2×</strong> to mark Mastered.`;
+  document.getElementById("pzFeedback").innerHTML = `Scan <strong>Checks → Captures → Undefended pieces</strong>, then play your move on the board. Stuck? Try <strong>1. Idea Hint</strong> first!`;
   document.getElementById("pzExtLink").href = pz.url || "#";
   renderPuzzleList(); renderPuzzleBoard();
 }
@@ -1127,11 +1686,11 @@ function loadPuzzle(idx) {
 function renderPuzzleList() {
   const idxs = filteredPuzzleIndices();
   document.getElementById("pzList").innerHTML = idxs.map(i => {
-    const p = DATA.puzzles[i], streak = mastery[p.id] || 0;
+    const p = DATA.puzzles[i], streak = mastery[p.id] || 0, motif = (p.coach && p.coach.motif) || p.phase;
     const icon = streak >= 2 ? "✅" : (streak === 1 ? "🟡" : (p.severity === "Blunder" ? "🔴" : "🟠"));
     const act = i === pzIdx ? "bg-[var(--secondary)] border-[var(--primary)]" : "bg-[var(--background)] border-[var(--border)]";
     const clk = p.clk_before !== null && p.clk_before !== undefined ? `⏱${fmtClk(p.clk_before)}` : "";
-    return `<button data-pzi="${i}" class="w-full text-left px-2.5 py-1.5 rounded-lg border ${act} flex items-center justify-between gap-2 cursor-pointer"><span class="truncate">${icon} <strong>${esc(p.move_tag)}</strong> vs ${esc(p.opp_name)} (${p.phase})</span><span class="font-mono text-[var(--muted-foreground)] shrink-0">${clk} ${esc(p.eval_before)}→${esc(p.eval_after)}</span></button>`;
+    return `<button data-pzi="${i}" class="w-full text-left px-2.5 py-1.5 rounded-lg border ${act} flex items-center justify-between gap-2 cursor-pointer"><span class="truncate">${icon} <strong>${esc(p.move_tag)}</strong> · ${esc(motif)} <span class="text-[var(--muted-foreground)]">(${p.phase})</span></span><span class="font-mono text-[var(--muted-foreground)] shrink-0">${clk}</span></button>`;
   }).join("");
   document.getElementById("pzList").querySelectorAll("[data-pzi]").forEach(b => b.addEventListener("click", () => loadPuzzle(parseInt(b.getAttribute("data-pzi"), 10))));
 }
@@ -1139,36 +1698,95 @@ function renderPuzzleList() {
 function renderPuzzleBoard() {
   const pz = DATA.puzzles[pzIdx]; if (!pz || !pzState) return;
   const legalTargets = pzSelected ? generateLegalMoves(pzState).filter(m => m.uci.startsWith(pzSelected)).map(m => m.uci.slice(2, 4)) : [];
-  renderBoard(document.getElementById("puzzleBoard"), pzState, { flipped: pz.color === "black", selected: pzSelected, legalTargets, hintSq: pzHintSq, arrow: pzShowArrow ? pz.best_uci : null, onSquareClick: onPuzzleClick });
+  renderBoard(document.getElementById("puzzleBoard"), pzState, {
+    flipped: pz.color === "black", selected: pzSelected, legalTargets,
+    hintSq: pzHintSq, badSq: pzBadSq, lastMove: pzLastMove,
+    arrow: pzShowArrow ? pz.best_uci : null, onSquareClick: onPuzzleClick,
+  });
 }
 
 function onPuzzleClick(sq) {
-  const pz = DATA.puzzles[pzIdx], [r, c] = sqToRC(sq), p = pzState.board[r][c];
+  stopPuzzlePvLine();
+  const pz = DATA.puzzles[pzIdx], cNote = pz.coach || {}, [r, c] = sqToRC(sq), p = pzState.board[r][c];
   if (pzSelected) {
     const uci = pzSelected + sq, match = generateLegalMoves(pzState).find(m => m.uci === uci || m.uci === uci + "q");
     if (match) {
       const fb = document.getElementById("pzFeedback");
       if (match.uci === pz.best_uci || match.uci.slice(0, 4) === pz.best_uci.slice(0, 4)) {
-        pzState = applyMoveRaw(pzState, match); pzSelected = null; pzShowArrow = false;
+        pzState = applyMoveRaw(pzState, match); pzLastMove = match.uci; pzSelected = null; pzShowArrow = false; pzBadSq = null;
         if (!pzUsedHelp) { mastery[pz.id] = Math.min(2, (mastery[pz.id] || 0) + 1); saveMastery(mastery); }
+        dailySession.drills = (dailySession.drills || 0) + 1;
+        saveSession();
         const st = mastery[pz.id] || 0, pv = (pz.pv_san || []).slice(0, 5).join(" ");
-        fb.innerHTML = `<span class="font-black" style="color:#81b64c">★ Best Move (${esc(pz.best)})!</span> ${pv ? `Line: <code>${esc(pv)}</code>` : ""}<br/>${pzUsedHelp ? "Solved with help (clean solve needed to advance streak)." : (st >= 2 ? "<strong>Mastered!</strong> Removed from Due queue." : `Progress: <strong>${st}/2</strong> clean solves.`)}`;
+        fb.innerHTML = `<div class="font-black" style="color:#81b64c">★ Best Move (${esc(pz.best)})!</div><div>${esc(cNote.best_idea || "")} ${pv ? `<code class="text-[var(--muted-foreground)]">${esc(pv)}</code>` : ""}</div><div class="text-[var(--muted-foreground)]">${pzUsedHelp ? "Solved with help (clean solve advances streak)." : (st >= 2 ? "<strong>Mastered!</strong> Removed from Due queue." : `Progress: <strong>${st}/2</strong> clean solves.`)}</div>`;
         document.getElementById("pzMasteryBadge").textContent = `Mastered: ${masteredCount()}/${DATA.puzzles.length}`;
         document.getElementById("pzCounter").textContent = `Drill ${pzIdx + 1}/${DATA.puzzles.length} · ${pz.phase} · Streak ${Math.min(2, st)}/2`;
         renderPuzzleList(); renderPuzzleBoard();
       } else if (match.uci.slice(0, 4) === pz.played_uci.slice(0, 4)) {
-        pzSelected = null; mastery[pz.id] = 0; saveMastery(mastery);
-        fb.innerHTML = `<span class="font-black" style="color:#fa412d">?? Exact blunder from your game (${esc(pz.move_tag)})!</span> Streak reset to 0/2. Try again.`;
+        pzSelected = null; pzBadSq = match.uci.slice(2, 4); mastery[pz.id] = 0; saveMastery(mastery);
+        fb.innerHTML = `<div class="font-black" style="color:#fa412d">?? Exact blunder from your game (${esc(pz.move_tag)})!</div><div>${esc(cNote.why_bad || "Streak reset to 0/2.")} Try again or click <strong>1. Idea Hint</strong>.</div>`;
         renderPuzzleList(); renderPuzzleBoard();
-      } else { pzSelected = null; fb.innerHTML = `<span class="font-bold" style="color:#e6912c">Not Stockfish's top move</span> (tried <code>${esc(match.uci)}</code>). Try again or click <strong>Hint</strong>.`; renderPuzzleBoard(); }
+      } else {
+        pzSelected = null;
+        fb.innerHTML = `<span class="font-bold" style="color:#e6912c">Not Stockfish's top move</span> (tried <code>${esc(match.uci)}</code>). Try again or click <strong>1. Idea Hint</strong>.`;
+        renderPuzzleBoard();
+      }
       return;
     }
   }
   pzSelected = (p && pieceColor(p) === pzState.turn) ? sq : null; renderPuzzleBoard();
 }
 
-document.getElementById("pzHint").onclick = () => { const pz = DATA.puzzles[pzIdx]; if (!pz) return; pzUsedHelp = true; pzHintSq = pz.best_uci.slice(0, 2); document.getElementById("pzFeedback").innerHTML = `Hint: Move the piece on <strong>${pzHintSq}</strong>.`; renderPuzzleBoard(); };
-document.getElementById("pzShowBest").onclick = () => { const pz = DATA.puzzles[pzIdx]; if (!pz) return; pzUsedHelp = true; pzShowArrow = true; const pv = (pz.pv_san || []).slice(0, 5).join(" "); document.getElementById("pzFeedback").innerHTML = `Stockfish Best: <code class="font-bold" style="color:#81b64c">${esc(pz.best)}</code>${pv ? ` · Line: <code>${esc(pv)}</code>` : ""}`; renderPuzzleBoard(); };
+document.getElementById("pzHintIdea").onclick = () => {
+  const pz = DATA.puzzles[pzIdx], cNote = (pz && pz.coach) || {}; if (!pz) return;
+  document.getElementById("pzFeedback").innerHTML = `<strong style="color:#81b64c">1. Idea Hint:</strong> ${esc(cNote.hint_idea || "Look for forcing checks, captures, or undefended pieces.")}`;
+};
+document.getElementById("pzHint").onclick = () => {
+  const pz = DATA.puzzles[pzIdx]; if (!pz) return;
+  pzUsedHelp = true; pzHintSq = pz.best_uci.slice(0, 2);
+  document.getElementById("pzFeedback").innerHTML = `<strong style="color:#26c2a3">2. Piece Hint:</strong> Move the piece on <strong>${pzHintSq}</strong>.`;
+  renderPuzzleBoard();
+};
+document.getElementById("pzShowBest").onclick = () => {
+  const pz = DATA.puzzles[pzIdx], cNote = (pz && pz.coach) || {}; if (!pz) return;
+  pzUsedHelp = true; pzShowArrow = true;
+  const pv = (pz.pv_san || []).slice(0, 5).join(" ");
+  document.getElementById("pzFeedback").innerHTML = `<div><strong style="color:#81b64c">3. Solution: ${esc(pz.best)}</strong> — ${esc(cNote.best_idea || "")}</div>${pv ? `<div class="font-mono text-[var(--muted-foreground)]">Line: ${esc(pv)}</div>` : ""}`;
+  renderPuzzleBoard();
+};
+document.getElementById("pzWatchLine").onclick = () => {
+  stopPuzzlePvLine();
+  const pz = DATA.puzzles[pzIdx], cNote = (pz && pz.coach) || {}; if (!pz) return;
+  const ucis = (cNote.pv_uci && cNote.pv_uci.length) ? cNote.pv_uci : [pz.best_uci];
+  pzUsedHelp = true; pzSelected = null; pzShowArrow = false; pzBadSq = null;
+  let st = parseFEN(pz.fen_before), step = 0;
+  document.getElementById("pzPvBanner").classList.remove("hidden");
+  const adv = () => {
+    if (step >= ucis.length) {
+      clearInterval(pzPvTimer); pzPvTimer = null;
+      document.getElementById("pzPvStatus").textContent = `Best line complete: ${(pz.pv_san || ucis).slice(0, ucis.length).join(" ")}`;
+      return;
+    }
+    const res = applyUCI(st, ucis[step]);
+    if (!res) { stopPuzzlePvLine(); return; }
+    st = res.state; pzState = st; pzLastMove = res.move.uci;
+    const lbl = (pz.pv_san && pz.pv_san[step]) ? pz.pv_san[step] : ucis[step];
+    document.getElementById("pzPvStatus").textContent = `Stockfish line (${step + 1}/${ucis.length}): ${lbl}`;
+    step++;
+    renderPuzzleBoard();
+  };
+  adv();
+  pzPvTimer = setInterval(adv, 720);
+};
+document.getElementById("pzPvStop").onclick = () => loadPuzzle(pzIdx);
+document.getElementById("pzWhyBad").onclick = () => {
+  stopPuzzlePvLine();
+  const pz = DATA.puzzles[pzIdx], cNote = (pz && pz.coach) || {}; if (!pz) return;
+  const base = parseFEN(pz.fen_before), res = applyUCI(base, pz.played_uci);
+  if (res) { pzState = res.state; pzLastMove = res.move.uci; pzBadSq = res.move.uci.slice(2, 4); pzSelected = null; pzShowArrow = false; }
+  document.getElementById("pzFeedback").innerHTML = `<div class="font-black" style="color:#fa412d">Why ${esc(pz.move_tag)} failed:</div><div>${esc(cNote.why_bad || `Eval dropped ${pz.eval_before} → ${pz.eval_after}.`)}</div><div class="text-[var(--muted-foreground)]">Click <strong>Reset</strong> to try finding the better move!</div>`;
+  renderPuzzleBoard();
+};
 document.getElementById("pzRetry").onclick = () => loadPuzzle(pzIdx);
 document.getElementById("pzPrev").onclick = () => { const list = filteredPuzzleIndices(), pos = list.indexOf(pzIdx); loadPuzzle(list[(pos - 1 + list.length) % list.length]); };
 document.getElementById("pzNext").onclick = () => { const list = filteredPuzzleIndices(), pos = list.indexOf(pzIdx); loadPuzzle(list[(pos + 1) % list.length]); };
@@ -1221,8 +1839,13 @@ document.getElementById("pzSimHere").onclick = () => {
   }
 };
 
-// Boot
-setPeriod("weekly"); initReviewTab(); setPzFilter("due"); loadPuzzle(0); setTab("report");
+// Boot directly on Guided Coach Plan!
+renderCoachPlan();
+setPeriod("weekly");
+initReviewTab();
+setPzFilter("due");
+loadPuzzle(0);
+setTab("coach");
 </script>
 </body>
 </html>

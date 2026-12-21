@@ -855,6 +855,520 @@ def _extract_opening_first_mistakes(analyzed_games: list[dict[str, Any]]) -> lis
     return items[:10]
 
 
+_PIECE_NAMES = {
+    1: "Pawn",
+    2: "Knight",
+    3: "Bishop",
+    4: "Rook",
+    5: "Queen",
+    6: "King",
+}
+
+
+def _classify_position_coach(
+    board_before: Any,
+    played_uci: str,
+    best_uci: str,
+    best_san: str,
+    played_san: str,
+    pv_san: list[str],
+    eval_before_lbl: str,
+    eval_after_lbl: str,
+    cp_loss: int,
+    phase: str,
+    fullmove: int,
+    clk_before: float | None,
+    spent: float | None,
+    is_player_pov: bool = True,
+) -> dict[str, Any]:
+    """Compute a plain-English tactical/positional coach explanation + Hint 1 + PV UCI list using python-chess."""
+    import chess  # local import keeps script resilient
+
+    turn = board_before.turn
+    opp = not turn
+    played_mv = None
+    best_mv = None
+    try:
+        played_mv = chess.Move.from_uci(played_uci)
+        if played_mv not in board_before.legal_moves:
+            played_mv = None
+    except Exception:
+        played_mv = None
+    try:
+        best_mv = chess.Move.from_uci(best_uci)
+        if best_mv not in board_before.legal_moves:
+            best_mv = None
+    except Exception:
+        best_mv = None
+
+    # Convert PV SAN -> PV UCI for animated board playback
+    pv_uci: list[str] = []
+    if pv_san:
+        tmp = board_before.copy()
+        for tok in pv_san[:6]:
+            try:
+                m = tmp.parse_san(tok)
+                pv_uci.append(m.uci())
+                tmp.push(m)
+            except Exception:
+                break
+    elif best_mv:
+        pv_uci = [best_mv.uci()]
+
+    # Inspect best move properties
+    best_piece_type = board_before.piece_type_at(best_mv.from_square) if best_mv else None
+    best_piece = _PIECE_NAMES.get(best_piece_type or 0, "piece")
+    best_is_cap = bool(best_mv and board_before.is_capture(best_mv))
+    best_cap_piece = None
+    if best_is_cap and best_mv:
+        cap_pt = board_before.piece_type_at(best_mv.to_square)
+        best_cap_piece = _PIECE_NAMES.get(cap_pt or 1, "piece")
+    best_gives_check = bool(best_mv and board_before.gives_check(best_mv))
+    best_is_castle = bool(best_mv and board_before.is_castling(best_mv))
+    best_is_promo = bool(best_mv and best_mv.promotion)
+    best_from_attacked = bool(best_mv and board_before.is_attacked_by(opp, best_mv.from_square))
+    best_from_sq = chess.square_name(best_mv.from_square) if best_mv else ""
+    best_to_sq = chess.square_name(best_mv.to_square) if best_mv else ""
+
+    # Inspect played move aftermath (did it leave the moved piece or another piece hanging?)
+    hung_piece_name = None
+    hung_sq = ""
+    played_gives_opp_check = False
+    if played_mv:
+        b_after = board_before.copy()
+        b_after.push(played_mv)
+        # Check if the moved piece itself landed on an attacked square with fewer defenders
+        to_sq = played_mv.to_square
+        moved_pt = b_after.piece_type_at(to_sq)
+        if moved_pt and moved_pt != chess.KING:
+            att = len(b_after.attackers(opp, to_sq))
+            defn = len(b_after.attackers(turn, to_sq))
+            if att > defn:
+                hung_piece_name = _PIECE_NAMES.get(moved_pt, "piece")
+                hung_sq = chess.square_name(to_sq)
+        # Otherwise check if any high-value piece (N/B/R/Q) was left undefended & attacked
+        if not hung_piece_name:
+            for pt in (chess.QUEEN, chess.ROOK, chess.BISHOP, chess.KNIGHT):
+                for sq in b_after.pieces(pt, turn):
+                    if b_after.is_attacked_by(opp, sq) and not b_after.is_attacked_by(turn, sq):
+                        hung_piece_name = _PIECE_NAMES[pt]
+                        hung_sq = chess.square_name(sq)
+                        break
+                if hung_piece_name:
+                    break
+        # Check if opponent now has an immediate checking reply
+        for om in b_after.legal_moves:
+            if b_after.gives_check(om):
+                played_gives_opp_check = True
+                break
+
+    positive_for_mover = is_player_pov or (turn == chess.WHITE)
+    missed_mate = ("M" in eval_before_lbl and not eval_before_lbl.startswith("-")) if positive_for_mover else ("-M" in eval_before_lbl)
+    allowed_mate = ("-M" in eval_after_lbl) if positive_for_mover else ("M" in eval_after_lbl and not eval_after_lbl.startswith("-"))
+
+    # Determine motif + Hint 1 (non-spoiling!) + Best Move idea
+    if missed_mate:
+        motif = "Missed Checkmate"
+        hint_idea = f"There is a forced checkmate on the board! Start by scanning every forcing check with your {best_piece}."
+        best_idea = f"{best_san} launches a forced mating attack — always check forcing checks first."
+    elif allowed_mate:
+        motif = "Walked Into Mate"
+        hint_idea = "Your King is in danger — stop everything and look for a defensive move or forcing check to shut down the mating net."
+        best_idea = f"{best_san} defends the mating threat and keeps you in the game."
+    elif hung_piece_name:
+        motif = f"Hung {hung_piece_name}"
+        if best_from_attacked and best_piece != "Pawn":
+            hint_idea = f"One of your pieces is loose or under threat — check all attacked pieces before moving your {best_piece}."
+        elif best_is_cap:
+            hint_idea = f"Before leaving your {hung_piece_name} loose, check captures first — there is a strong capture available."
+        else:
+            hint_idea = f"Check undefended pieces before committing! Look for a safer {best_piece} move that keeps everything protected."
+        best_idea = f"{best_san} keeps your pieces protected instead of leaving your {hung_piece_name} on {hung_sq} vulnerable."
+    elif best_is_promo:
+        motif = "Missed Promotion"
+        hint_idea = "Look closely at your passed pawn — pushing or promoting it right now decides the game."
+        best_idea = f"{best_san} promotes / forces promotion immediately."
+    elif best_gives_check and best_is_cap:
+        motif = "Missed Forcing Tactic"
+        hint_idea = f"Use the 'Checks & Captures' scan: your {best_piece} has a forcing checking capture."
+        best_idea = f"{best_san} wins material with check, leaving your opponent no time to react."
+    elif best_is_cap and best_cap_piece and best_cap_piece != "Pawn":
+        motif = f"Missed Free {best_cap_piece}"
+        hint_idea = f"Scan all captures before playing a quiet move — can your {best_piece} win an opponent's {best_cap_piece}?"
+        best_idea = f"{best_san} wins the {best_cap_piece} on {best_to_sq} directly."
+    elif best_gives_check:
+        motif = "Missed Forcing Check"
+        hint_idea = f"Look for a forcing check with your {best_piece} that disrupts the opponent's king or wins tempo."
+        best_idea = f"{best_san} seizes the initiative with check."
+    elif best_from_attacked and best_piece_type in (2, 3, 4, 5):
+        motif = "Missed Defensive Save"
+        hint_idea = f"Your {best_piece} is under threat — rescue it to an active square or counter-attack."
+        best_idea = f"{best_san} rescues the {best_piece} while staying active."
+    elif best_is_castle:
+        motif = "King Safety"
+        hint_idea = "Your King is still in the center — prioritize castling before starting side attacks."
+        best_idea = f"{best_san} gets your King to safety and connects your rooks."
+    elif phase == "Opening" or fullmove <= 12:
+        motif = "Opening Principle"
+        if best_is_cap:
+            hint_idea = f"In the opening, check central captures first — look at what your {best_piece} can capture."
+        else:
+            hint_idea = f"Focus on clean development & center control: find the most active {best_piece} move."
+        best_idea = f"{best_san} keeps smooth opening development and central control."
+    elif phase == "Endgame":
+        motif = "Endgame Precision"
+        if best_piece == "King":
+            hint_idea = "In endgames, the King is a fighting piece — look for an active King step toward the center or key pawns."
+        elif best_piece == "Pawn":
+            hint_idea = "Count pawn races carefully — look for a critical pawn push or pawn break."
+        else:
+            hint_idea = f"Endgame activity matters most: look for an active {best_piece} move that restricts the opponent."
+        best_idea = f"{best_san} maintains endgame control (eval stays {eval_before_lbl})."
+    else:
+        motif = "Middlegame Tactic" if cp_loss >= 200 else "Positional Slip"
+        if best_is_cap:
+            hint_idea = f"Check forcing captures first — your {best_piece} has an important capture to improve your position."
+        else:
+            hint_idea = f"Pause 3 seconds: look for the most purposeful {best_piece} move to improve coordination or stop the opponent's threat."
+        best_idea = f"{best_san} keeps the best coordination and avoids giving counterplay."
+
+    # Build concise plain-English why_bad
+    clock_clause = ""
+    if clk_before is not None:
+        m_c, s_c = divmod(int(round(clk_before)), 60)
+        clk_fmt = f"{m_c}:{s_c:02d}"
+        if clk_before < 30:
+            clock_clause = f" under time trouble ({clk_fmt} left)"
+        elif clk_before >= 60 and spent is not None and spent <= 4.0:
+            clock_clause = f" after moving in just {spent:.1f}s with {clk_fmt} still on the clock"
+        elif clk_before >= 60:
+            clock_clause = f" with plenty of time ({clk_fmt} left)"
+
+    if allowed_mate:
+        why_bad = f"{played_san} walked into a forced checkmate ({eval_before_lbl} → {eval_after_lbl}){clock_clause}."
+    elif missed_mate:
+        why_bad = f"{played_san} let a forced checkmate slip away ({eval_before_lbl} → {eval_after_lbl}){clock_clause}."
+    elif hung_piece_name:
+        why_bad = f"{played_san} left your {hung_piece_name} on {hung_sq} vulnerable ({eval_before_lbl} → {eval_after_lbl}){clock_clause}."
+    elif played_gives_opp_check and cp_loss >= 200:
+        why_bad = f"{played_san} allowed a dangerous opponent check and swung the game ({eval_before_lbl} → {eval_after_lbl}){clock_clause}."
+    else:
+        why_bad = f"{played_san} dropped ~{cp_loss / 100:.1f} pawns ({eval_before_lbl} → {eval_after_lbl}){clock_clause}."
+
+    return {
+        "motif": motif,
+        "hint_idea": hint_idea,
+        "why_bad": why_bad,
+        "best_idea": best_idea,
+        "pv_uci": pv_uci,
+    }
+
+
+def _enrich_games_with_coach_notes(analyzed_games: list[dict[str, Any]]) -> None:
+    """Attach board-derived coach explanations and pv_uci to critical plies and events (works on cached games too)."""
+    try:
+        import chess
+    except ImportError:
+        return
+
+    for g in analyzed_games:
+        plies = g.get("plies") or []
+        events_by_ply = {e.get("ply"): e for e in g.get("events", []) if e.get("ply")}
+        board = chess.Board()
+        prev_eval_lbl = "+0.20"
+        for pl in plies:
+            is_critical = bool(pl.get("mine") and pl.get("cls") in ("Blunder", "Mistake", "Inaccuracy"))
+            ply_num = pl.get("ply", 0)
+            ev = events_by_ply.get(ply_num)
+            if is_critical or ev is not None:
+                fm = pl.get("fullmove", (ply_num + 1) // 2)
+                phase = ev.get("phase") if ev else ("Opening" if fm <= 12 else ("Endgame" if len(board.piece_map()) <= 12 else "Middlegame"))
+                coach = _classify_position_coach(
+                    board_before=board,
+                    played_uci=pl.get("uci", ""),
+                    best_uci=pl.get("best_uci") or (ev.get("best_uci", "") if ev else ""),
+                    best_san=pl.get("best_san") or (ev.get("best", "") if ev else ""),
+                    played_san=pl.get("san", ""),
+                    pv_san=pl.get("pv_san") or (ev.get("pv_san") or [] if ev else []),
+                    eval_before_lbl=ev.get("eval_before") if ev else prev_eval_lbl,
+                    eval_after_lbl=ev.get("eval_after") if ev else pl.get("eval_w_lbl", ""),
+                    cp_loss=pl.get("cp_loss", 0) or (ev.get("cp_loss", 0) if ev else 0),
+                    phase=phase,
+                    fullmove=fm,
+                    clk_before=pl.get("clk") if pl.get("clk") is not None else (ev.get("clk_before") if ev else None),
+                    spent=pl.get("spent"),
+                    is_player_pov=(ev is not None),
+                )
+                pl["coach"] = coach
+                if ev is not None:
+                    ev["coach"] = coach
+            prev_eval_lbl = pl.get("eval_w_lbl", prev_eval_lbl)
+            try:
+                mv = chess.Move.from_uci(pl["uci"])
+                if mv in board.legal_moves:
+                    board.push(mv)
+                else:
+                    break
+            except Exception:
+                break
+
+
+def _build_coach_plan(
+    weekly_all: dict[str, Any],
+    rolling_all: dict[str, Any],
+    analyzed_games: list[dict[str, Any]],
+    puzzles: list[dict[str, Any]],
+    opening_first_mistakes: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Generate a focused, plain-English Top 3 Coach Plan + Featured Walkthrough Game + Key Moments."""
+    base = weekly_all if weekly_all.get("total_games", 0) >= 6 else rolling_all
+    window_lbl = base.get("label", "Recent Games")
+    sf_base = base if base.get("sf_games_n", 0) >= 3 else rolling_all
+
+    candidates: list[tuple[float, dict[str, Any]]] = []
+
+    # 1. Phase Blunder Concentration (Endgame / Middlegame / Opening)
+    bl_by_phase = sf_base.get("blunders_by_phase") or {}
+    bl_tot = max(1, sf_base.get("blunders_total") or sum(bl_by_phase.values()))
+    phase_acpl = sf_base.get("phase_acpl") or {}
+    if bl_by_phase:
+        worst_phase = max(bl_by_phase.items(), key=lambda kv: (kv[1], phase_acpl.get(kv[0]) or 0))[0]
+        wp_cnt = bl_by_phase.get(worst_phase, 0)
+        wp_acpl = phase_acpl.get(worst_phase)
+        if wp_cnt >= 2:
+            share = round(100 * wp_cnt / bl_tot)
+            checks_map = {
+                "Endgame": [
+                    "Activate your King immediately once queens are off the board.",
+                    "Before pushing a pawn or grabbing material, check all opponent checks & passed pawns.",
+                    "Keep rooks active behind passed pawns instead of defending passively.",
+                ],
+                "Middlegame": [
+                    "Run a 3-second 'Checks → Captures → Threats' scan before every move.",
+                    "After your opponent moves, ask: 'What square did they just attack or leave undefended?'",
+                    "Don't launch side attacks before your pieces are coordinated and King is safe.",
+                ],
+                "Opening": [
+                    "Develop knights & bishops and castle before moving the same piece twice.",
+                    "Check central captures (especially pawn breaks on d4/e4/d5/e5) before pushing past them.",
+                    "Stop after move 5 to spot any tactical traps targeting f7/f2 or undefended center pawns.",
+                ],
+            }
+            candidates.append((
+                90 + share * 0.5,
+                {
+                    "id": f"phase_{worst_phase.lower()}",
+                    "tag": f"{worst_phase} Leak",
+                    "severity": "high",
+                    "title": f"Fix {worst_phase} Blunders ({wp_cnt}/{bl_tot} blunders · {share}%)",
+                    "summary": (
+                        f"{share}% of your Stockfish blunders happen in the {worst_phase.lower()}"
+                        + (f" (avg {wp_acpl:.0f} ACPL)." if wp_acpl is not None else ".")
+                        + " Cleaning up this single phase is your fastest rating jump."
+                    ),
+                    "what_to_look_for": checks_map.get(worst_phase, checks_map["Middlegame"]),
+                    "action_label": f"Drill {worst_phase} Blunders →",
+                    "action_type": "drills_phase",
+                    "action_target": worst_phase,
+                },
+            ))
+
+    # 2. Color / Opening Leak
+    w_sc = base.get("white_score_pct", 50.0)
+    b_sc = base.get("black_score_pct", 50.0)
+    openings = base.get("openings") or rolling_all.get("openings") or []
+    weaker_col = "Black" if b_sc < w_sc else "White"
+    worst_op = (
+        next((o for o in openings if o.get("color") == weaker_col.lower() and o.get("games", 0) >= 3 and o.get("score_pct", 100) <= 45), None)
+        or next((o for o in openings if o.get("games", 0) >= 3 and o.get("score_pct", 100) <= 40), None)
+    )
+    if worst_op or abs(w_sc - b_sc) >= 12:
+        op_col_lbl = worst_op["color"].title() if worst_op else weaker_col
+        op_title = f"{worst_op['opening']} ({worst_op['wins']}W–{worst_op['losses']}L as {op_col_lbl})" if worst_op else f"{weaker_col} Games ({min(w_sc, b_sc):.0f}%)"
+        fm_match = next(
+            (m for m in opening_first_mistakes if worst_op and worst_op["opening"].split()[0] in m["opening"] and m["color"] == worst_op["color"]),
+            next((m for m in opening_first_mistakes if m["color"] == weaker_col.lower()), opening_first_mistakes[0] if opening_first_mistakes else None),
+        )
+        candidates.append((
+            82 + abs(w_sc - b_sc) * 0.6,
+            {
+                "id": "opening_leak",
+                "tag": f"Opening · {op_col_lbl}",
+                "severity": "high" if abs(w_sc - b_sc) >= 15 else "med",
+                "title": f"Plug Your Opening Leak: {op_title}",
+                "summary": (
+                    f"You score {w_sc:.0f}% with White vs. {b_sc:.0f}% with Black in {window_lbl.lower()}. "
+                    + (f"Your biggest recurring leak is {worst_op['opening']} as {worst_op['color']}." if worst_op else f"Early opening slips as {weaker_col} are putting you on the back foot.")
+                ),
+                "what_to_look_for": [
+                    "Don't play automatic opening moves — check if the opponent changed the move order.",
+                    "Verify your first 8 moves keep the center contested and your King ready to castle.",
+                    "Review your earliest opening mistake (moves 1–15) and play the better line once vs Stockfish.",
+                ],
+                "action_label": "Inspect Earliest Opening Slip →" if fm_match else "Explore Opening Leaks →",
+                "action_type": "jump_moment" if fm_match else "deep_stats",
+                "action_target": {"url": fm_match["url"], "ply": max(0, fm_match["ply"] - 1)} if fm_match else "openings",
+            },
+        ))
+
+    # 3. Clock Discipline (Full-Clock Rush vs Time Trouble)
+    clk = sf_base.get("clock") or {}
+    full_bl = clk.get("full_clock_blunders", 0)
+    tt_bl = clk.get("time_trouble_blunders", 0)
+    if full_bl + tt_bl >= 3:
+        if full_bl >= tt_bl:
+            candidates.append((
+                78 + full_bl * 1.5,
+                {
+                    "id": "clock_full",
+                    "tag": "Decision Habit",
+                    "severity": "med",
+                    "title": f"Slow Down on Critical Turns ({full_bl}/{full_bl + tt_bl} blunders with >60s left)",
+                    "summary": (
+                        f"Most of your blunders aren't time scrambles — {full_bl} happened with over a minute left. "
+                        "You're playing blitz moves on tactical turns where a 5-second blunder check saves the game."
+                    ),
+                    "what_to_look_for": [
+                        "Before clicking a move in a sharp position, pause 3 seconds and check: 'Is my piece defended?'",
+                        "Look at your opponent's TWO most forcing replies (checks and captures) before committing.",
+                        "Use your clock advantage — finishing a lost game with 1:40 left means unused calculation time.",
+                    ],
+                    "action_label": "Practice Slow-Check Drills →",
+                    "action_type": "drills_phase",
+                    "action_target": "due",
+                },
+            ))
+        else:
+            candidates.append((
+                78 + tt_bl * 1.5,
+                {
+                    "id": "clock_trouble",
+                    "tag": "Clock Management",
+                    "severity": "med",
+                    "title": f"Beat Time Trouble ({tt_bl} blunders with <30s left)",
+                    "summary": (
+                        f"{tt_bl} of your blunders happened under 30 seconds. Saving 20–30 seconds in moves 1–15 "
+                        "gives you breathing room when the game hits the critical endgame."
+                    ),
+                    "what_to_look_for": [
+                        "Play your first 8 familiar opening moves within 30 seconds total.",
+                        "When under 30 seconds, prefer solid forcing moves and trades over risky complications.",
+                        "Don't burn 45+ seconds on a single middlegame move unless it's a forced tactic.",
+                    ],
+                    "action_label": "Review Clock-Pressure Games →",
+                    "action_type": "walkthrough_game",
+                    "action_target": "",
+                },
+            ))
+
+    # 4. Time-of-Day / Bullet Habit (tie-breaker / 4th candidate)
+    tods = [t for t in (base.get("time_of_day") or []) if (t.get("games") or 0) >= 5 and t.get("score_pct") is not None]
+    if len(tods) >= 2:
+        best_tod = max(tods, key=lambda t: t["score_pct"])
+        worst_tod = min(tods, key=lambda t: t["score_pct"])
+        if best_tod["score_pct"] - worst_tod["score_pct"] >= 12:
+            candidates.append((
+                65 + (best_tod["score_pct"] - worst_tod["score_pct"]) * 0.5,
+                {
+                    "id": "tod_habit",
+                    "tag": "Energy & Timing",
+                    "severity": "low",
+                    "title": f"Play Rated Blitz in {best_tod['slot'].split(' ')[0]} ({best_tod['score_pct']:.0f}% vs {worst_tod['score_pct']:.0f}%)",
+                    "summary": (
+                        f"Your win rate jumps from {worst_tod['score_pct']:.0f}% in {worst_tod['slot']} "
+                        f"to {best_tod['score_pct']:.0f}% in {best_tod['slot']}. Use lower-energy slots for 5-min drills instead of rated tilt."
+                    ),
+                    "what_to_look_for": [
+                        f"Treat {worst_tod['slot']} as drill/review time rather than long blitz sessions.",
+                        "Stop any session after 2 losses in a row — review the game instead of insta-rematching.",
+                        "Keep bullet at 0 games when focused on climbing blitz Elo.",
+                    ],
+                    "action_label": "See Full Time & Fatigue Stats →",
+                    "action_type": "deep_stats",
+                    "action_target": "timing",
+                },
+            ))
+
+    candidates.sort(key=lambda x: -x[0])
+    priorities = [c[1] for c in candidates[:3]]
+
+    # Pick the single best game for today's Guided Walkthrough (recent, 2-6 critical moments)
+    featured_game = None
+    if analyzed_games:
+        scored_games = []
+        for idx, g in enumerate(analyzed_games[:8]):
+            crit = sum(1 for p in g.get("plies", []) if p.get("mine") and p.get("cls") in ("Blunder", "Mistake"))
+            recency_bonus = max(0, 8 - idx) * 2
+            ideal_crit_score = 20 if 2 <= crit <= 5 else (12 if crit >= 1 else 0)
+            loss_bonus = 5 if g.get("outcome") == "loss" else 0
+            scored_games.append((ideal_crit_score + recency_bonus + loss_bonus, crit, g))
+        scored_games.sort(key=lambda x: -x[0])
+        fg = scored_games[0][2]
+        fg_crit = scored_games[0][1]
+        featured_game = {
+            "url": fg["url"],
+            "opp_name": fg["opp_name"],
+            "opp_rating": fg["opp_rating"],
+            "color": fg["color"],
+            "outcome": fg["outcome"],
+            "opening": fg["opening"],
+            "accuracy": fg["accuracy"],
+            "key_moments_n": fg_crit,
+        }
+
+    # Pick Top 3 Most Educational Turning Points (prefer >15s on clock over 0.2s scrambles, diverse games)
+    key_moments = []
+    seen_urls: set[str] = set()
+    ordered_puzzles = sorted(
+        puzzles,
+        key=lambda p: (
+            0 if (p.get("clk_before") is None or p.get("clk_before", 0) >= 15) else 1,
+            p["severity"] != "Blunder",
+            -(p.get("cp_loss") or 0),
+        ),
+    )
+    for p in ordered_puzzles:
+        if len(key_moments) >= 3:
+            break
+        if p["url"] in seen_urls and len(puzzles) > 6:
+            continue
+        seen_urls.add(p["url"])
+        coach = p.get("coach") or {}
+        key_moments.append({
+            "id": p.get("id") or f"{p['url']}#{p['ply']}",
+            "url": p["url"],
+            "ply": p["ply"],
+            "phase": p["phase"],
+            "severity": p["severity"],
+            "color": p["color"],
+            "move_tag": p["move_tag"],
+            "best": p["best"],
+            "opp_name": p["opp_name"],
+            "opening": p["opening"],
+            "eval_before": p["eval_before"],
+            "eval_after": p["eval_after"],
+            "clk_before": p.get("clk_before"),
+            "motif": coach.get("motif", p["phase"]),
+            "why_bad": coach.get("why_bad", f"{p['move_tag']} shifted eval {p['eval_before']} → {p['eval_after']}."),
+            "hint_idea": coach.get("hint_idea", "Scan checks, captures, and undefended pieces."),
+        })
+
+    # Plain-English one-liner headline for today's Coach Plan
+    top_headline = (
+        priorities[0]["title"]
+        if priorities
+        else "Keep sharpening tactics & endgame conversions"
+    )
+
+    return {
+        "window_label": window_lbl,
+        "headline": top_headline,
+        "priorities": priorities,
+        "featured_game": featured_game,
+        "key_moments": key_moments,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Markdown Report Builder
 # ---------------------------------------------------------------------------
@@ -984,6 +1498,7 @@ def build_dashboard_payload(
     for r in sf_results:
         merged_by_url[r["url"]] = r
     analyzed_games = sorted(merged_by_url.values(), key=lambda x: x.get("end_time", 0), reverse=True)[:15]
+    _enrich_games_with_coach_notes(analyzed_games)
 
     now_ts = int(datetime.now(timezone.utc).timestamp())
     cutoff_24h = now_ts - 86400
@@ -1041,9 +1556,13 @@ def build_dashboard_payload(
     daily_pack = _tc_pack(daily_games, daily_sf, daily_label)
     daily_pack["all"]["bullet_today"] = d_bullet
     daily_pack["all"]["est_min_today"] = d_mins
+    rolling_pack = _tc_pack(all_games, analyzed_games, "60-Day Rolling")
 
     all_events = [e for r in analyzed_games for e in r.get("events", []) if e.get("fen_before") and e.get("best_uci")]
     all_events.sort(key=lambda e: (e["severity"] != "Blunder", -e.get("cp_loss", 0)))
+    top_puzzles = all_events[:25]
+    opening_fms = _extract_opening_first_mistakes(analyzed_games)
+    coach_plan = _build_coach_plan(weekly_pack["all"], rolling_pack["all"], analyzed_games, top_puzzles, opening_fms)
 
     return {
         "username": username,
@@ -1051,15 +1570,28 @@ def build_dashboard_payload(
         "sf_depth": sf_depth,
         "time_classes": sorted(time_classes),
         "daily_volume": vol,
-        "opening_first_mistakes": _extract_opening_first_mistakes(analyzed_games),
+        "opening_first_mistakes": opening_fms,
+        "coach_plan": coach_plan,
         "periods": {
             "daily": daily_pack,
             "weekly": weekly_pack,
-            "rolling": _tc_pack(all_games, analyzed_games, "60-Day Rolling"),
+            "rolling": rolling_pack,
         },
         "analyzed_games": analyzed_games,
-        "puzzles": all_events[:25],
+        "puzzles": top_puzzles,
     }
+
+
+def _pack_coach(c: dict[str, Any] | None) -> list[str] | None:
+    if not c:
+        return None
+    return [
+        c.get("motif", ""),
+        c.get("hint_idea", ""),
+        c.get("why_bad", ""),
+        c.get("best_idea", ""),
+        " ".join(c.get("pv_uci") or []),
+    ]
 
 
 def pack_payload_for_html(payload: dict[str, Any], max_games: int = 12, max_puzzles: int = 20) -> dict[str, Any]:
@@ -1068,8 +1600,9 @@ def pack_payload_for_html(payload: dict[str, Any], max_games: int = 12, max_puzz
     for g in payload.get("analyzed_games", [])[:max_games]:
         plies = []
         for p in g.get("plies", []):
-            pv = " ".join(p.get("pv_san") or []) if p.get("severity") in ("Blunder", "Mistake") else ""
-            plies.append([
+            is_crit = p.get("cls") in ("Blunder", "Mistake", "Inaccuracy") and p.get("mine")
+            pv = " ".join(p.get("pv_san") or []) if is_crit else ""
+            row = [
                 p["uci"],
                 p["san"],
                 p["eval_w_cp"],
@@ -1080,7 +1613,10 @@ def pack_payload_for_html(payload: dict[str, Any], max_games: int = 12, max_puzz
                 p.get("clk"),
                 p.get("spent"),
                 pv,
-            ])
+            ]
+            if is_crit and p.get("coach"):
+                row.append(_pack_coach(p.get("coach")))
+            plies.append(row)
         packed_games.append({
             "u": g["url"],
             "t": g["end_time"],
@@ -1120,6 +1656,7 @@ def pack_payload_for_html(payload: dict[str, Any], max_games: int = 12, max_puzz
             p.get("clk_before"),
             p.get("clk_bucket", "unknown"),
             " ".join((p.get("pv_san") or [])[:5]),
+            _pack_coach(p.get("coach")),
         ])
 
     return {
@@ -1128,6 +1665,7 @@ def pack_payload_for_html(payload: dict[str, Any], max_games: int = 12, max_puzz
         "sf_depth": payload["sf_depth"],
         "daily_volume": payload["daily_volume"],
         "opening_first_mistakes": payload.get("opening_first_mistakes", []),
+        "coach_plan": payload.get("coach_plan", {}),
         "periods": payload["periods"],
         "games": packed_games,
         "puzzles": packed_puzzles,
