@@ -1,20 +1,12 @@
 {
   "username": "go_lose_fast",
-  "generated_vienna": "2026-12-21 20:18 CET",
+  "generated_vienna": "2026-12-22 03:16 CET",
   "sf_depth": 13,
   "time_classes": [
     "blitz",
     "rapid"
   ],
   "daily_volume": [
-    {
-      "date": "Dec 08",
-      "dow": "Tue",
-      "games": 0,
-      "bullet": 34,
-      "est_min": 57.9,
-      "score_pct": null
-    },
     {
       "date": "Dec 09",
       "dow": "Wed",
@@ -118,6 +110,14 @@
       "bullet": 0,
       "est_min": 18.8,
       "score_pct": 75.0
+    },
+    {
+      "date": "Dec 22",
+      "dow": "Tue",
+      "games": 0,
+      "bullet": 0,
+      "est_min": 0.0,
+      "score_pct": null
     }
   ],
   "opening_first_mistakes": [
@@ -376,57 +376,57 @@
     "daily": {
       "all": {
         "label": "Last 24h",
-        "total_games": 4,
-        "wins": 3,
+        "total_games": 2,
+        "wins": 1,
         "draws": 0,
         "losses": 1,
-        "score_pct": 75.0,
+        "score_pct": 50.0,
         "rating_latest": 1433,
-        "rating_delta": 8,
-        "rating_min": 1425,
+        "rating_delta": -8,
+        "rating_min": 1433,
         "rating_max": 1441,
-        "white_score_pct": 100.0,
-        "black_score_pct": 66.7,
-        "sf_games_n": 4,
-        "avg_accuracy": 87.9,
-        "avg_acpl": 49.7,
+        "white_score_pct": null,
+        "black_score_pct": 50.0,
+        "sf_games_n": 2,
+        "avg_accuracy": 87.2,
+        "avg_acpl": 48.1,
         "phase_acc": {
-          "Opening": 92.2,
-          "Middlegame": 83.5,
-          "Endgame": 85.7
+          "Opening": 93.0,
+          "Middlegame": 84.2,
+          "Endgame": 78.1
         },
         "phase_acpl": {
-          "Opening": 23.8,
-          "Middlegame": 72.5,
-          "Endgame": 55.5
+          "Opening": 18.9,
+          "Middlegame": 64.6,
+          "Endgame": 75.5
         },
-        "blunders_total": 6,
+        "blunders_total": 1,
         "blunders_by_phase": {
-          "Opening": 1,
-          "Middlegame": 4,
-          "Endgame": 1
+          "Opening": 0,
+          "Middlegame": 1,
+          "Endgame": 0
         },
         "clock": {
           "time_trouble_blunders": 1,
           "low_clock_blunders": 0,
-          "full_clock_blunders": 5,
+          "full_clock_blunders": 0,
           "time_sink_errors": 1,
-          "avg_clk_at_30": 78.4
+          "avg_clk_at_30": 50.5
         },
         "loss_mechanisms": {
           "resigned": 1
         },
         "tilt": {
-          "after_win_pct": 100.0,
-          "after_win_n": 1,
+          "after_win_pct": null,
+          "after_win_n": 0,
           "after_loss_pct": null,
           "after_loss_n": 0
         },
         "session_fatigue": [
           {
             "bucket": "1-3",
-            "games": 4,
-            "score_pct": 75.0
+            "games": 2,
+            "score_pct": 50.0
           },
           {
             "bucket": "4-6",
@@ -457,32 +457,12 @@
           },
           {
             "slot": "Late Night (23-06)",
-            "games": 2,
-            "score_pct": 100.0
+            "games": 0,
+            "score_pct": null
           }
         ],
-        "openings": [
-          {
-            "color": "black",
-            "opening": "B10 Caro Kann Defense",
-            "games": 2,
-            "score_pct": 100.0,
-            "wins": 2,
-            "draws": 0,
-            "losses": 0
-          }
-        ],
+        "openings": [],
         "rating_curve": [
-          [
-            "Dec 21 00:44",
-            1425,
-            "b"
-          ],
-          [
-            "Dec 21 00:50",
-            1433,
-            "b"
-          ],
           [
             "Dec 21 12:53",
             1441,
@@ -495,61 +475,61 @@
           ]
         ],
         "bullet_today": 0,
-        "est_min_today": 19
+        "est_min_today": 0
       },
       "blitz": {
         "label": "Last 24h · Blitz",
-        "total_games": 4,
-        "wins": 3,
+        "total_games": 2,
+        "wins": 1,
         "draws": 0,
         "losses": 1,
-        "score_pct": 75.0,
+        "score_pct": 50.0,
         "rating_latest": 1433,
-        "rating_delta": 8,
-        "rating_min": 1425,
+        "rating_delta": -8,
+        "rating_min": 1433,
         "rating_max": 1441,
-        "white_score_pct": 100.0,
-        "black_score_pct": 66.7,
-        "sf_games_n": 4,
-        "avg_accuracy": 87.9,
-        "avg_acpl": 49.7,
+        "white_score_pct": null,
+        "black_score_pct": 50.0,
+        "sf_games_n": 2,
+        "avg_accuracy": 87.2,
+        "avg_acpl": 48.1,
         "phase_acc": {
-          "Opening": 92.2,
-          "Middlegame": 83.5,
-          "Endgame": 85.7
+          "Opening": 93.0,
+          "Middlegame": 84.2,
+          "Endgame": 78.1
         },
         "phase_acpl": {
-          "Opening": 23.8,
-          "Middlegame": 72.5,
-          "Endgame": 55.5
+          "Opening": 18.9,
+          "Middlegame": 64.6,
+          "Endgame": 75.5
         },
-        "blunders_total": 6,
+        "blunders_total": 1,
         "blunders_by_phase": {
-          "Opening": 1,
-          "Middlegame": 4,
-          "Endgame": 1
+          "Opening": 0,
+          "Middlegame": 1,
+          "Endgame": 0
         },
         "clock": {
           "time_trouble_blunders": 1,
           "low_clock_blunders": 0,
-          "full_clock_blunders": 5,
+          "full_clock_blunders": 0,
           "time_sink_errors": 1,
-          "avg_clk_at_30": 78.4
+          "avg_clk_at_30": 50.5
         },
         "loss_mechanisms": {
           "resigned": 1
         },
         "tilt": {
-          "after_win_pct": 100.0,
-          "after_win_n": 1,
+          "after_win_pct": null,
+          "after_win_n": 0,
           "after_loss_pct": null,
           "after_loss_n": 0
         },
         "session_fatigue": [
           {
             "bucket": "1-3",
-            "games": 4,
-            "score_pct": 75.0
+            "games": 2,
+            "score_pct": 50.0
           },
           {
             "bucket": "4-6",
@@ -580,32 +560,12 @@
           },
           {
             "slot": "Late Night (23-06)",
-            "games": 2,
-            "score_pct": 100.0
+            "games": 0,
+            "score_pct": null
           }
         ],
-        "openings": [
-          {
-            "color": "black",
-            "opening": "B10 Caro Kann Defense",
-            "games": 2,
-            "score_pct": 100.0,
-            "wins": 2,
-            "draws": 0,
-            "losses": 0
-          }
-        ],
+        "openings": [],
         "rating_curve": [
-          [
-            "Dec 21 00:44",
-            1425,
-            "b"
-          ],
-          [
-            "Dec 21 00:50",
-            1433,
-            "b"
-          ],
           [
             "Dec 21 12:53",
             1441,
@@ -946,9 +906,9 @@
           "prev_score_pct": 51.5,
           "score_delta": 1.0,
           "bullet_7d": 0,
-          "bullet_delta": -60,
-          "est_min_7d": 169,
-          "min_delta": -167
+          "bullet_delta": -26,
+          "est_min_7d": 164,
+          "min_delta": -119
         }
       },
       "blitz": {
