@@ -568,9 +568,21 @@
     "https://www.chess.com/game/live/190289545984",
     "https://www.chess.com/game/live/190289785132",
     "https://www.chess.com/game/live/190330984066",
-    "https://www.chess.com/game/live/190335133476"
+    "https://www.chess.com/game/live/190335133476",
+    "https://www.chess.com/game/live/190462545826",
+    "https://www.chess.com/game/live/190463313790",
+    "https://www.chess.com/game/live/190464004492",
+    "https://www.chess.com/game/live/190464334496",
+    "https://www.chess.com/game/live/190464669264",
+    "https://www.chess.com/game/live/190465294640",
+    "https://www.chess.com/game/live/190471234840",
+    "https://www.chess.com/game/live/190471801770",
+    "https://www.chess.com/game/live/190472428736",
+    "https://www.chess.com/game/live/190472826210",
+    "https://www.chess.com/game/live/190473394084",
+    "https://www.chess.com/game/live/190474047324"
   ],
-  "last_run_utc": "2026-12-22T02:16:47.601116+00:00",
+  "last_run_utc": "2026-12-23T00:37:51.966459+00:00",
   "history": [
     {
       "url": "https://www.chess.com/game/live/189912403282",
@@ -839,6 +851,126 @@
       "outcome": "loss",
       "accuracy": 92.4,
       "acpl": 33.6,
+      "blunders": 0,
+      "mistakes": 2
+    },
+    {
+      "url": "https://www.chess.com/game/live/190462545826",
+      "end_time": 1797957188,
+      "tc": "blitz",
+      "outcome": "win",
+      "accuracy": 95.0,
+      "acpl": 43.9,
+      "blunders": 2,
+      "mistakes": 0
+    },
+    {
+      "url": "https://www.chess.com/game/live/190463313790",
+      "end_time": 1797957692,
+      "tc": "blitz",
+      "outcome": "win",
+      "accuracy": 93.6,
+      "acpl": 29.8,
+      "blunders": 1,
+      "mistakes": 2
+    },
+    {
+      "url": "https://www.chess.com/game/live/190464004492",
+      "end_time": 1797957877,
+      "tc": "blitz",
+      "outcome": "loss",
+      "accuracy": 82.5,
+      "acpl": 79.5,
+      "blunders": 1,
+      "mistakes": 2
+    },
+    {
+      "url": "https://www.chess.com/game/live/190464334496",
+      "end_time": 1797958092,
+      "tc": "blitz",
+      "outcome": "win",
+      "accuracy": 89.4,
+      "acpl": 34.6,
+      "blunders": 0,
+      "mistakes": 1
+    },
+    {
+      "url": "https://www.chess.com/game/live/190464669264",
+      "end_time": 1797958459,
+      "tc": "blitz",
+      "outcome": "loss",
+      "accuracy": 87.9,
+      "acpl": 51.7,
+      "blunders": 0,
+      "mistakes": 5
+    },
+    {
+      "url": "https://www.chess.com/game/live/190465294640",
+      "end_time": 1797958799,
+      "tc": "blitz",
+      "outcome": "loss",
+      "accuracy": 89.1,
+      "acpl": 66.9,
+      "blunders": 0,
+      "mistakes": 3
+    },
+    {
+      "url": "https://www.chess.com/game/live/190471234840",
+      "end_time": 1797962371,
+      "tc": "blitz",
+      "outcome": "win",
+      "accuracy": 91.6,
+      "acpl": 61.3,
+      "blunders": 1,
+      "mistakes": 1
+    },
+    {
+      "url": "https://www.chess.com/game/live/190471801770",
+      "end_time": 1797962755,
+      "tc": "blitz",
+      "outcome": "win",
+      "accuracy": 85.7,
+      "acpl": 114.7,
+      "blunders": 1,
+      "mistakes": 3
+    },
+    {
+      "url": "https://www.chess.com/game/live/190472428736",
+      "end_time": 1797962996,
+      "tc": "blitz",
+      "outcome": "win",
+      "accuracy": 96.1,
+      "acpl": 14.1,
+      "blunders": 0,
+      "mistakes": 0
+    },
+    {
+      "url": "https://www.chess.com/game/live/190472826210",
+      "end_time": 1797963341,
+      "tc": "blitz",
+      "outcome": "loss",
+      "accuracy": 83.4,
+      "acpl": 102.5,
+      "blunders": 4,
+      "mistakes": 3
+    },
+    {
+      "url": "https://www.chess.com/game/live/190473394084",
+      "end_time": 1797963708,
+      "tc": "blitz",
+      "outcome": "loss",
+      "accuracy": 88.3,
+      "acpl": 77.4,
+      "blunders": 2,
+      "mistakes": 2
+    },
+    {
+      "url": "https://www.chess.com/game/live/190474047324",
+      "end_time": 1797964019,
+      "tc": "blitz",
+      "outcome": "win",
+      "accuracy": 91.9,
+      "acpl": 58.6,
       "blunders": 0,
       "mistakes": 2
     }
