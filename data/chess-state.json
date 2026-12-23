@@ -584,9 +584,10 @@
     "https://www.chess.com/game/live/190546179282",
     "https://www.chess.com/game/live/190546508506",
     "https://www.chess.com/game/live/190548201508",
-    "https://www.chess.com/game/live/190548468172"
+    "https://www.chess.com/game/live/190548468172",
+    "https://www.chess.com/game/live/190551349056"
   ],
-  "last_run_utc": "2026-12-23T13:17:32.993587+00:00",
+  "last_run_utc": "2026-12-23T13:55:48.942010+00:00",
   "history": [
     {
       "url": "https://www.chess.com/game/live/189912403282",
@@ -1017,6 +1018,16 @@
       "acpl": 46.1,
       "blunders": 1,
       "mistakes": 2
+    },
+    {
+      "url": "https://www.chess.com/game/live/190551349056",
+      "end_time": 1798033179,
+      "tc": "blitz",
+      "outcome": "loss",
+      "accuracy": 89.3,
+      "acpl": 72.7,
+      "blunders": 0,
+      "mistakes": 1
     }
   ]
 }
