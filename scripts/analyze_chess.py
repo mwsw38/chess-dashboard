@@ -26,9 +26,13 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+import coaching
 
-USER_AGENT = "MartinChessAnalyzer/2.0 (contact: local-cli)"
+
+USER_AGENT = "chess-dashboard/3.0"
 LOCAL_TZ = ZoneInfo("Europe/Vienna")
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+KEEP_GAMES = 30  # games kept with all their moves; the stats keep a small record of every game
 
 WIN_RESULTS = {"win"}
 DRAW_RESULTS = {"agreed", "repetition", "stalemate", "insufficient", "50move", "timevsinsufficient"}
@@ -545,7 +549,7 @@ DRILL_MAX_ACCEPTED = 3  # more good moves than this means there is nothing to fi
 DRILL_FIELDS = (
     "id", "severity", "phase", "color", "move_tag", "played_uci", "best", "best_uci", "fen_before",
     "eval_before", "eval_after", "opp_name", "opening", "url", "ply", "clk_before", "clk_bucket",
-    "pv_san", "coach", "end_time", "cp_loss", "accept_uci",
+    "pv_san", "coach", "end_time", "cp_loss", "accept_uci", "reply_uci", "line_uci",
 )
 
 
@@ -615,12 +619,18 @@ def merge_drill_bank(*sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(bank.values(), key=lambda d: (-(d.get("end_time") or 0), d.get("ply") or 0))
 
 
-def load_drill_seed() -> list[dict[str, Any]]:
-    """Drills recovered from dashboards published before the bank existed."""
-    path = Path(__file__).resolve().parent.parent / "data" / "drill-seed.json"
-    if not path.exists():
-        return []
-    return json.loads(path.read_text(encoding="utf-8"))
+def load_seed(name: str) -> Any:
+    """Records recovered from dashboards published before they were kept for good."""
+    path = DATA_DIR / name
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+
+
+def merge_by(key: str, *sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Combine records (later sources win), newest game first. Nothing is ever dropped."""
+    out: dict[str, dict[str, Any]] = {}
+    for source in sources:
+        out.update({r[key]: r for r in source})
+    return sorted(out.values(), key=lambda r: -(r.get("end_time") or 0))
 
 
 def run_stockfish_batch(
@@ -705,6 +715,11 @@ def _compute_period_stats(
     loss_games = [g for g in games if g["outcome"] == "loss"]
     loss_mech = Counter(g["result_code"] for g in loss_games)
 
+    # Averages of 20 games, so the trend does not hang on two single games.
+    avgs = coaching.rolling_average(rated)
+    known = [a for a in avgs if a is not None]
+    trend = round(known[-1] - known[0]) if len(rated) >= 2 * coaching.AVG_N else None
+
     # Tilt check
     after_win, after_loss = [], []
     # Session fatigue (game # in a ≤30m session)
@@ -754,6 +769,13 @@ def _compute_period_stats(
     bl_phase = Counter(e["phase"] for e in blunders)
     bl_clk = Counter(e.get("clk_bucket", "unknown") for e in blunders)
     time_sinks = sum(1 for e in sf_events if e.get("time_sink"))
+    by_clock: Counter = Counter()
+    by_think: Counter = Counter()
+    for r in sf_games:
+        for total_by, field in ((by_clock, "by_clock"), (by_think, "by_think")):
+            for k, (bad, n) in r.get(field, {}).items():
+                total_by[k, "bad"] += bad
+                total_by[k, "n"] += n
     clk30_vals = [r["clk_at_30"] for r in sf_games if r.get("clk_at_30") is not None]
 
     phase_acc = {}
@@ -766,25 +788,27 @@ def _compute_period_stats(
         if vc:
             phase_acpl[ph] = round(statistics.mean(vc), 1)
 
-    # Opening leaks (min 3 games for rolling/weekly, min 2 for daily)
-    min_op = 2 if total < 25 else 3
+    # Openings by family, so that many small variations add up to one picture
     op_map: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     for g in games:
-        op_map[(g["color"], g["opening"])].append(g)
+        op_map[(g["color"], coaching.opening_family(g["opening"]))].append(g)
     openings = []
     for (col, op), gs in op_map.items():
-        if len(gs) >= min_op:
-            openings.append(
-                {
-                    "color": col,
-                    "opening": op,
-                    "games": len(gs),
-                    "score_pct": round(_score_rate(gs), 1),
-                    "wins": sum(1 for x in gs if x["outcome"] == "win"),
-                    "draws": sum(1 for x in gs if x["outcome"] == "draw"),
-                    "losses": sum(1 for x in gs if x["outcome"] == "loss"),
-                }
-            )
+        if len(gs) < (3 if total < 100 else 5):
+            continue
+        rest = [g for g in by_color[col] if coaching.opening_family(g["opening"]) != op]
+        openings.append(
+            {
+                "color": col,
+                "opening": op,
+                "games": len(gs),
+                "score_pct": round(_score_rate(gs), 1),
+                "wins": sum(1 for x in gs if x["outcome"] == "win"),
+                "draws": sum(1 for x in gs if x["outcome"] == "draw"),
+                "losses": sum(1 for x in gs if x["outcome"] == "loss"),
+                "sure": coaching.gap_is_real(_score_rate(gs), len(gs), _score_rate(rest), len(rest)),
+            }
+        )
     openings.sort(key=lambda x: (x["score_pct"], -x["games"]))
 
     # Rating curve downsampled
@@ -794,11 +818,11 @@ def _compute_period_stats(
     for i in range(0, len(rated_games), step):
         g = rated_games[i]
         dt = datetime.fromtimestamp(g["end_time"], tz=LOCAL_TZ).strftime("%b %d %H:%M") if g["end_time"] else f"#{i+1}"
-        rcurve.append([dt, g["my_rating"], g["time_class"][0]])
+        rcurve.append([dt, g["my_rating"], g["time_class"][0], avgs[i] and round(avgs[i])])
     if rated_games and (not rcurve or rcurve[-1][1] != rated_games[-1]["my_rating"]):
         g = rated_games[-1]
         dt = datetime.fromtimestamp(g["end_time"], tz=LOCAL_TZ).strftime("%b %d %H:%M") if g["end_time"] else f"#{len(rated_games)}"
-        rcurve.append([dt, g["my_rating"], g["time_class"][0]])
+        rcurve.append([dt, g["my_rating"], g["time_class"][0], avgs[-1] and round(avgs[-1])])
 
     return {
         "label": label,
@@ -809,11 +833,20 @@ def _compute_period_stats(
         "score_pct": round(_score_rate(games), 1),
         "rating_latest": rating_latest,
         "rating_delta": rating_delta,
+        "rating_trend": trend,
+        "rating_avg": round(known[-1]) if known else None,
         "rating_min": min(rated) if rated else 0,
         "rating_max": max(rated) if rated else 0,
         "white_score_pct": round(_score_rate(by_color["white"]), 1) if by_color["white"] else None,
         "black_score_pct": round(_score_rate(by_color["black"]), 1) if by_color["black"] else None,
+        "white_games": len(by_color["white"]),
+        "black_games": len(by_color["black"]),
+        "color_gap_sure": coaching.gap_is_real(
+            _score_rate(by_color["white"]), len(by_color["white"]), _score_rate(by_color["black"]), len(by_color["black"])
+        ),
         "sf_games_n": len(sf_games),
+        "errors_by_clock": {k: [by_clock[k, "bad"], by_clock[k, "n"]] for k in ("low", "mid", "full")},
+        "errors_by_think": {k: [by_think[k, "bad"], by_think[k, "n"]] for k in ("2", "5", "10", "more")},
         "avg_accuracy": round(statistics.mean(r["accuracy"] for r in sf_games), 1) if sf_games else None,
         "avg_acpl": round(statistics.mean(r["acpl"] for r in sf_games), 1) if sf_games else None,
         "phase_acc": phase_acc,
@@ -846,7 +879,7 @@ def _compute_period_stats(
             {"slot": k, "games": len(v), "score_pct": round(_score_rate(v), 1) if v else None}
             for k, v in tod_buckets.items()
         ],
-        "openings": openings[:16],
+        "openings": openings[:24],
         "rating_curve": rcurve,
     }
 
@@ -944,439 +977,168 @@ def _extract_opening_first_mistakes(analyzed_games: list[dict[str, Any]]) -> lis
     return items[:10]
 
 
-_PIECE_NAMES = {
-    1: "Pawn",
-    2: "Knight",
-    3: "Bishop",
-    4: "Rook",
-    5: "Queen",
-    6: "King",
-}
+def add_engine_lines(items: list[dict[str, Any]], stockfish_path: str) -> None:
+    """Store what punishes each mistake and how the better move continues; the coach text is built from it."""
+    import chess
+    import chess.engine
 
-
-def _classify_position_coach(
-    board_before: Any,
-    played_uci: str,
-    best_uci: str,
-    best_san: str,
-    played_san: str,
-    pv_san: list[str],
-    eval_before_lbl: str,
-    eval_after_lbl: str,
-    cp_loss: int,
-    phase: str,
-    fullmove: int,
-    clk_before: float | None,
-    spent: float | None,
-    is_player_pov: bool = True,
-) -> dict[str, Any]:
-    """Compute a plain-English tactical/positional coach explanation + Hint 1 + PV UCI list using python-chess."""
-    import chess  # local import keeps script resilient
-
-    turn = board_before.turn
-    opp = not turn
-    played_mv = None
-    best_mv = None
+    todo = [e for e in items if e.get("fen_before") and e.get("best_uci") and e.get("played_uci") and e.get("reply_uci") is None]
+    if not todo:
+        return
+    engine = chess.engine.SimpleEngine.popen_uci(stockfish_path)
     try:
-        played_mv = chess.Move.from_uci(played_uci)
-        if played_mv not in board_before.legal_moves:
-            played_mv = None
-    except Exception:
-        played_mv = None
-    try:
-        best_mv = chess.Move.from_uci(best_uci)
-        if best_mv not in board_before.legal_moves:
-            best_mv = None
-    except Exception:
-        best_mv = None
+        engine.configure({"Threads": 2, "Hash": 128})
+        for e in todo:
+            e["reply_uci"], e["line_uci"] = coaching.engine_lines(
+                engine, chess.Board(e["fen_before"]), e["played_uci"], e["best_uci"], DRILL_VERIFY_DEPTH
+            )
+    finally:
+        engine.quit()
 
-    # Convert PV SAN -> PV UCI for animated board playback
-    pv_uci: list[str] = []
-    if pv_san:
-        tmp = board_before.copy()
-        for tok in pv_san[:6]:
-            try:
-                m = tmp.parse_san(tok)
-                pv_uci.append(m.uci())
-                tmp.push(m)
-            except Exception:
-                break
-    elif best_mv:
-        pv_uci = [best_mv.uci()]
 
-    # Inspect best move properties
-    best_piece_type = board_before.piece_type_at(best_mv.from_square) if best_mv else None
-    best_piece = _PIECE_NAMES.get(best_piece_type or 0, "piece")
-    best_is_cap = bool(best_mv and board_before.is_capture(best_mv))
-    best_cap_piece = None
-    if best_is_cap and best_mv:
-        cap_pt = board_before.piece_type_at(best_mv.to_square)
-        best_cap_piece = _PIECE_NAMES.get(cap_pt or 1, "piece")
-    best_gives_check = bool(best_mv and board_before.gives_check(best_mv))
-    best_is_castle = bool(best_mv and board_before.is_castling(best_mv))
-    best_is_promo = bool(best_mv and best_mv.promotion)
-    best_from_attacked = bool(best_mv and board_before.is_attacked_by(opp, best_mv.from_square))
-    best_from_sq = chess.square_name(best_mv.from_square) if best_mv else ""
-    best_to_sq = chess.square_name(best_mv.to_square) if best_mv else ""
+def coach_event(e: dict[str, Any]) -> None:
+    """Write the coach text of a mistake, and keep its named line in step with the one that is played back."""
+    import chess
 
-    # Inspect played move aftermath (did it leave the moved piece or another piece hanging?)
-    hung_piece_name = None
-    hung_sq = ""
-    played_gives_opp_check = False
-    if played_mv:
-        b_after = board_before.copy()
-        b_after.push(played_mv)
-        # Check if the moved piece itself landed on an attacked square with fewer defenders
-        to_sq = played_mv.to_square
-        moved_pt = b_after.piece_type_at(to_sq)
-        if moved_pt and moved_pt != chess.KING:
-            att = len(b_after.attackers(opp, to_sq))
-            defn = len(b_after.attackers(turn, to_sq))
-            if att > defn:
-                hung_piece_name = _PIECE_NAMES.get(moved_pt, "piece")
-                hung_sq = chess.square_name(to_sq)
-        # Otherwise check if any high-value piece (N/B/R/Q) was left undefended & attacked
-        if not hung_piece_name:
-            for pt in (chess.QUEEN, chess.ROOK, chess.BISHOP, chess.KNIGHT):
-                for sq in b_after.pieces(pt, turn):
-                    if b_after.is_attacked_by(opp, sq) and not b_after.is_attacked_by(turn, sq):
-                        hung_piece_name = _PIECE_NAMES[pt]
-                        hung_sq = chess.square_name(sq)
-                        break
-                if hung_piece_name:
-                    break
-        # Check if opponent now has an immediate checking reply
-        for om in b_after.legal_moves:
-            if b_after.gives_check(om):
-                played_gives_opp_check = True
-                break
-
-    positive_for_mover = is_player_pov or (turn == chess.WHITE)
-    missed_mate = ("M" in eval_before_lbl and not eval_before_lbl.startswith("-")) if positive_for_mover else ("-M" in eval_before_lbl)
-    allowed_mate = ("-M" in eval_after_lbl) if positive_for_mover else ("M" in eval_after_lbl and not eval_after_lbl.startswith("-"))
-
-    # Determine motif + Hint 1 (non-spoiling!) + Best Move idea
-    if missed_mate:
-        motif = "Missed Checkmate"
-        hint_idea = f"There is a forced checkmate on the board! Start by scanning every forcing check with your {best_piece}."
-        best_idea = f"{best_san} launches a forced mating attack — always check forcing checks first."
-    elif allowed_mate:
-        motif = "Walked Into Mate"
-        hint_idea = "Your King is in danger — stop everything and look for a defensive move or forcing check to shut down the mating net."
-        best_idea = f"{best_san} defends the mating threat and keeps you in the game."
-    elif hung_piece_name:
-        motif = f"Hung {hung_piece_name}"
-        if best_from_attacked and best_piece != "Pawn":
-            hint_idea = f"One of your pieces is loose or under threat — check all attacked pieces before moving your {best_piece}."
-        elif best_is_cap:
-            hint_idea = f"Before leaving your {hung_piece_name} loose, check captures first — there is a strong capture available."
-        else:
-            hint_idea = f"Check undefended pieces before committing! Look for a safer {best_piece} move that keeps everything protected."
-        best_idea = f"{best_san} keeps your pieces protected instead of leaving your {hung_piece_name} on {hung_sq} vulnerable."
-    elif best_is_promo:
-        motif = "Missed Promotion"
-        hint_idea = "Look closely at your passed pawn — pushing or promoting it right now decides the game."
-        best_idea = f"{best_san} promotes / forces promotion immediately."
-    elif best_gives_check and best_is_cap:
-        motif = "Missed Forcing Tactic"
-        hint_idea = f"Use the 'Checks & Captures' scan: your {best_piece} has a forcing checking capture."
-        best_idea = f"{best_san} wins material with check, leaving your opponent no time to react."
-    elif best_is_cap and best_cap_piece and best_cap_piece != "Pawn":
-        motif = f"Missed Free {best_cap_piece}"
-        hint_idea = f"Scan all captures before playing a quiet move — can your {best_piece} win an opponent's {best_cap_piece}?"
-        best_idea = f"{best_san} wins the {best_cap_piece} on {best_to_sq} directly."
-    elif best_gives_check:
-        motif = "Missed Forcing Check"
-        hint_idea = f"Look for a forcing check with your {best_piece} that disrupts the opponent's king or wins tempo."
-        best_idea = f"{best_san} seizes the initiative with check."
-    elif best_from_attacked and best_piece_type in (2, 3, 4, 5):
-        motif = "Missed Defensive Save"
-        hint_idea = f"Your {best_piece} is under threat — rescue it to an active square or counter-attack."
-        best_idea = f"{best_san} rescues the {best_piece} while staying active."
-    elif best_is_castle:
-        motif = "King Safety"
-        hint_idea = "Your King is still in the center — prioritize castling before starting side attacks."
-        best_idea = f"{best_san} gets your King to safety and connects your rooks."
-    elif phase == "Opening" or fullmove <= 12:
-        motif = "Opening Principle"
-        if best_is_cap:
-            hint_idea = f"In the opening, check central captures first — look at what your {best_piece} can capture."
-        else:
-            hint_idea = f"Focus on clean development & center control: find the most active {best_piece} move."
-        best_idea = f"{best_san} keeps smooth opening development and central control."
-    elif phase == "Endgame":
-        motif = "Endgame Precision"
-        if best_piece == "King":
-            hint_idea = "In endgames, the King is a fighting piece — look for an active King step toward the center or key pawns."
-        elif best_piece == "Pawn":
-            hint_idea = "Count pawn races carefully — look for a critical pawn push or pawn break."
-        else:
-            hint_idea = f"Endgame activity matters most: look for an active {best_piece} move that restricts the opponent."
-        best_idea = f"{best_san} maintains endgame control (eval stays {eval_before_lbl})."
-    else:
-        motif = "Middlegame Tactic" if cp_loss >= 200 else "Positional Slip"
-        if best_is_cap:
-            hint_idea = f"Check forcing captures first — your {best_piece} has an important capture to improve your position."
-        else:
-            hint_idea = f"Pause 3 seconds: look for the most purposeful {best_piece} move to improve coordination or stop the opponent's threat."
-        best_idea = f"{best_san} keeps the best coordination and avoids giving counterplay."
-
-    # Build concise plain-English why_bad
-    clock_clause = ""
-    if clk_before is not None:
-        m_c, s_c = divmod(int(round(clk_before)), 60)
-        clk_fmt = f"{m_c}:{s_c:02d}"
-        if clk_before < 30:
-            clock_clause = f" under time trouble ({clk_fmt} left)"
-        elif clk_before >= 60 and spent is not None and spent <= 4.0:
-            clock_clause = f" after moving in just {spent:.1f}s with {clk_fmt} still on the clock"
-        elif clk_before >= 60:
-            clock_clause = f" with plenty of time ({clk_fmt} left)"
-
-    if allowed_mate:
-        why_bad = f"{played_san} walked into a forced checkmate ({eval_before_lbl} → {eval_after_lbl}){clock_clause}."
-    elif missed_mate:
-        why_bad = f"{played_san} let a forced checkmate slip away ({eval_before_lbl} → {eval_after_lbl}){clock_clause}."
-    elif hung_piece_name:
-        why_bad = f"{played_san} left your {hung_piece_name} on {hung_sq} vulnerable ({eval_before_lbl} → {eval_after_lbl}){clock_clause}."
-    elif played_gives_opp_check and cp_loss >= 200:
-        why_bad = f"{played_san} allowed a dangerous opponent check and swung the game ({eval_before_lbl} → {eval_after_lbl}){clock_clause}."
-    else:
-        why_bad = f"{played_san} dropped ~{cp_loss / 100:.1f} pawns ({eval_before_lbl} → {eval_after_lbl}){clock_clause}."
-
-    return {
-        "motif": motif,
-        "hint_idea": hint_idea,
-        "why_bad": why_bad,
-        "best_idea": best_idea,
-        "pv_uci": pv_uci,
-    }
+    if e.get("reply_uci") is None:
+        return
+    board = chess.Board(e["fen_before"])
+    note = coaching.explain(
+        board, e["played_uci"], e["best_uci"], e["reply_uci"], e["line_uci"], e["eval_before"], e["eval_after"]
+    )
+    if not note:
+        return
+    e["coach"] = note
+    e["pv_san"] = []
+    for uci in note["pv_uci"]:
+        mv = chess.Move.from_uci(uci)
+        e["pv_san"].append(board.san(mv))
+        board.push(mv)
 
 
 def _enrich_games_with_coach_notes(analyzed_games: list[dict[str, Any]]) -> None:
-    """Attach board-derived coach explanations and pv_uci to critical plies and events (works on cached games too)."""
-    try:
-        import chess
-    except ImportError:
-        return
+    """Attach coach texts to every mistake and inaccuracy (works on cached games too)."""
+    import chess
 
     for g in analyzed_games:
-        plies = g.get("plies") or []
-        events_by_ply = {e.get("ply"): e for e in g.get("events", []) if e.get("ply")}
+        events = {e["ply"]: e for e in g.get("events", [])}
+        for e in events.values():
+            coach_event(e)
+        me = chess.WHITE if g["color"] == "white" else chess.BLACK
         board = chess.Board()
-        prev_eval_lbl = "+0.20"
-        for pl in plies:
-            is_critical = bool(pl.get("mine") and pl.get("cls") in ("Blunder", "Mistake", "Inaccuracy"))
-            ply_num = pl.get("ply", 0)
-            ev = events_by_ply.get(ply_num)
-            if is_critical or ev is not None:
-                fm = pl.get("fullmove", (ply_num + 1) // 2)
-                phase = ev.get("phase") if ev else ("Opening" if fm <= 12 else ("Endgame" if len(board.piece_map()) <= 12 else "Middlegame"))
-                coach = _classify_position_coach(
-                    board_before=board,
-                    played_uci=pl.get("uci", ""),
-                    best_uci=pl.get("best_uci") or (ev.get("best_uci", "") if ev else ""),
-                    best_san=pl.get("best_san") or (ev.get("best", "") if ev else ""),
-                    played_san=pl.get("san", ""),
-                    pv_san=pl.get("pv_san") or (ev.get("pv_san") or [] if ev else []),
-                    eval_before_lbl=ev.get("eval_before") if ev else prev_eval_lbl,
-                    eval_after_lbl=ev.get("eval_after") if ev else pl.get("eval_w_lbl", ""),
-                    cp_loss=pl.get("cp_loss", 0) or (ev.get("cp_loss", 0) if ev else 0),
-                    phase=phase,
-                    fullmove=fm,
-                    clk_before=pl.get("clk") if pl.get("clk") is not None else (ev.get("clk_before") if ev else None),
-                    spent=pl.get("spent"),
-                    is_player_pov=(ev is not None),
+        evals = evals_after_each_ply(g)
+        for i, pl in enumerate(g.get("plies") or []):
+            e = events.get(pl["ply"])
+            if e:
+                pl["coach"], pl["pv_san"] = e.get("coach"), e.get("pv_san")
+            elif pl.get("mine") and pl.get("cls") == "Inaccuracy" and pl.get("best_uci"):
+                sign = 1 if me == chess.WHITE else -1
+                before = sign * (evals[i - 1] if i else 20)
+                pl["coach"] = coaching.explain(
+                    board, pl["uci"], pl["best_uci"], [], [pl["best_uci"]], f"{before / 100:+.2f}", f"{sign * evals[i] / 100:+.2f}"
                 )
-                pl["coach"] = coach
-                if ev is not None:
-                    ev["coach"] = coach
-            prev_eval_lbl = pl.get("eval_w_lbl", prev_eval_lbl)
-            try:
-                mv = chess.Move.from_uci(pl["uci"])
-                if mv in board.legal_moves:
-                    board.push(mv)
-                else:
-                    break
-            except Exception:
+            mv = chess.Move.from_uci(pl["uci"])
+            if mv not in board.legal_moves:
                 break
+            board.push(mv)
 
 
 def _build_coach_plan(
-    weekly_all: dict[str, Any],
-    rolling_all: dict[str, Any],
+    rolling: dict[str, Any],
+    game_stats: list[dict[str, Any]],
     analyzed_games: list[dict[str, Any]],
     puzzles: list[dict[str, Any]],
-    opening_first_mistakes: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Generate a focused, plain-English Top 3 Coach Plan + Featured Walkthrough Game + Key Moments."""
-    base = weekly_all if weekly_all.get("total_games", 0) >= 6 else rolling_all
-    window_lbl = base.get("label", "Recent Games")
-    sf_base = base if base.get("sf_games_n", 0) >= 3 else rolling_all
+    """The three things most worth fixing, a game to walk through and three turning points.
 
+    Built on 60 days of games, and a difference is only named when chance does not explain it,
+    so the advice does not flip from week to week."""
     candidates: list[tuple[float, dict[str, Any]]] = []
 
-    # 1. Phase Blunder Concentration (Endgame / Middlegame / Opening)
-    bl_by_phase = sf_base.get("blunders_by_phase") or {}
-    bl_tot = max(1, sf_base.get("blunders_total") or sum(bl_by_phase.values()))
-    phase_acpl = sf_base.get("phase_acpl") or {}
-    if bl_by_phase:
-        worst_phase = max(bl_by_phase.items(), key=lambda kv: (kv[1], phase_acpl.get(kv[0]) or 0))[0]
-        wp_cnt = bl_by_phase.get(worst_phase, 0)
-        wp_acpl = phase_acpl.get(worst_phase)
-        if wp_cnt >= 2:
-            share = round(100 * wp_cnt / bl_tot)
-            checks_map = {
-                "Endgame": [
-                    "Activate your King immediately once queens are off the board.",
-                    "Before pushing a pawn or grabbing material, check all opponent checks & passed pawns.",
-                    "Keep rooks active behind passed pawns instead of defending passively.",
-                ],
-                "Middlegame": [
-                    "Run a 3-second 'Checks → Captures → Threats' scan before every move.",
-                    "After your opponent moves, ask: 'What square did they just attack or leave undefended?'",
-                    "Don't launch side attacks before your pieces are coordinated and King is safe.",
-                ],
-                "Opening": [
-                    "Develop knights & bishops and castle before moving the same piece twice.",
-                    "Check central captures (especially pawn breaks on d4/e4/d5/e5) before pushing past them.",
-                    "Stop after move 5 to spot any tactical traps targeting f7/f2 or undefended center pawns.",
-                ],
-            }
-            candidates.append((
-                90 + share * 0.5,
-                {
-                    "id": f"phase_{worst_phase.lower()}",
-                    "tag": f"{worst_phase} Leak",
-                    "severity": "high",
-                    "title": f"Fix {worst_phase} Blunders ({wp_cnt}/{bl_tot} blunders · {share}%)",
-                    "summary": (
-                        f"{share}% of your Stockfish blunders happen in the {worst_phase.lower()}"
-                        + (f" (avg {wp_acpl:.0f} ACPL)." if wp_acpl is not None else ".")
-                        + " Cleaning up this single phase is your fastest rating jump."
-                    ),
-                    "what_to_look_for": checks_map.get(worst_phase, checks_map["Middlegame"]),
-                    "action_label": f"Drill {worst_phase} Blunders →",
-                    "action_type": "drills_phase",
-                    "action_target": worst_phase,
-                },
-            ))
+    def add(weight: float, title: str, summary: str, tips: list[str], label: str, kind: str, target: Any) -> None:
+        candidates.append((weight, {
+            "title": title, "summary": summary, "what_to_look_for": tips,
+            "action_label": label, "action_type": kind, "action_target": target,
+        }))
 
-    # 2. Color / Opening Leak
-    w_sc = base["white_score_pct"] if base.get("white_score_pct") is not None else 50.0
-    b_sc = base["black_score_pct"] if base.get("black_score_pct") is not None else 50.0
-    openings = base.get("openings") or rolling_all.get("openings") or []
-    weaker_col = "Black" if b_sc < w_sc else "White"
-    worst_op = (
-        next((o for o in openings if o.get("color") == weaker_col.lower() and o.get("games", 0) >= 3 and o.get("score_pct", 100) <= 45), None)
-        or next((o for o in openings if o.get("games", 0) >= 3 and o.get("score_pct", 100) <= 40), None)
-    )
-    if worst_op or abs(w_sc - b_sc) >= 12:
-        op_col_lbl = worst_op["color"].title() if worst_op else weaker_col
-        op_title = f"{worst_op['opening']} ({worst_op['wins']}W–{worst_op['losses']}L as {op_col_lbl})" if worst_op else f"{weaker_col} Games ({min(w_sc, b_sc):.0f}%)"
-        fm_match = next(
-            (m for m in opening_first_mistakes if worst_op and worst_op["opening"].split()[0] in m["opening"] and m["color"] == worst_op["color"]),
-            next((m for m in opening_first_mistakes if m["color"] == weaker_col.lower()), opening_first_mistakes[0] if opening_first_mistakes else None),
+    # Won games that were not won
+    leads = [s for s in game_stats if s.get("had_lead")][:60]
+    slipped = [s for s in leads if s["outcome"] != "win"]
+    if len(leads) >= 10 and len(slipped) >= 3:
+        on_time = sum(s["result_code"] == "timeout" for s in slipped)
+        add(
+            100 * len(slipped) / len(leads) + 40,
+            "Win the games you are winning",
+            f"In {len(leads)} checked games you were clearly ahead for a while. {len(slipped)} of them you did not win"
+            + (f", {on_time} of those on time." if on_time else "."),
+            ["Trade pieces when you are ahead, not pawns.",
+             "Before each move, look at what your opponent threatens.",
+             "Keep 30 seconds in hand. A simple good move beats a slow perfect one."],
+            "Play a won position", "won", "",
         )
-        candidates.append((
-            82 + abs(w_sc - b_sc) * 0.6,
-            {
-                "id": "opening_leak",
-                "tag": f"Opening · {op_col_lbl}",
-                "severity": "high" if abs(w_sc - b_sc) >= 15 else "med",
-                "title": f"Plug Your Opening Leak: {op_title}",
-                "summary": (
-                    f"You score {w_sc:.0f}% with White vs. {b_sc:.0f}% with Black in {window_lbl.lower()}. "
-                    + (f"Your biggest recurring leak is {worst_op['opening']} as {worst_op['color']}." if worst_op else f"Early opening slips as {weaker_col} are putting you on the back foot.")
-                ),
-                "what_to_look_for": [
-                    "Don't play automatic opening moves — check if the opponent changed the move order.",
-                    "Verify your first 8 moves keep the center contested and your King ready to castle.",
-                    "Review your earliest opening mistake (moves 1–15) and play the better line once vs Stockfish.",
-                ],
-                "action_label": "Inspect Earliest Opening Slip →" if fm_match else "Explore Opening Leaks →",
-                "action_type": "jump_moment" if fm_match else "deep_stats",
-                "action_target": {"url": fm_match["url"], "ply": max(0, fm_match["ply"] - 1)} if fm_match else "openings",
-            },
-        ))
 
-    # 3. Clock Discipline (Full-Clock Rush vs Time Trouble)
-    clk = sf_base.get("clock") or {}
-    full_bl = clk.get("full_clock_blunders", 0)
-    tt_bl = clk.get("time_trouble_blunders", 0)
-    if full_bl + tt_bl >= 3:
-        if full_bl >= tt_bl:
-            candidates.append((
-                78 + full_bl * 1.5,
-                {
-                    "id": "clock_full",
-                    "tag": "Decision Habit",
-                    "severity": "med",
-                    "title": f"Slow Down on Critical Turns ({full_bl}/{full_bl + tt_bl} blunders with >60s left)",
-                    "summary": (
-                        f"Most of your blunders aren't time scrambles — {full_bl} happened with over a minute left. "
-                        "You're playing blitz moves on tactical turns where a 5-second blunder check saves the game."
-                    ),
-                    "what_to_look_for": [
-                        "Before clicking a move in a sharp position, pause 3 seconds and check: 'Is my piece defended?'",
-                        "Look at your opponent's TWO most forcing replies (checks and captures) before committing.",
-                        "Use your clock advantage — finishing a lost game with 1:40 left means unused calculation time.",
-                    ],
-                    "action_label": "Practice Slow-Check Drills →",
-                    "action_type": "drills_phase",
-                    "action_target": "due",
-                },
-            ))
-        else:
-            candidates.append((
-                78 + tt_bl * 1.5,
-                {
-                    "id": "clock_trouble",
-                    "tag": "Clock Management",
-                    "severity": "med",
-                    "title": f"Beat Time Trouble ({tt_bl} blunders with <30s left)",
-                    "summary": (
-                        f"{tt_bl} of your blunders happened under 30 seconds. Saving 20–30 seconds in moves 1–15 "
-                        "gives you breathing room when the game hits the critical endgame."
-                    ),
-                    "what_to_look_for": [
-                        "Play your first 8 familiar opening moves within 30 seconds total.",
-                        "When under 30 seconds, prefer solid forcing moves and trades over risky complications.",
-                        "Don't burn 45+ seconds on a single middlegame move unless it's a forced tactic.",
-                    ],
-                    "action_label": "Review Clock-Pressure Games →",
-                    "action_type": "walkthrough_game",
-                    "action_target": "",
-                },
-            ))
+    # Losses on time
+    losses = rolling.get("losses") or 0
+    flagged = (rolling.get("loss_mechanisms") or {}).get("timeout", 0)
+    if losses >= 20 and flagged / losses >= 0.1:
+        add(
+            100 * flagged / losses + 30,
+            "Stop losing on time",
+            f"{flagged} of your {losses} losses were on the clock, whatever the position was.",
+            ["Play 3+2 or 5+3 instead of 3+0. Two seconds a move is enough to finish a won game.",
+             "Play the first eight moves in under 30 seconds.",
+             "Under 30 seconds, take the safe move you see first."],
+            "See your clock stats", "deep_stats", "timing",
+        )
 
-    # 4. Time-of-Day / Bullet Habit (tie-breaker / 4th candidate)
-    tods = [t for t in (base.get("time_of_day") or []) if (t.get("games") or 0) >= 5 and t.get("score_pct") is not None]
-    if len(tods) >= 2:
-        best_tod = max(tods, key=lambda t: t["score_pct"])
-        worst_tod = min(tods, key=lambda t: t["score_pct"])
-        if best_tod["score_pct"] - worst_tod["score_pct"] >= 12:
-            candidates.append((
-                65 + (best_tod["score_pct"] - worst_tod["score_pct"]) * 0.5,
-                {
-                    "id": "tod_habit",
-                    "tag": "Energy & Timing",
-                    "severity": "low",
-                    "title": f"Play Rated Blitz in {best_tod['slot'].split(' ')[0]} ({best_tod['score_pct']:.0f}% vs {worst_tod['score_pct']:.0f}%)",
-                    "summary": (
-                        f"Your win rate jumps from {worst_tod['score_pct']:.0f}% in {worst_tod['slot']} "
-                        f"to {best_tod['score_pct']:.0f}% in {best_tod['slot']}. Use lower-energy slots for 5-min drills instead of rated tilt."
-                    ),
-                    "what_to_look_for": [
-                        f"Treat {worst_tod['slot']} as drill/review time rather than long blitz sessions.",
-                        "Stop any session after 2 losses in a row — review the game instead of insta-rematching.",
-                        "Keep bullet at 0 games when focused on climbing blitz Elo.",
-                    ],
-                    "action_label": "See Full Time & Fatigue Stats →",
-                    "action_type": "deep_stats",
-                    "action_target": "timing",
-                },
-            ))
+    # The phase with the most blunders
+    phases = rolling.get("blunders_by_phase") or {}
+    total = sum(phases.values())
+    if total >= 10:
+        worst, n = max(phases.items(), key=lambda kv: kv[1])
+        tips = {
+            "Endgame": ["Bring your king to the centre once the queens are off.",
+                        "Before you push a pawn, count who promotes first.",
+                        "Put rooks behind passed pawns."],
+            "Middlegame": ["Before every move look at checks, captures and threats, yours and theirs.",
+                           "After each opponent move, ask what it attacks and what it stopped defending.",
+                           "Finish developing and castle before you attack."],
+            "Opening": ["Develop a new piece each move unless something is hanging.",
+                        "Check pawn captures in the centre before you push past them.",
+                        "Castle before you start anything."],
+        }[worst]
+        add(
+            100 * n / total,
+            f"Fewer blunders in the {worst.lower()}",
+            f"{n} of your {total} blunders in {rolling['sf_games_n']} checked games came in the {worst.lower()}.",
+            tips, f"Drill {worst.lower()} mistakes", "drills_phase", worst,
+        )
+
+    # An opening family that clearly scores worse than the rest
+    leak = next((o for o in rolling.get("openings") or [] if o["sure"] and o["score_pct"] < 45 and o["games"] >= 10), None)
+    if leak:
+        colour = leak["color"].title()
+        add(
+            75, f"{leak['opening']} as {colour}",
+            f"You score {leak['score_pct']:.0f}% over {leak['games']} games, clearly below your other games as {colour}.",
+            ["Look up the main plan for the first eight moves, not just the moves.",
+             "After each loss in it, find the first move that went wrong.",
+             "If it stays this low for another month, switch to something simpler."],
+            "See your openings", "deep_stats", "openings",
+        )
+
+    # A colour that clearly scores worse
+    if rolling.get("color_gap_sure"):
+        w, b = rolling["white_score_pct"], rolling["black_score_pct"]
+        weak = "Black" if b < w else "White"
+        add(
+            70, f"Your games as {weak}",
+            f"Over 60 days you score {w:.0f}% as White and {b:.0f}% as Black.",
+            [f"Play the same setup as {weak} every time, so you know the plans.",
+             "Go for a safe king and all pieces out before anything sharp.",
+             "Review one of these losses a day."],
+            "See your openings", "deep_stats", "openings",
+        )
 
     candidates.sort(key=lambda x: -x[0])
     priorities = [c[1] for c in candidates[:3]]
@@ -1442,20 +1204,7 @@ def _build_coach_plan(
             "hint_idea": coach.get("hint_idea", "Scan checks, captures, and undefended pieces."),
         })
 
-    # Plain-English one-liner headline for today's Coach Plan
-    top_headline = (
-        priorities[0]["title"]
-        if priorities
-        else "Keep sharpening tactics & endgame conversions"
-    )
-
-    return {
-        "window_label": window_lbl,
-        "headline": top_headline,
-        "priorities": priorities,
-        "featured_game": featured_game,
-        "key_moments": key_moments,
-    }
+    return {"priorities": priorities, "featured_game": featured_game, "key_moments": key_moments}
 
 
 # ---------------------------------------------------------------------------
@@ -1575,13 +1324,13 @@ def build_dashboard_payload(
     existing_json: Path | None = None,
     raw_all_games: list[dict[str, Any]] | None = None,
     stockfish_path: str | None = None,
+    backfill: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    prev_bank: list[dict[str, Any]] = []
+    prev: dict[str, Any] = {}
     merged_by_url: dict[str, dict[str, Any]] = {}
     if existing_json and existing_json.exists():
         try:
             prev = json.loads(existing_json.read_text(encoding="utf-8"))
-            prev_bank = prev.get("drill_bank", [])
             for g in prev.get("analyzed_games", []):
                 if g.get("url") and "accuracy" in g:
                     merged_by_url[g["url"]] = g
@@ -1592,11 +1341,24 @@ def build_dashboard_payload(
     all_analyzed = sorted(merged_by_url.values(), key=lambda x: x.get("end_time", 0), reverse=True)
     if stockfish_path:
         verify_new_drills(all_analyzed, stockfish_path)
+        add_engine_lines([e for g in all_analyzed for e in g.get("events", [])], stockfish_path)
     _enrich_games_with_coach_notes(all_analyzed)
-    # Bank drills before trimming, so a day with more than 15 games loses none.
+    # Bank drills before trimming, so a day with more than KEEP_GAMES games loses none.
     new_drills = [e for g in all_analyzed for e in g.get("events", []) if e.get("drillable")]
-    drill_bank = merge_drill_bank(load_drill_seed(), prev_bank, new_drills)
-    analyzed_games = all_analyzed[:15]
+    drill_bank = merge_drill_bank(load_seed("drill-seed.json"), prev.get("drill_bank", []), new_drills)
+    if stockfish_path:
+        add_engine_lines(drill_bank, stockfish_path)
+    for d in drill_bank:
+        coach_event(d)
+    analyzed_games = all_analyzed[:KEEP_GAMES]
+
+    # Older games are only checked for the stats and for won positions, so they add no drills.
+    fresh = [g for g in all_analyzed + (backfill or []) if g.get("plies")]
+    seed = load_seed("history-seed.json") or {"game_stats": [], "won_positions": []}
+    game_stats = merge_by("url", seed["game_stats"], prev.get("game_stats", []),
+                          [coaching.game_stat(g, evals_after_each_ply(g)) for g in fresh])
+    known_won = merge_by("id", seed["won_positions"], prev.get("won_positions", []))
+    won_positions = merge_by("id", known_won, find_won_positions(fresh, {w["url"] for w in known_won}, stockfish_path))
 
     now_ts = int(datetime.now(timezone.utc).timestamp())
     cutoff_24h = now_ts - 86400
@@ -1614,11 +1376,11 @@ def build_dashboard_payload(
         daily_label = f"Latest Day ({latest_day.strftime('%b %d')})"
 
     daily_urls = {g["url"] for g in daily_games}
-    daily_sf = [r for r in analyzed_games if r["url"] in daily_urls]
+    daily_sf = [r for r in game_stats if r["url"] in daily_urls]
 
     weekly_games = [g for g in all_games if g["end_time"] >= cutoff_7d]
     weekly_urls = {g["url"] for g in weekly_games}
-    weekly_sf = [r for r in analyzed_games if r["url"] in weekly_urls]
+    weekly_sf = [r for r in game_stats if r["url"] in weekly_urls]
 
     prev_week_games = [g for g in all_games if cutoff_14d <= g["end_time"] < cutoff_7d]
     prev_week_score = round(_score_rate(prev_week_games), 1) if prev_week_games else None
@@ -1654,13 +1416,17 @@ def build_dashboard_payload(
     daily_pack = _tc_pack(daily_games, daily_sf, daily_label)
     daily_pack["all"]["bullet_today"] = d_bullet
     daily_pack["all"]["est_min_today"] = d_mins
-    rolling_pack = _tc_pack(all_games, analyzed_games, "60-Day Rolling")
+    rolling_pack = _tc_pack(all_games, [r for r in game_stats if r["url"] in {g["url"] for g in all_games}], "60-Day Rolling")
 
     all_events = [e for r in analyzed_games for e in r.get("events", []) if e.get("drillable")]
     all_events.sort(key=lambda e: (e["severity"] != "Blunder", -e.get("cp_loss", 0)))
     top_puzzles = all_events[:25]
     opening_fms = _extract_opening_first_mistakes(analyzed_games)
-    coach_plan = _build_coach_plan(weekly_pack["all"], rolling_pack["all"], analyzed_games, top_puzzles, opening_fms)
+    goal_file = DATA_DIR / "goal.json"
+    goal = coaching.build_goal(
+        json.loads(goal_file.read_text(encoding="utf-8")), all_games, game_stats, prev.get("goal"), now_ts, LOCAL_TZ
+    ) if goal_file.exists() else None
+    coach_plan = _build_coach_plan(rolling_pack["all"], game_stats, analyzed_games, top_puzzles)
 
     return {
         "username": username,
@@ -1678,7 +1444,28 @@ def build_dashboard_payload(
         "analyzed_games": analyzed_games,
         "puzzles": top_puzzles,
         "drill_bank": drill_bank,
+        "game_stats": game_stats,
+        "won_positions": won_positions,
+        "goal": goal,
     }
+
+
+def find_won_positions(
+    games: list[dict[str, Any]], known_urls: set[str], stockfish_path: str | None
+) -> list[dict[str, Any]]:
+    """New training positions: games where the player was winning for a while and did not win."""
+    import chess.engine
+
+    found = [coaching.find_won_position(g, evals_after_each_ply(g)) for g in games if g["url"] not in known_urls]
+    found = [w for w in found if w]
+    if not found or not stockfish_path:
+        return []
+    engine = chess.engine.SimpleEngine.popen_uci(stockfish_path)
+    try:
+        engine.configure({"Threads": 2, "Hash": 128})
+        return [w for w in found if coaching.verify_won_position(engine, w, DRILL_VERIFY_DEPTH)]
+    finally:
+        engine.quit()
 
 
 def _pack_coach(c: dict[str, Any] | None) -> list[str] | None:
@@ -1705,7 +1492,7 @@ def evals_after_each_ply(g: dict[str, Any]) -> list[int]:
     return evals
 
 
-def pack_payload_for_html(payload: dict[str, Any], max_games: int = 12, max_puzzles: int = 300) -> dict[str, Any]:
+def pack_payload_for_html(payload: dict[str, Any], max_games: int = 24, max_puzzles: int = 300) -> dict[str, Any]:
     cls_code = {"Best": "S", "Excellent": "E", "Good": "G", "Inaccuracy": "I", "Mistake": "M", "Blunder": "B", "": ""}
     packed_games = []
     for g in payload.get("analyzed_games", [])[:max_games]:
@@ -1784,6 +1571,11 @@ def pack_payload_for_html(payload: dict[str, Any], max_games: int = 12, max_puzz
         "coach_plan": payload.get("coach_plan", {}),
         "periods": payload["periods"],
         "games": packed_games,
+        "goal": payload.get("goal"),
+        "won": [
+            [w["id"], w["fen"], w["color"][0], w["opp_name"], w["outcome"], w["result_code"], w["lead_cp"], w["lead_moves"], w["clk"], w["url"]]
+            for w in payload.get("won_positions", [])[:60]
+        ],
         "puzzles": packed_puzzles,
     }
 
@@ -1791,7 +1583,7 @@ def pack_payload_for_html(payload: dict[str, Any], max_games: int = 12, max_puzz
 def render_trainer_html(
     payload: dict[str, Any],
     output_html: Path,
-    max_games: int = 12,
+    max_games: int = 24,
     max_puzzles: int = 300,
 ) -> None:
     tpl_path = Path(__file__).parent / "chess_trainer_template.html"
@@ -1815,6 +1607,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--stockfish-bin", default=None, help="Explicit path to stockfish binary")
     parser.add_argument("--depth", type=int, default=13, help="Stockfish search depth per move (default: 13)")
     parser.add_argument("--max-sf-games", type=int, default=10, help="Max games to run through Stockfish per run (default: 10)")
+    parser.add_argument("--backfill", type=int, default=0, help="Also check older games for the stats, up to this many games per run in total")
     parser.add_argument("--state-file", type=Path, default=None, help="JSON state file to track already-analyzed game URLs")
     parser.add_argument("--only-new", action="store_true", help="With --state-file, only run Stockfish on unseen games")
     parser.add_argument("--output", type=Path, default=None, help="Optional Markdown output file path")
@@ -1842,6 +1635,7 @@ def main(argv: list[str] | None = None) -> int:
     new_games = [g for g in games if g["url"] not in seen_set]
     sf_results: list[dict[str, Any]] = []
     sf_bin: str | None = None
+    backfill: list[dict[str, Any]] = []
 
     if args.stockfish:
         try:
@@ -1889,6 +1683,17 @@ def main(argv: list[str] | None = None) -> int:
             state.setdefault("seen_urls", []).append(g["url"])
         save_state(args.state_file, state)
 
+    if args.stockfish and args.json_out and args.backfill > 0:
+        # Quiet days leave room to check older games, until the 60-day stats rest on all of them.
+        have = {r["url"] for r in sf_results}
+        if args.json_out.exists():
+            have |= {r["url"] for r in json.loads(args.json_out.read_text(encoding="utf-8")).get("game_stats", [])}
+        have |= {r["url"] for r in (load_seed("history-seed.json") or {"game_stats": []})["game_stats"]}
+        older = [g for g in games if g["url"] in seen_set and g["url"] not in have]
+        room = max(0, args.backfill - len(sf_results))
+        if older and room:
+            backfill = run_stockfish_batch(older, stockfish_path=sf_bin, depth=args.depth, max_games=room)
+
     payload = build_dashboard_payload(
         args.username,
         games,
@@ -1898,6 +1703,7 @@ def main(argv: list[str] | None = None) -> int:
         existing_json=args.json_out,
         raw_all_games=raw,
         stockfish_path=sf_bin,
+        backfill=backfill,
     )
 
     if args.output:

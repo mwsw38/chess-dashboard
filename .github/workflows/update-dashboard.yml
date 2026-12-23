@@ -18,9 +18,14 @@ on:
 permissions:
   contents: write
 
+# Two runs at once would push over each other.
+concurrency:
+  group: update-dashboard
+
 jobs:
   update-dashboard:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout chess-dashboard
         uses: actions/checkout@v4
@@ -28,12 +33,19 @@ jobs:
           fetch-depth: 0
 
       - name: Install Stockfish and python-chess
+        timeout-minutes: 10
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq stockfish
-          python3 -m pip install -q chess
+          # The package mirror sometimes hangs, so give each try two minutes and try again.
+          for try in 1 2 3; do
+            if sudo timeout -k 10 120 apt-get update -qq && sudo timeout -k 10 120 apt-get install -y -qq stockfish \
+              && timeout 60 python3 -m pip install -q chess; then exit 0; fi
+            echo "Install attempt $try failed, trying again"
+            sleep 10
+          done
+          exit 1
 
       - name: Run Stockfish analyzer and rebuild index.html
+        timeout-minutes: 15
         run: |
           DEPTH="${{ github.event.inputs.depth || '13' }}"
           MAX_GAMES="${{ github.event.inputs.max_games || '20' }}"
@@ -41,7 +53,7 @@ jobs:
             --username go_lose_fast \
             --months 2 \
             --time-class rapid,blitz \
-            --stockfish --depth "$DEPTH" --max-sf-games "$MAX_GAMES" \
+            --stockfish --depth "$DEPTH" --max-sf-games "$MAX_GAMES" --backfill "$MAX_GAMES" \
             --only-new --state-file data/chess-state.json \
             --json-out data/chess-data.json \
             --html-out index.html
@@ -54,5 +66,9 @@ jobs:
           if ! git diff --cached --quiet; then
             DATE_UTC=$(date -u +%Y-%m-%d)
             git commit -m "Daily Stockfish dashboard update ($DATE_UTC)"
-            git push origin main
+            for try in 1 2 3; do
+              if git push origin HEAD:main; then exit 0; fi
+              git pull --rebase origin main
+            done
+            exit 1
           fi
