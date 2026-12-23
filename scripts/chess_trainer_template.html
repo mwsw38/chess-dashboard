@@ -104,6 +104,16 @@ nav button[aria-selected="true"] { color: var(--ink); border-color: var(--hot); 
 .evalrow { display: flex; gap: 8px; } .evalbar { width: 14px; border-radius: 7px; overflow: hidden; background: var(--pc-b); position: relative; flex: none; } .evalbar div { position: absolute; left: 0; right: 0; background: #fff; transition: height .22s; }
 .moves { display: flex; flex-wrap: wrap; gap: 6px; max-height: 168px; overflow-y: auto; margin-top: 16px; padding: 4px; scrollbar-color: var(--up2) transparent; } .moves button { padding: 6px 10px; border-radius: 9px; background: var(--deep); font-size: 15px; } .moves button:hover { background: var(--up); } .moves .B { background: var(--hot); color: var(--on-hot); } .moves .M { background: var(--good); color: var(--on-good); } .moves .c { outline: 3px solid var(--ink); outline-offset: 0; } .moves .B i, .moves .M i { color: inherit; } .moves i { font-style: normal; color: var(--soft); font-weight: 500; margin-right: 3px; }
 
+/* Goal and won positions */
+.goal { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 44px; align-items: start; }
+.checks > div { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 2px 10px; padding: 11px 0; border-top: 2px solid var(--up); } .checks > div:first-child { border: 0; padding-top: 0; }
+.checks small { grid-column: 2 / -1; color: var(--soft); } .checks .mk { grid-row: 1 / 3; width: 22px; height: 22px; border-radius: 50%; margin-top: 2px; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--hot); color: var(--on-hot); } .checks .ok .mk { background: var(--win); color: var(--on-win); }
+.wons { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px 36px; margin-top: 18px; }
+.meter { height: 10px; border-radius: 5px; background: var(--up); overflow: hidden; margin-top: 10px; } .meter i { display: block; height: 100%; background: var(--good); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.kbd .sq-cur::before { content: ""; position: absolute; inset: 0; z-index: 2; border: 5px solid var(--hot); box-shadow: inset 0 0 0 2px var(--pc-b); pointer-events: none; }
+#hdrSet { display: none; align-items: center; gap: 6px; padding: 0; background: none; } #hdrSet i { width: 13px; height: 13px; border-radius: 50%; background: var(--up2); } #hdrSet i.k { background: var(--good); } #hdrSet i.now { background: var(--hot); } #hdrSet span { margin-left: 4px; }
+
 /* Drill list */
 .pzlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 6px; max-height: 292px; overflow-y: auto; margin-top: 14px; padding: 4px; scrollbar-color: var(--up2) transparent; } .pzlist button { display: flex; justify-content: space-between; gap: 8px; text-align: left; padding: 8px 12px; background: var(--bg); } .pzlist button:hover { background: var(--up); } .pzlist button[aria-current="true"] { background: var(--good); color: var(--on-good); } .pzlist small { color: var(--soft); font-weight: 500; align-self: center; white-space: nowrap; } .pzlist [aria-current="true"] small { color: inherit; }
 
@@ -116,6 +126,7 @@ nav button[aria-selected="true"] { color: var(--ink); border-color: var(--hot); 
 /* Stats */
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 28px; margin: 28px 0 40px; } .kpis b { display: block; font-size: 46px; line-height: 1.1; letter-spacing: -.03em; }
 .bars > div + div { margin-top: 14px; } .bars .bh { display: flex; justify-content: space-between; gap: 10px; } .bars .bt { height: 12px; border-radius: 6px; background: var(--deep); overflow: hidden; margin-top: 5px; } .bars .bt i { display: block; height: 100%; border-radius: 6px; }
+.bars h3 + div { margin-top: 8px; }
 .chart svg { display: block; width: 100%; height: auto; } .chart text { font: 500 14px "Familjen Grotesk", sans-serif; fill: var(--soft); }
 .vol { display: grid; grid-template-columns: repeat(14, 1fr); gap: 5px; } .vol div { display: flex; flex-direction: column; justify-content: flex-end; text-align: center; height: 150px; font-size: 14px; color: var(--soft); } .vol i { background: var(--win); border-radius: 5px; } .vol i.bul { background: var(--good); margin-bottom: 2px; } .key::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; background: var(--c); margin-right: 5px; }
 .list > * { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 11px 0; border-top: 2px solid var(--up); }
@@ -131,11 +142,15 @@ nav button[aria-selected="true"] { color: var(--ink); border-color: var(--hot); 
   .play > .side { padding: 0 var(--gut); }
   .board { border-radius: 0; box-shadow: 0 8px 0 var(--deep); }
   .pl { padding: 0 var(--gut) 6px; } .pl.b { padding: 16px var(--gut) 0; } .evalrow { gap: 0; } .evalbar { width: 10px; border-radius: 0; }
-  .choices { grid-template-columns: 1fr 1fr; } .lede { font-size: 17px; }
+  .choices { grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; } .choices button { padding: 9px 12px; } .lede { font-size: 17px; }
+  header { padding: 8px var(--gut); } .rate { font-size: 22px; } #hdrSet { display: flex; } body:not([data-tab="coach"]) #hdrSet, [data-tab="coach"] .brand { display: none; }
+  #player { gap: 20px; } #player h1 { font-size: 24px; line-height: 1.1; } #player .lede { font-size: 15px; margin-top: 4px; line-height: 1.35; }
+  .goal { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .bigswing { height: 130px; } .bigwrap { order: 1; padding: 0 var(--gut); } #tab-review .side { order: 2; }
   .cols3, .cols2 { gap: 32px; } .cols2 { grid-template-columns: minmax(0, 1fr); } .mini { border-radius: 8px; box-shadow: none; }
   .games { grid-template-columns: 1fr 1fr; } .game small { font-size: 13px; }
 }
+@media (pointer: coarse) { .bd { width: 38px; height: 38px; margin: -19px; } .bd::after { inset: 12px; } .moves button { min-height: 40px; min-width: 44px; } .moves { max-height: 232px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -148,6 +163,7 @@ nav button[aria-selected="true"] { color: var(--ink); border-color: var(--hot); 
     <button data-tab="drills" class="tab-btn" role="tab">Drills</button>
     <button data-tab="report" class="tab-btn" role="tab">Stats</button>
   </nav>
+  <button id="hdrSet"></button>
   <button class="rate" id="hdrRate" aria-label="Your rating, open stats"><svg id="hdrSpark" width="150" height="40" aria-hidden="true"></svg><span id="hdrRating"></span></button>
 </header>
 
@@ -182,6 +198,7 @@ nav button[aria-selected="true"] { color: var(--ink); border-color: var(--hot); 
       <div class="lab"><button id="wkStep1"></button><button id="wkStep2"></button><button id="wkStep3"></button></div>
       <div class="row between" style="margin-top:22px"><h3>Reviews coming up</h3><span class="soft sm" id="newDrillsLbl"></span></div>
       <div id="reviewWeek"></div>
+      <div class="say hint hidden" id="saveNudge"><b>Your progress is only on this device</b><div class="soft">Send yourself the link once a week, so clearing the browser can’t wipe it.</div><div class="row" style="margin-top:10px"><button id="nudgeSave">Send my progress</button></div></div>
     </div>
 
     <div class="panel only-drills">
@@ -190,10 +207,11 @@ nav button[aria-selected="true"] { color: var(--ink); border-color: var(--hot); 
         <button data-pz-filter="due" class="pz-filter">Due</button><button data-pz-filter="Opening" class="pz-filter">Opening</button><button data-pz-filter="Middlegame" class="pz-filter">Middlegame</button><button data-pz-filter="Endgame" class="pz-filter">Endgame</button><button data-pz-filter="mastered" class="pz-filter">Mastered</button><button data-pz-filter="all" class="pz-filter">All</button>
       </div>
       <div id="pzList" class="pzlist"></div>
-      <div class="row tools"><button id="pzCopySync">Copy sync code</button><button id="pzToggleImport">Import from another device</button><button id="pzResetAll">Reset progress</button></div>
+      <div class="row tools"><button id="pzCopySync">Send progress to another device</button><button id="pzToggleImport">Paste a code</button><button id="pzResetAll">Reset progress</button></div>
+      <p class="soft sm" id="pzSaved" style="margin-top:10px"></p>
       <div id="pzSyncBox" class="hidden stack" style="margin-top:14px">
-        <label for="pzSyncInput">Paste the code you copied on your other device. Progress is merged, nothing is lost.</label>
-        <div class="row"><input id="pzSyncInput" type="text" placeholder="SFM2:..." style="flex:1" /><button id="pzApplySync" class="go">Merge</button></div>
+        <label for="pzSyncInput">Open the link on your other device, or paste it here. Progress is merged, nothing is lost.</label>
+        <div class="row"><input id="pzSyncInput" type="text" placeholder="Link or code" style="flex:1" /><button id="pzApplySync" class="go">Merge</button></div>
         <div id="pzSyncStatus" class="soft"></div>
       </div>
     </div>
@@ -201,11 +219,19 @@ nav button[aria-selected="true"] { color: var(--ink); border-color: var(--hot); 
 </section>
 
 <section id="tab-coach">
+  <div class="wrap hidden" id="goalWrap">
+    <div class="goal">
+      <div><h2 id="goalTitle"></h2><p class="soft" id="goalLead" style="margin-top:6px"></p><div id="goalChart" class="chart" style="margin-top:14px"></div><p class="soft" id="goalNote" style="margin-top:10px"></p></div>
+      <div><h2>What gets you there</h2><div class="checks" id="goalChecks" style="margin-top:14px"></div></div>
+    </div>
+  </div>
   <div class="band"><h2>Your last games, as they swung</h2><p class="soft">Above the line you were better, below it worse. Each dot is a blunder: tap one to jump there.</p><div class="games" id="coachGames"></div></div>
   <div class="wrap"><h2>Three turning points worth fixing</h2><div class="cols3" id="coachKeyMoments"></div></div>
   <div class="wrap" style="padding-top:8px"><h2>What’s costing you the most right now</h2><div class="cols3" id="coachPriorities"></div></div>
 </section>
-<section id="tab-drills" class="hidden"></section>
+<section id="tab-drills" class="hidden">
+  <div class="band hidden" id="wonWrap"><h2>Win these again</h2><p class="soft">You were winning here and didn’t win. Beat the bot from the same spot: give mate, or still be ahead by 3 after 12 moves.</p><div class="wons" id="wonList"></div><button id="wonMore" style="margin-top:24px"></button></div>
+</section>
 
 <section id="tab-review" class="hidden">
   <div class="play">
@@ -223,6 +249,7 @@ nav button[aria-selected="true"] { color: var(--ink); border-color: var(--hot); 
       <div id="moveCommentary" class="say" aria-live="polite"></div>
       <div id="simBanner" class="hidden panel stack">
         <div class="row between"><h2 id="simModeTitle"></h2><span class="soft sm" id="simEnginePill"></span></div>
+        <div class="meter hidden" id="simMeter"><i></i></div>
         <p id="simStatus" class="soft" aria-live="polite"></p>
         <div class="row">
           <label for="simElo">Strength</label>
@@ -232,7 +259,7 @@ nav button[aria-selected="true"] { color: var(--ink); border-color: var(--hot); 
       </div>
       <div id="pvBanner" class="hidden row between say hint"><span id="pvStatus"></span><button id="btnPvStop">Back to the game</button></div>
       <div class="choices" id="rvActions"></div>
-      <div class="row tools">
+      <div class="row tools" id="rvTools">
         <button id="btnStart" aria-label="First move">«</button><button id="btnPrev" aria-label="Previous move">‹</button><button id="btnNext" aria-label="Next move">›</button><button id="btnEnd" aria-label="Last move">»</button>
         <button id="btnPrevMoment">Previous mistake</button><button id="btnNextMoment">Next mistake</button>
         <button id="btnFlip">Flip board</button><button id="btnArrow" aria-pressed="false">Show best moves</button>
@@ -259,7 +286,7 @@ nav button[aria-selected="true"] { color: var(--ink); border-color: var(--hot); 
   </div>
   <div class="cols2" style="margin-top:44px">
     <div><h2>Games in the last 14 days</h2><p class="soft"><span class="key" style="--c:var(--win)">Blitz and rapid</span> &nbsp; <span class="key" style="--c:var(--good)">Bullet</span></p><div id="volumeChart" class="vol"></div><p id="volumeNote" class="soft" style="margin-top:10px"></p></div>
-    <div><h2>Blunders by clock left</h2><div id="clockPanel" class="bars" style="margin-top:14px"></div></div>
+    <div><h2>How often a move goes wrong</h2><div id="clockPanel" class="bars" style="margin-top:14px"></div></div>
     <div><h2>Score by game in a sitting</h2><div id="fatigueBars" class="bars" style="margin-top:14px"></div><p id="tiltLine" class="soft" style="margin-top:14px"></p></div>
     <div><h2>Score by time of day</h2><div id="todBars" class="bars" style="margin-top:14px"></div><p id="lossMechLine" class="soft" style="margin-top:14px"></p></div>
   </div>
@@ -270,6 +297,7 @@ nav button[aria-selected="true"] { color: var(--ink); border-color: var(--hot); 
 </section>
 
 <p class="foot" id="hdrSub"></p>
+<div class="sr" id="boardSay" aria-live="assertive"></div>
 
 <script>
 const PACKED = __CHESS_DATA_JSON__;
@@ -337,7 +365,13 @@ const DATA = {
       coach: unpackCoach(p[10]), accept: p[11] ? p[11].split(" ") : [p[3]],
     }))
   })),
-  puzzles: (PACKED.puzzles || []).map(unpackPuzzle)
+  puzzles: (PACKED.puzzles || []).map(unpackPuzzle),
+  goal: PACKED.goal || null,
+  // Positions you were winning in a game you did not win. They share the drills' review schedule.
+  won: (PACKED.won || []).map(w => ({
+    id: w[0], fen_before: w[1], color: w[2] === "w" ? "white" : "black", opp_name: w[3],
+    outcome: w[4], result_code: w[5], lead_cp: w[6], lead_moves: w[7], clk: w[8], url: w[9],
+  })),
 };
 
 // =========================================================================
@@ -640,12 +674,14 @@ function pieceSVG(p) {
 function renderBoard(container, state, opts = {}) {
   const { flipped = false, selected = null, legalTargets = [], lastMove = null, arrow = null, hintSq = null, badSq = null, winSq = null, badgeSq = null, badgeSym = "", badgeColor = "", onSquareClick = null } = opts;
   const kingInCheck = inCheck(state.board, state.turn) ? findKing(state.board, state.turn) : null;
+  const cur = container._cursor;
   let html = `<div class="grid8">`;
   for (let vr = 0; vr < 8; vr++) for (let vc = 0; vc < 8; vc++) {
     const r = flipped ? 7 - vr : vr, c = flipped ? 7 - vc : vc, sq = rcToSq(r, c), piece = state.board[r][c];
     let cls = "sq " + ((r + c) % 2 === 0 ? "sq-light" : "sq-dark");
     if (lastMove && (lastMove.slice(0,2) === sq || lastMove.slice(2,4) === sq)) cls += " sq-last";
     if (kingInCheck && kingInCheck[0] === r && kingInCheck[1] === c) cls += " sq-check";
+    if (cur === sq) cls += " sq-cur";
     if (selected === sq) cls += " sq-sel";
     if (hintSq === sq) cls += " sq-hint";
     if (badSq === sq) cls += " sq-bad";
@@ -721,6 +757,40 @@ function wireBoard(el) {
     el._dropped = false;
   };
   addEventListener("pointerup", end); addEventListener("pointercancel", end);
+
+  // Keyboard: arrows move a cursor, Enter or Space picks up and puts down.
+  const PIECE = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
+  let byPointer = false;
+  el.tabIndex = 0; el.setAttribute("role", "application");
+  el.setAttribute("aria-label", "Chess board. Arrow keys move, Enter picks a piece up and puts it down, Escape lets go.");
+  const speak = extra => {
+    const v = el._view, [r, c] = sqToRC(el._cursor), p = v.state.board[r][c];
+    $("boardSay").textContent = `${el._cursor}, ${p ? `${isWhitePiece(p) ? "white" : "black"} ${PIECE[p.toLowerCase()]}` : "empty"}${v.legalTargets.includes(el._cursor) ? ", you can move here" : ""}${extra || ""}`;
+  };
+  el.addEventListener("pointerdown", () => { byPointer = true; el.classList.remove("kbd"); });
+  el.addEventListener("focus", () => {
+    if (!byPointer && el._view) {
+      el.classList.add("kbd");
+      if (!el._cursor) el._cursor = el._view.flipped ? "e7" : "e2";
+      mark(); speak();
+    }
+    byPointer = false;
+  });
+  el.addEventListener("blur", () => { byPointer = false; el.classList.remove("kbd"); });
+  const mark = () => el.querySelectorAll("[data-sq]").forEach(n => n.classList.toggle("sq-cur", n.dataset.sq === el._cursor));
+  el.addEventListener("keydown", e => {
+    if (!el.classList.contains("kbd") || !el._view) return;
+    const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key], act = el._view.onSquareClick;
+    if (step) {
+      const k = el._view.flipped ? -1 : 1, [r, c] = sqToRC(el._cursor), on = v => Math.max(0, Math.min(7, v));
+      el._cursor = rcToSq(on(r + step[0] * k), on(c + step[1] * k)); mark(); speak();
+    } else if (e.key === "Enter" || e.key === " ") {
+      if (act) { act(el._cursor); speak(el._view.selected === el._cursor ? ", picked up" : ""); }
+    } else if (e.key === "Escape") {
+      if (act && el._view.selected) act(el._view.selected);
+    } else return;
+    e.preventDefault(); e.stopPropagation();
+  });
 }
 
 // =========================================================================
@@ -750,10 +820,11 @@ function renderGameCards(el, limit) {
 // =========================================================================
 $("hdrTitle").textContent = DATA.username;
 document.title = `${DATA.username}: chess trainer`;
-$("hdrSub").textContent = `Updated ${DATA.generated_vienna}. ${DATA.games.length} games checked by Stockfish at depth ${DATA.sf_depth}, ${DATA.puzzles.length} drills from your own mistakes.`;
+$("hdrSub").textContent = `Updated ${DATA.generated_vienna}. ${((DATA.periods.rolling || {}).all || {}).sf_games_n || 0} games checked by Stockfish at depth ${DATA.sf_depth}, the last ${DATA.games.length} to replay, ${DATA.puzzles.length} drills from your own mistakes.`;
 {
   const all = (DATA.periods.rolling || {}).all || {}, curve = (all.rating_curve || []).map(p => p[1]);
-  $("hdrRating").textContent = ((DATA.periods.weekly || {}).all || {}).rating_latest || all.rating_latest || "";
+  const now = ((DATA.periods.weekly || {}).all || {}).rating_latest || all.rating_latest || "";
+  $("hdrRating").innerHTML = `${now}${DATA.goal ? `<span class="soft" style="font-weight:500"> / ${DATA.goal.target}</span>` : ""}`;
   if (curve.length > 1) {
     const lo = Math.min(...curve), hi = Math.max(...curve);
     $("hdrSpark").innerHTML = `<polyline fill="none" stroke="var(--good)" stroke-width="3" stroke-linejoin="round" points="${curve.map((v, i) => `${(i / (curve.length - 1) * 150).toFixed(1)},${(37 - (v - lo) / Math.max(1, hi - lo) * 34).toFixed(1)}`).join(" ")}"/>`;
@@ -770,8 +841,8 @@ function loadSession() {
   const list = v => (Array.isArray(v) ? v : []);
   try {
     const raw = JSON.parse(localStorage.getItem(SESSION_KEY) || "{}");
-    return { solved: list(raw.solved), fixed: list(raw.fixed), simMoves: raw.simMoves || 0 };
-  } catch { return { solved: [], fixed: [], simMoves: 0 }; }
+    return { solved: list(raw.solved), fixed: list(raw.fixed), won: list(raw.won), simMoves: raw.simMoves || 0 };
+  } catch { return { solved: [], fixed: [], won: [], simMoves: 0 }; }
 }
 // Daily goals count each drill or key moment once.
 function creditOnce(kind, id) {
@@ -804,18 +875,21 @@ function pressOnly(selector, attr, value) {
 // TODAY
 // =========================================================================
 function renderDailySet() {
-  const drills = Math.min(3, dailySession.solved.length), fixed = Math.min(2, dailySession.fixed.length), bot = Math.min(3, dailySession.simMoves);
-  const done = [drills > 0, drills > 1, drills > 2, fixed > 1, bot > 2], n = done.filter(Boolean).length, now = done.indexOf(false);
+  const drills = Math.min(3, dailySession.solved.length), fixed = Math.min(2, dailySession.fixed.length), bot = Math.min(3, dailySession.simMoves), won = dailySession.won.length > 0;
+  const done = [drills > 0, drills > 1, drills > 2, fixed > 1, DATA.won.length ? won : bot > 2], n = done.filter(Boolean).length, now = done.indexOf(false);
   $("sessionScoreLbl").textContent = n === 5 ? "All done for today" : `${n} of 5 done`;
-  $("dailyPath").innerHTML = ["p", "n", "b", "r", "q"].map((p, i) => `${i ? `<i class="${done[i - 1] && done[i] ? "k" : ""}"></i>` : ""}<button class="nd ${done[i] ? "k" : i === now ? "now" : ""}" data-step="${i < 3 ? 1 : i - 1}" aria-label="${i < 3 ? `Drill ${i + 1}` : i === 3 ? "Turning points" : "Bot game"}, ${done[i] ? "done" : "open"}">${pieceSVG(done[i] ? p : p.toUpperCase())}</button>`).join("");
+  $("dailyPath").innerHTML = ["p", "n", "b", "r", "q"].map((p, i) => `${i ? `<i class="${done[i - 1] && done[i] ? "k" : ""}"></i>` : ""}<button class="nd ${done[i] ? "k" : i === now ? "now" : ""}" data-step="${i < 3 ? 1 : i - 1}" aria-label="${i < 3 ? `Drill ${i + 1}` : i === 3 ? "Turning points" : DATA.won.length ? "Win a won position" : "Bot game"}, ${done[i] ? "done" : "open"}">${pieceSVG(done[i] ? p : p.toUpperCase())}</button>`).join("");
   $("wkStep1").innerHTML = `Solve 3 drills<small>${drills} of 3</small>`;
   $("wkStep2").innerHTML = `Fix 2 turning points<small>${fixed} of 2</small>`;
-  $("wkStep3").innerHTML = `Play the bot<small>${bot} of 3 moves</small>`;
+  $("wkStep3").innerHTML = DATA.won.length ? `Win a won game<small>${won ? "done" : "against the bot"}</small>` : `Play the bot<small>${bot} of 3 moves</small>`;
+  $("hdrSet").innerHTML = done.map((d, i) => `<i class="${d ? "k" : i === now ? "now" : ""}"></i>`).join("") + `<span>${n} of 5</span>`;
+  $("hdrSet").setAttribute("aria-label", `Today’s set, ${n} of 5 done`);
 }
+$("hdrSet").onclick = () => $("dailyPath").scrollIntoView({ block: "center", behavior: calmMotion ? "auto" : "smooth" });
 $("dailyPath").onclick = e => { const b = e.target.closest("[data-step]"); if (b) $("wkStep" + b.dataset.step).click(); };
 
 function renderReviewWeek() {
-  const open = DATA.puzzles.filter(p => cards[p.id] && !isMastered(p)), today = todayKey();
+  const open = [...DATA.puzzles, ...DATA.won].filter(p => cards[p.id] && !isMastered(p)), today = todayKey();
   const days = Array.from({ length: 7 }, (_, i) => {
     const key = dayFromToday(i), d = new Date(); d.setDate(d.getDate() + i);
     return { name: i ? d.toLocaleDateString("en-GB", { weekday: "short" }) : "Today", n: open.filter(p => (i ? cards[p.id].due === key : cards[p.id].due <= today)).length };
@@ -848,6 +922,7 @@ $("wkStep2").onclick = () => {
   setTab("review"); loadGame(Math.max(0, gi)); startCoachWalkthrough();
 };
 $("wkStep3").onclick = () => {
+  if (DATA.won.length) { startWon(nextWon(), "coach"); return; }
   if (!DATA.games.length) return;
   const km = ((DATA.coach_plan || {}).key_moments || [])[0], gi = km ? DATA.games.findIndex(g => g.url === km.url) : -1;
   setTab("review");
@@ -857,6 +932,7 @@ $("wkStep3").onclick = () => {
 };
 
 function renderCoachPlan() {
+  renderGoal();
   const plan = DATA.coach_plan || {}, priorities = plan.priorities || [], kms = plan.key_moments || [];
   renderGameCards($("coachGames"), 6);
 
@@ -876,8 +952,36 @@ function renderCoachPlan() {
     if (pr.action_type === "drills_phase") { setTab("drills"); setPzFilter(t || "due"); }
     else if (pr.action_type === "jump_moment" && t && t.url && DATA.games.some(g => g.url === t.url)) openMoment(t.url, t.ply + 1);
     else if (pr.action_type === "walkthrough_game" && DATA.games.length) { setTab("review"); loadGame(0); startCoachWalkthrough(); }
-    else setTab("report");
+    else if (pr.action_type === "won" && DATA.won.length) { setTab("drills"); $("wonWrap").scrollIntoView(); }
+    else { setTab("report"); setPeriod("rolling"); const at = $({ timing: "clockPanel", openings: "openingsList" }[t]); if (at) at.parentElement.scrollIntoView(); }
   };
+}
+
+const chartWidth = () => (innerWidth <= 860 ? 380 : 620); // keeps the labels readable on a phone
+// The goal: where the 20-game average is, and where it should be by now.
+function renderGoal() {
+  const G = DATA.goal;
+  $("goalWrap").classList.toggle("hidden", !G || !G.current);
+  if (!G || !G.current) return;
+  const day = d => new Date(d + "T12:00").getTime(), a = day(G.start_date), b = day(G.end_date), now = Math.max(a, Math.min(b, day(todayKey())));
+  const plan = t => G.start + (t - a) / (b - a) * (G.target - G.start), due = Math.round(plan(now)), gap = G.current - due, left = G.target - G.current;
+  const weeks = Math.max(0, (b - now) / 6048e5), date = d => new Date(d + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+  $("goalTitle").textContent = left <= 0 ? `You reached ${G.target}` : `${G.target} by ${date(G.end_date)}`;
+  $("goalLead").innerHTML = left <= 0 ? `Your last 20 games average <strong>${G.current}</strong>. Next stop: ${G.stretch}.`
+    : `Your last 20 games average <strong>${G.current}</strong>. ${gap >= 0 ? (now === a ? "The clock starts today." : `<strong class="t-win">You are ${gap ? `${gap} ahead of` : "right on"} the plan.</strong>`) : `The plan says ${due}, so you are <strong class="t-hot">${-gap} behind</strong>.`}${weeks >= 1 ? ` That leaves about ${Math.ceil(left / weeks)} points a week.` : ""}`;
+  const pts = G.points.filter(p => p[0] >= G.start_date).map(p => [day(p[0]), p[1]]), W = chartWidth(), H = 230, L = 46, R = 46, T = 12, B = 28;
+  const lo = Math.floor((Math.min(G.start, ...pts.map(p => p[1])) - 15) / 20) * 20, hi = Math.max(G.stretch, ...pts.map(p => p[1])) + 12;
+  const x = t => L + (Math.min(b, t) - a) / (b - a) * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const months = []; for (const d = new Date(a); d.setDate(1), d.setMonth(d.getMonth() + 1), d.getTime() < b;) months.push(d.getTime());
+  const lastPt = pts[pts.length - 1];
+  $("goalChart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Rating plan from ${G.start} to ${G.target}, now ${G.current}">`
+    + [G.target, G.stretch].map((v, i) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--up2)" stroke-width="2" ${i ? 'stroke-dasharray="2 7"' : ""}/><text x="${W - R + 8}" y="${y(v) + 5}">${v}</text>`).join("")
+    + `<text x="${L - 8}" y="${y(G.start) + 5}" text-anchor="end">${G.start}</text><line x1="${x(a)}" y1="${y(G.start)}" x2="${x(b)}" y2="${y(G.target)}" stroke="var(--soft)" stroke-width="3" stroke-dasharray="8 8"/>`
+    + months.map(m => `<circle cx="${x(m)}" cy="${y(plan(m))}" r="5" fill="var(--bg)" stroke="var(--soft)" stroke-width="3"/><text x="${x(m)}" y="${y(plan(m)) + 24}" text-anchor="middle">${Math.round(plan(m))}</text><text x="${x(m)}" y="${H - 6}" text-anchor="middle">${new Date(m).toLocaleDateString("en-GB", { month: "short" })}</text>`).join("")
+    + (pts.length > 1 ? `<polyline points="${pts.map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--good)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>` : "")
+    + (lastPt ? `<circle cx="${x(lastPt[0])}" cy="${y(lastPt[1])}" r="8" fill="var(--hot)" stroke="var(--bg)" stroke-width="3"/>` : "") + `</svg>`;
+  $("goalNote").textContent = left > 0 ? `A ${G.target} player scores about ${Math.round(100 / (1 + 10 ** (-left / 400)))}% against the opponents you meet now. Single games jump around, so only the 20-game average counts.` : "";
+  $("goalChecks").innerHTML = G.checks.map(c => `<div class="${c.ok ? "ok" : ""}"><span class="mk" aria-label="${c.ok ? "on target" : "not yet"}">${c.ok ? "✓" : "!"}</span><strong>${esc(c.name)}</strong><span>${esc(c.value)}</span><small>${esc(c.aim)}</small></div>`).join("");
 }
 
 // =========================================================================
@@ -898,38 +1002,39 @@ document.querySelectorAll(".tc-btn").forEach(b => b.addEventListener("click", ()
 
 const scoreCol = v => (v < 45 ? "var(--hot)" : v < 52 ? "var(--good)" : "var(--win)");
 const bar = (name, right, pct, col) => `<div><div class="bh"><span>${name}</span><span class="soft">${right}</span></div><div class="bt"><i style="width:${Math.max(0, Math.min(100, pct || 0))}%;background:${col}"></i></div></div>`;
-const scoreBar = (name, b) => bar(name, b.score_pct === null ? "no games" : `<strong>${b.score_pct}%</strong> of ${b.games} ${b.games === 1 ? "game" : "games"}`, b.score_pct, scoreCol(b.score_pct));
+const FEW = 20; // below this many games a percentage says little, so it gets no colour
+const scoreBar = (name, b) => bar(name, b.score_pct === null || !b.games ? "no games" : `<strong>${b.score_pct}%</strong> of ${b.games} ${b.games === 1 ? "game" : "games"}${b.games < FEW ? ", too few to tell" : ""}`, b.score_pct, b.games < FEW ? "var(--up2)" : scoreCol(b.score_pct));
 const signed = v => (v > 0 ? "+" : "") + v;
 
 function renderReport() {
   const s = getActivePeriodStats(); if (!s) return;
   const clk = s.clock || {}, wow = curPeriod === "weekly" ? s.wow : null, bp = s.blunders_by_phase || {}, pa = s.phase_acc || {};
   const top = Object.entries(bp).sort((a, b) => b[1] - a[1])[0];
-  const low = clk.time_trouble_blunders || 0, mid = clk.low_clock_blunders || 0, full = clk.full_clock_blunders || 0, allBl = low + mid + full;
-
-  const gap = Math.abs((s.white_score_pct || 0) - (s.black_score_pct || 0)), better = s.white_score_pct >= s.black_score_pct ? "White" : "Black";
-  $("statsHeadline").textContent = !s.total_games ? "No games in this window" : gap >= 10 && s.white_score_pct !== null && s.black_score_pct !== null ? `You score ${s.white_score_pct}% with White, ${s.black_score_pct}% with Black` : `You scored ${s.score_pct}% over ${s.total_games} games`;
+  const sixty = (DATA.periods.rolling || {}).all || {};
+  $("statsHeadline").textContent = !s.total_games ? "No games in this window" : s.color_gap_sure ? `You score ${s.white_score_pct}% with White, ${s.black_score_pct}% with Black` : `You scored ${s.score_pct}% over ${s.total_games} games`;
   $("statsTakeawayBanner").innerHTML = [
-    top && top[1] ? `Most of your blunders come in the <strong>${esc(top[0].toLowerCase())}</strong> (${top[1]} of ${s.blunders_total}).` : "",
-    allBl && full >= allBl / 2 ? `<strong>${full} of ${allBl}</strong> happened with more than a minute left, so slowing down would help.` : allBl && low >= allBl / 2 ? `<strong>${low} of ${allBl}</strong> happened with under 30 seconds left, so playing the opening faster would help.` : "",
+    s.color_gap_sure && curPeriod !== "rolling" && !sixty.color_gap_sure && sixty.total_games > s.total_games ? `Over 60 days it is ${sixty.white_score_pct}% and ${sixty.black_score_pct}%, so this may just be a good or bad run.` : "",
+    top && s.blunders_total >= 10 ? `Most of your blunders come in the <strong>${esc(top[0].toLowerCase())}</strong> (${top[1]} of ${s.blunders_total}).` : "",
   ].join(" ");
 
   const kpi = (val, label, sub, cls = "") => `<div><b class="${cls}">${val}</b>${label}<div class="soft sm">${sub}</div></div>`;
   $("kpiGrid").innerHTML = [
-    kpi(s.rating_latest || "–", "Rating", `${signed(s.rating_delta || 0)} in this window, between ${s.rating_min || "–"} and ${s.rating_max || "–"}`, "t-good"),
+    kpi(s.rating_latest || "–", "Rating", `${s.rating_avg ? `20-game average ${s.rating_avg}${s.rating_trend !== null && s.rating_trend !== undefined ? `, ${signed(s.rating_trend)} in this window` : ""}` : "too few games for an average"}. Lowest ${s.rating_min || "–"}, highest ${s.rating_max || "–"}`, "t-good"),
     kpi(s.total_games ? `${s.score_pct}%` : "–", "Score", `${s.wins} wins, ${s.draws} draws, ${s.losses} losses${wow && wow.score_delta !== null ? `, ${signed(wow.score_delta)} points on last week` : ""}`),
-    kpi(s.avg_accuracy !== null ? `${s.avg_accuracy}%` : "–", "Accuracy", s.sf_games_n ? `from ${s.sf_games_n} games checked by Stockfish` : "no checked games in this window"),
+    kpi(s.avg_accuracy !== null ? `${s.avg_accuracy}%` : "–", "Accuracy", s.sf_games_n ? `from ${s.sf_games_n} of ${s.total_games} games, checked by Stockfish` : "no checked games in this window"),
     wow ? kpi(`${(wow.est_min_7d / 60).toFixed(1)}h`, "Time played", `${signed(wow.min_delta)} minutes on last week, ${wow.bullet_7d} bullet`) : kpi(clk.avg_clk_at_30 !== null && clk.avg_clk_at_30 !== undefined ? fmtClk(clk.avg_clk_at_30) : "–", "Clock at move 30", "on average"),
   ].join("");
 
   const pts = s.rating_curve || [];
   $("ratingHover").textContent = "";
   if (pts.length >= 2) {
-    const W = 620, H = 230, L = 46, R = 12, T = 12, B = 28, vals = pts.map(p => p[1]);
+    const W = chartWidth(), H = 230, L = 46, R = 12, T = 12, B = 28, vals = pts.map(p => p[1]);
     const lo = Math.floor((Math.min(...vals) - 5) / 10) * 10, hi = Math.ceil((Math.max(...vals) + 5) / 10) * 10;
     const x = i => L + i / (pts.length - 1) * (W - L - R), y = v => T + (1 - (v - lo) / Math.max(1, hi - lo)) * (H - T - B);
     const line = pts.map((p, i) => `${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ");
-    $("ratingChart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="touch-action:pan-y">${[lo, Math.round((lo + hi) / 2), hi].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--up)" stroke-width="2"/><text x="${L - 8}" y="${y(v) + 5}" text-anchor="end">${v}</text>`).join("")}<polyline points="${line}" fill="none" stroke="var(--good)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle id="rcDot" cx="${x(pts.length - 1)}" cy="${y(vals[vals.length - 1])}" r="7" fill="var(--hot)" stroke="var(--bg)" stroke-width="3"/><text x="${L}" y="${H - 6}">${esc(pts[0][0])}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${esc(pts[pts.length - 1][0])}</text></svg>`;
+    const avgLine = pts.map((p, i) => (p[3] ? `${x(i).toFixed(1)},${y(p[3]).toFixed(1)}` : "")).filter(Boolean).join(" ");
+    $("ratingHover").textContent = avgLine ? "Yellow: average of 20 games" : "";
+    $("ratingChart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="touch-action:pan-y">${[lo, Math.round((lo + hi) / 2), hi].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--up)" stroke-width="2"/><text x="${L - 8}" y="${y(v) + 5}" text-anchor="end">${v}</text>`).join("")}<polyline points="${line}" fill="none" stroke="var(--up2)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${avgLine}" fill="none" stroke="var(--good)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle id="rcDot" cx="${x(pts.length - 1)}" cy="${y(vals[vals.length - 1])}" r="7" fill="var(--hot)" stroke="var(--bg)" stroke-width="3"/><text x="${L}" y="${H - 6}">${esc(pts[0][0])}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${esc(pts[pts.length - 1][0])}</text></svg>`;
     const svg = $("ratingChart").firstChild;
     svg.onpointermove = svg.onpointerdown = e => {
       const box = svg.getBoundingClientRect(), i = Math.round(Math.max(0, Math.min(1, ((e.clientX - box.left) / box.width * W - L) / (W - L - R))) * (pts.length - 1));
@@ -940,7 +1045,9 @@ function renderReport() {
   $("sfSampleLbl").textContent = s.sf_games_n ? `${s.sf_games_n} checked games` : "";
   const worst = Math.min(...["Opening", "Middlegame", "Endgame"].map(p => (pa[p] === undefined ? 101 : pa[p])));
   $("phaseBars").innerHTML = ["Opening", "Middlegame", "Endgame"].map(p => bar(p, pa[p] === undefined ? "no data" : `<strong>${pa[p]}%</strong>, ${bp[p] || 0} ${bp[p] === 1 ? "blunder" : "blunders"}`, pa[p], pa[p] === worst ? "var(--hot)" : "var(--win)")).join("");
-  $("clockPanel").innerHTML = [["Under 30 seconds", low], ["30 to 60 seconds", mid], ["Over a minute", full]].map(([n, v]) => bar(n, `<strong>${v}</strong>`, allBl ? v / allBl * 100 : 0, "var(--hot)")).join("") + `<p class="soft" style="margin-top:14px">${clk.time_sink_errors || 0} mistakes came after a very long think.</p>`;
+  const rate = (name, c) => { const [bad, n] = c || [0, 0], pct = n ? bad / n * 100 : 0; return bar(name, n ? `<strong>${pct.toFixed(1)}%</strong> of ${n} moves${n < 100 ? ", too few to tell" : ""}` : "no moves", pct * 4, n < 100 ? "var(--up2)" : "var(--hot)"); };
+  const ec = s.errors_by_clock || {}, et = s.errors_by_think || {};
+  $("clockPanel").innerHTML = `<h3>By clock left</h3>${rate("Over a minute", ec.full)}${rate("30 to 60 seconds", ec.mid)}${rate("Under 30 seconds", ec.low)}<h3 style="margin-top:22px">By how long you thought</h3>${rate("Up to 2 seconds", et["2"])}${rate("3 to 5 seconds", et["5"])}${rate("6 to 10 seconds", et["10"])}${rate("Longer", et.more)}<p class="soft" style="margin-top:14px">Counts mistakes and blunders. Long thinks go wrong more often because the positions are harder.</p>`;
 
   const vol = DATA.daily_volume || [], most = Math.max(6, ...vol.map(d => (d.games || 0) + (d.bullet || 0))), h = n => (n ? Math.max(4, n / most * 100) : 0);
   $("volumeChart").innerHTML = vol.map(d => { const n = (d.games || 0) + (d.bullet || 0); return `<div title="${esc(d.date)}: ${d.games || 0} blitz and rapid, ${d.bullet || 0} bullet"><span>${n || ""}</span>${d.bullet ? `<i class="bul" style="height:${h(d.bullet)}px"></i>` : ""}<i style="height:${h(d.games) || (n ? 0 : 3)}px;${n ? "" : "background:var(--up)"}"></i>${esc(d.dow.slice(0, 2))}</div>`; }).join("");
@@ -963,7 +1070,7 @@ function renderReport() {
 function renderOpenings(filter) {
   curOpFilter = filter; pressOnly(".op-filter", "data-op-filter", filter);
   const s = getActivePeriodStats(), list = ((s && s.openings) || []).filter(o => filter === "all" || o.color === filter).slice(0, 8);
-  $("openingsList").innerHTML = list.map(o => bar(`${esc(o.opening)} <span class="soft sm">as ${esc(o.color)}</span>`, `<strong>${o.score_pct}%</strong> of ${o.wins + o.draws + o.losses}`, o.score_pct, scoreCol(o.score_pct))).join("") || `<p class="soft">No opening came up often enough here. Try a longer window.</p>`;
+  $("openingsList").innerHTML = list.map(o => bar(`${esc(o.opening)} <span class="soft sm">as ${esc(o.color)}</span>`, `<strong>${o.score_pct}%</strong> of ${o.games}${o.sure ? ", clearly off your average" : o.games < FEW ? ", too few to tell" : ""}`, o.score_pct, o.sure || o.games >= FEW ? scoreCol(o.score_pct) : "var(--up2)")).join("") || `<p class="soft">No opening came up often enough here. Try a longer window.</p>`;
 }
 document.querySelectorAll(".op-filter").forEach(b => b.addEventListener("click", () => renderOpenings(b.dataset.opFilter)));
 
@@ -976,6 +1083,7 @@ let simMode = null, simHistory = [], simLastMove = null, simSelected = null, sim
 let simLiveEvalCp = null, simLiveEvalLbl = null, simLiveBestArrow = null;
 let simShowHint = false;   // bot games hide the engine's move until asked
 let simFromDrill = null;   // set when the position comes from a drill whose game is no longer listed
+let simGoal = null;        // { w, moves, helped, done } while you try to win a won position
 let simReturnTab = null;   // where "Stop playing" goes back to
 let simTurnId = 0;         // bumped whenever the position changes, so a late bot reply is discarded
 
@@ -1045,7 +1153,7 @@ function initReviewTab() {
 function loadGame(idx, jumpPly = 0) {
   stopReviewPvLine(); exitRetryQuiz();
   curGameIdx = idx; browseSel = null;
-  simTurnId++; simFromDrill = null; simReturnTab = null; simMode = null; simSelected = null; simLiveEvalCp = null; simLiveEvalLbl = null; simLiveBestArrow = null;
+  simTurnId++; simFromDrill = null; simReturnTab = null; simGoal = null; simMode = null; simSelected = null; simLiveEvalCp = null; simLiveEvalLbl = null; simLiveBestArrow = null;
   $("simBanner").classList.add("hidden");
   const g = DATA.games[idx];
   replayFlipped = g.color === "black"; replayStates = [parseFEN(START_FEN)]; let st = replayStates[0];
@@ -1171,7 +1279,7 @@ function renderReplayBoard() {
     if (showBestArrow && nextPl && nextPl.mine && nextPl.best_uci) arrow = nextPl.best_uci;
   } else if (simLiveBestArrow && (simMode === "free" ? showBestArrow : simShowHint)) arrow = simLiveBestArrow;
 
-  const myTurn = !(simMode === "bot" && state.turn !== simHumanColor);
+  const myTurn = !(simMode === "bot" && state.turn !== simHumanColor) && !(simGoal && simGoal.done);
   renderBoard($("replayBoard"), state, {
     flipped: replayFlipped, selected: activeSel, legalTargets,
     lastMove: pvState ? pvLastMove : (simMode ? simLastMove : (pl ? pl.uci : null)),
@@ -1184,6 +1292,11 @@ function renderReplayBoard() {
 // Title, comment and the big buttons next to the board.
 function renderReviewPanel(state, pl, target, kms, kmPos) {
   const g = DATA.games[curGameIdx];
+  $("simMeter").classList.toggle("hidden", !simGoal); $("btnSimUndo").classList.toggle("hidden", !!(simGoal && simGoal.done));
+  $("btnSimHint").classList.toggle("hidden", simMode !== "bot" || !!(simGoal && simGoal.done));
+  // Playing on from a drill or a won position: the moves of the open game would only confuse.
+  ["moveList", "evalGraph", "rvTools"].forEach(id => $(id).classList.toggle("hidden", !!(simMode && simFromDrill)));
+  if (simGoal) $("simMeter").firstChild.style.width = `${Math.min(100, simGoal.moves / WON_MOVES * 100)}%`;
   let title, body = "", cls = "", acts = [];
   const act = (label, sub, fn, go = false) => acts.push({ label, sub, fn, go });
   const lineOf = p => ((p.coach && p.coach.pv_uci && p.coach.pv_uci.length) ? p.coach.pv_uci : (p.best_uci ? [p.best_uci] : []));
@@ -1191,8 +1304,15 @@ function renderReviewPanel(state, pl, target, kms, kmPos) {
   const playHere = (go = false) => act("Play it out", "against the bot", () => { exitRetryQuiz(); startSim("bot"); }, go);
   $("reviewHeader").classList.toggle("hidden", !!simMode);
 
-  if (simMode) {
-    title = simMode === "bot" ? "Play it out" : "Try your own line";
+  if (simGoal && simGoal.done) {
+    const { w, done, helped } = simGoal, more = DATA.won.length > 1, c = cards[w.id];
+    title = done.ok ? "Won. That’s the point" : "The win slipped";
+    cls = done.ok ? "ok" : "bad";
+    body = `<b>${esc(done.why)}</b><div class="soft">${done.ok ? (helped ? "You used help, so it comes back tomorrow." : isMastered(w) ? "Mastered." : c ? `Comes back on ${new Date(c.due + "T12:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}.` : "") : "Try again: trade pieces, and check their threats before each move."}</div>`;
+    act("Try again", "same position", () => startWon(w, simReturnTab), !done.ok);
+    if (more) act("Next position", `${DATA.won.filter(isDue).length} due or new`, () => startWon(nextWon(w), simReturnTab), done.ok);
+  } else if (simMode) {
+    title = simGoal ? "You are winning. Win it" : simMode === "bot" ? "Play it out" : "Try your own line";
     if (!generateLegalMoves(state).length) {
       const mate = inCheck(state.board, state.turn);
       body = mate ? `<b>Checkmate, ${state.turn === "w" ? "Black" : "White"} wins</b>` : `<b>Stalemate, a draw</b>`; cls = mate && state.turn !== simHumanColor ? "ok" : "";
@@ -1253,13 +1373,60 @@ async function refreshLiveSimEval() {
     simLiveEvalCp = res.eval_w_cp;
     simLiveEvalLbl = res.eval_w_lbl;
     simLiveBestArrow = (simMode === "free" || st.turn === simHumanColor) ? res.bestmove : null;
+    judgeWon();
     if (!$("replayBoard").classList.contains("dragging")) renderReplayBoard();
   }
 }
 
+// Winning a won position: mate the bot, or still be ahead by 3 after 12 of your moves.
+const WON_MOVES = 12, WON_AHEAD = 300, WON_GONE = 50;
+const nextWon = (after = null) => { const list = DATA.won.filter(w => w !== after); return list.find(w => cards[w.id] && isDue(w)) || list.find(w => !cards[w.id]) || list[0] || after; };
+function startWon(w, back = "drills") {
+  if (document.body.dataset.tab !== "review") setTab("review");
+  startSim("bot", w, back);
+  simGoal = { w, moves: 0, helped: false, done: null };
+  $("simStatus").textContent = `Against ${w.opp_name} ${w.result_code === "timeout" ? "you lost this on time" : w.outcome === "draw" ? "this ended in a draw" : "you still lost this"}. Give mate, or still be ahead by 3 after ${WON_MOVES} moves.`;
+  renderReplayBoard(); scrollTo(0, 0);
+}
+function endWon(ok, why) {
+  if (!simGoal || simGoal.done) return;
+  simGoal.done = { ok, why }; simTurnId++;
+  gradeDrill(simGoal.w, ok ? (simGoal.helped ? "idea" : "clean") : "failed");
+  if (ok) creditOnce("won", simGoal.w.id);
+  $("simStatus").textContent = ""; renderReplayBoard();
+}
+function judgeWon() {
+  if (!simGoal || simGoal.done) return;
+  const st = simHistory[simHistory.length - 1], me = simHumanColor;
+  if (!generateLegalMoves(st).length) {
+    const mate = inCheck(st.board, st.turn);
+    endWon(mate && st.turn !== me, mate ? (st.turn !== me ? "Checkmate." : "You got mated.") : "Stalemate, so only a draw.");
+  } else if (simLiveEvalCp !== null && st.turn === me && simGoal.moves) {
+    const lead = me === "w" ? simLiveEvalCp : -simLiveEvalCp;
+    if (lead < WON_GONE) endWon(false, `After ${simGoal.moves} ${simGoal.moves === 1 ? "move" : "moves"} your lead is gone.`);
+    else if (simGoal.moves >= WON_MOVES && lead >= WON_AHEAD) endWon(true, lead >= 1450 ? "You have a forced mate." : `${simGoal.moves} moves on, you are ahead by ${(lead / 100).toFixed(1)}.`);
+  }
+}
+let wonShown = 6;
+function renderWonList() {
+  $("wonWrap").classList.toggle("hidden", !DATA.won.length);
+  // Due first, then new, a handful at a time: each one draws a board.
+  const rank = w => (!isDue(w) ? 2 : cards[w.id] ? 0 : 1), order = DATA.won.map((_, i) => i).sort((a, b) => rank(DATA.won[a]) - rank(DATA.won[b]) || a - b), shown = order.slice(0, wonShown);
+  $("wonMore").classList.toggle("hidden", shown.length === order.length); $("wonMore").textContent = `Show more (${order.length - shown.length} left)`;
+  $("wonList").innerHTML = shown.map(i => {
+    const w = DATA.won[i];
+    const c = cards[w.id], when = !c ? "New" : isMastered(w) ? "Mastered" : isDue(w) ? "Due today" : `Back on ${new Date(c.due + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
+    const end = w.result_code === "timeout" ? "Lost on time" : w.outcome === "draw" ? "Only a draw" : w.result_code === "checkmated" ? "Got mated" : "Lost";
+    return `<button class="fix" data-won="${i}"><div class="board mini" id="wonBoard${i}"></div><div><h3>Against ${esc(w.opp_name)}</h3><p>You were ${lead(w.lead_cp)}. ${end}${w.clk !== null && w.clk < 30 ? `, with ${fmtClk(w.clk)} left here` : ""}.</p><p class="${c && !isMastered(w) && isDue(w) ? "t-good" : ""}">${when}</p></div></button>`;
+  }).join("");
+  shown.forEach(i => renderBoard($("wonBoard" + i), parseFEN(DATA.won[i].fen_before), { flipped: DATA.won[i].color === "black" }));
+}
+$("wonMore").onclick = () => { wonShown += 12; renderWonList(); };
+$("wonList").onclick = e => { const b = e.target.closest("[data-won]"); if (b) startWon(DATA.won[b.dataset.won], "drills"); };
+
 async function startSim(mode, drill = null, returnTab = null, from = null) {
   stopReviewPvLine(); exitRetryQuiz(); browseSel = null;
-  simTurnId++; simShowHint = false; simFromDrill = drill; simReturnTab = returnTab;
+  simGoal = null; simTurnId++; simShowHint = false; simFromDrill = drill; simReturnTab = returnTab;
   const base = from || (drill ? parseFEN(drill.fen_before) : replayStates[curPly]);
   if (drill) replayFlipped = drill.color === "black";
   $("btnSimHint").classList.toggle("hidden", mode !== "bot");
@@ -1274,13 +1441,14 @@ async function startSim(mode, drill = null, returnTab = null, from = null) {
   const ok = await initStockfishWasm();
   $("simEnginePill").textContent = ok ? "Stockfish is ready" : "Simple bot (Stockfish did not load)";
   if (ok) refreshLiveSimEval();
+  else if (simGoal && !simGoal.moves) $("simStatus").textContent = "Stockfish did not load, so only checkmate counts here.";
 }
 
 function exitSim() {
   if (!simMode) return;
   simTurnId++;
   if (simFromDrill && DATA.games[curGameIdx]) replayFlipped = DATA.games[curGameIdx].color === "black";
-  simFromDrill = null; simReturnTab = null;
+  simFromDrill = null; simReturnTab = null; simGoal = null;
   simMode = null; simSelected = null; simLiveEvalCp = null; simLiveEvalLbl = null; simLiveBestArrow = null;
   $("simBanner").classList.add("hidden");
   renderReplayBoard();
@@ -1297,9 +1465,10 @@ async function onSimSquareClick(sq) {
   simHistory.push(ns); simLastMove = match.uci; simSelected = null; simLiveBestArrow = null; simShowHint = false;
   const turnId = ++simTurnId;
   if (simMode === "bot") { dailySession.simMoves++; saveSession(); }
+  if (simGoal) simGoal.moves++;
   renderReplayBoard();
   if (simMode === "free") { refreshLiveSimEval(); return; }
-  if (!generateLegalMoves(ns).length) return;
+  if (!generateLegalMoves(ns).length) { judgeWon(); return; }
 
   const elo = $("simElo").value;
   $("simStatus").textContent = "The bot is thinking...";
@@ -1311,6 +1480,8 @@ async function onSimSquareClick(sq) {
       simHistory.push(applied.state); simLastMove = applied.move.uci;
       simLiveEvalCp = res.eval_w_cp; simLiveEvalLbl = res.eval_w_lbl;
       $("simStatus").textContent = `The bot played ${squares(applied.move.uci)}. Your turn.`;
+      if (simGoal) $("simStatus").textContent += simGoal.moves < WON_MOVES ? ` ${WON_MOVES - simGoal.moves} to go.` : ` Get ahead by 3 to finish.`;
+      if (!generateLegalMoves(applied.state).length) judgeWon();
       renderReplayBoard(); refreshLiveSimEval();
       return;
     }
@@ -1318,7 +1489,7 @@ async function onSimSquareClick(sq) {
   setTimeout(() => {
     if (turnId !== simTurnId) return;
     const cur = simHistory[simHistory.length - 1], botMv = pickBotMoveFallback(cur);
-    if (botMv) { simHistory.push(applyMoveRaw(cur, botMv)); simLastMove = botMv.uci; $("simStatus").textContent = `The bot played ${squares(botMv.uci)}. Your turn.`; renderReplayBoard(); }
+    if (botMv) { simHistory.push(applyMoveRaw(cur, botMv)); simLastMove = botMv.uci; $("simStatus").textContent = `The bot played ${squares(botMv.uci)}. Your turn.`; if (!generateLegalMoves(simHistory[simHistory.length - 1]).length) judgeWon(); renderReplayBoard(); }
   }, 120);
 }
 
@@ -1332,19 +1503,21 @@ $("btnFlip").onclick = () => { replayFlipped = !replayFlipped; renderReplayBoard
 $("btnArrow").onclick = () => { showBestArrow = !showBestArrow; $("btnArrow").setAttribute("aria-pressed", showBestArrow); renderReplayBoard(); };
 $("btnSimExit").onclick = () => { const back = simReturnTab; exitSim(); if (DATA.games[curGameIdx]) renderMoveList(DATA.games[curGameIdx]); if (back) setTab(back); };
 $("btnSimHint").onclick = () => {
+  if (simGoal) simGoal.helped = true;
   simShowHint = true;
   if (!simLiveBestArrow) $("simStatus").textContent = SF.status === "ready" ? "Working out a hint..." : "Hints need Stockfish, which isn't loaded.";
   renderReplayBoard();
 };
 $("btnSimUndo").onclick = () => {
   if (simHistory.length < 2) return;
+  if (simGoal) { simGoal.helped = true; simGoal.moves = Math.max(0, simGoal.moves - 1); }
   simTurnId++; simShowHint = false; simHistory.pop();
   if (simMode === "bot" && simHistory.length > 1 && simHistory[simHistory.length - 1].turn !== simHumanColor) simHistory.pop();
   $("simStatus").textContent = "Move taken back. Your turn.";
   simLastMove = null; simSelected = null; simLiveBestArrow = null; renderReplayBoard(); refreshLiveSimEval();
 };
 document.addEventListener("keydown", e => {
-  if (document.body.dataset.tab !== "review" || simMode || retryTargetPly || /INPUT|SELECT/.test(e.target.tagName)) return;
+  if (document.body.dataset.tab !== "review" || simMode || retryTargetPly || /INPUT|SELECT/.test(e.target.tagName) || e.target.closest(".kbd")) return;
   if (e.key === "ArrowLeft") { e.preventDefault(); goToPly(curPly - 1); } else if (e.key === "ArrowRight") { e.preventDefault(); goToPly(curPly + 1); }
 });
 
@@ -1384,15 +1557,55 @@ function saveCards() {
     // Keep a copy of started drills, so they survive once the page only lists newer ones.
     localStorage.setItem(KEPT_KEY, JSON.stringify(DATA.puzzles.filter(p => cards[p.id] && !isMastered(p)).map(p => p.packed)));
   } catch {}
-  renderReviewWeek();
+  renderReviewWeek(); renderWonList(); renderSaved();
 }
-function encodeSyncCode(c) { return "SFM2:" + btoa(unescape(encodeURIComponent(JSON.stringify(c)))); }
+// Sync code: one "id,box,due,last" entry per drill. Short enough to travel inside a link.
+const GAME_URL = "https://www.chess.com/game/live/";
+function encodeSyncCode(c) {
+  const day = d => d.replace(/-/g, "").slice(2);
+  return "SFM3:" + btoa(Object.entries(c).map(([id, v]) => [encodeURIComponent(id.startsWith(GAME_URL) ? "~" + id.slice(GAME_URL.length) : id), v.box, day(v.due), day(v.last)].join(",")).join(";")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
 function decodeSyncCode(str) {
-  const clean = String(str || "").trim(), version = clean.slice(0, 5);
-  if (version !== "SFM1:" && version !== "SFM2:") throw new Error("Code must start with SFM2:");
+  const text = String(str || "").trim(), clean = text.includes("#sync=") ? text.split("#sync=")[1] : text, version = clean.slice(0, 5);
+  if (version === "SFM3:") {
+    const out = {}, day = d => (/^\d{6}$/.test(d) ? `20${d.slice(0, 2)}-${d.slice(2, 4)}-${d.slice(4)}` : "");
+    for (const row of atob(clean.slice(5).replace(/-/g, "+").replace(/_/g, "/")).split(";").filter(Boolean)) {
+      const [id, box, due, last] = row.split(","), key = decodeURIComponent(id);
+      out[key[0] === "~" ? GAME_URL + key.slice(1) : key] = { box: Number(box), due: day(due || ""), last: day(last || "") };
+    }
+    return cleanCards(out);
+  }
+  if (version !== "SFM1:" && version !== "SFM2:") throw new Error("it should start with SFM3");
   const parsed = JSON.parse(decodeURIComponent(escape(atob(clean.slice(5)))));
-  if (!parsed || typeof parsed !== "object") throw new Error("Invalid data");
+  if (!parsed || typeof parsed !== "object") throw new Error("nothing in it");
   return version === "SFM1:" ? cardsFromOldScores(parsed) : cleanCards(parsed);
+}
+function mergeCards(incoming) {
+  let merged = 0;
+  for (const [id, c] of Object.entries(incoming)) {
+    const mine = cards[id];
+    if (!mine || c.last > mine.last || (c.last === mine.last && c.box > mine.box)) { cards[id] = c; merged++; }
+  }
+  if (merged) saveCards();
+  return merged;
+}
+const SENT_KEY = `chess_progress_sent_${DATA.username}`;
+function renderSaved() {
+  const sent = localStorage.getItem(SENT_KEY) || "", days = sent ? Math.round((new Date(todayKey()) - new Date(sent)) / 864e5) : null;
+  $("pzSaved").textContent = sent ? `Last sent ${days < 1 ? "today" : days === 1 ? "yesterday" : `${days} days ago`}.` : "Progress is stored on this device only.";
+  $("saveNudge").classList.toggle("hidden", Object.keys(cards).length < 5 || (days !== null && days < 7));
+}
+async function sendProgress(btn) {
+  const url = `${location.origin}${location.pathname}#sync=${encodeSyncCode(cards)}`, label = btn.textContent;
+  try {
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: "Chess trainer progress", url });
+    else { await navigator.clipboard.writeText(url); btn.textContent = "Link copied"; }
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    setTab("drills"); $("pzSyncBox").classList.remove("hidden"); $("pzSyncInput").value = url; $("pzSyncStatus").textContent = "Copy this link and open it on your other device.";
+  }
+  try { localStorage.setItem(SENT_KEY, todayKey()); } catch {}
+  setTimeout(() => { btn.textContent = label; renderSaved(); }, 1800);
 }
 
 let cards = loadCards(), pzFilter = "due", pzIdx = 0, pzState = null, pzSelected = null, pzHintSq = null, pzShowArrow = false;
@@ -1572,22 +1785,13 @@ $("pzPrev").onclick = () => stepPuzzle(-1);
 $("pzNext").onclick = $("pzGoNext").onclick = () => stepPuzzle(1);
 $("pzResetAll").onclick = () => { if (!confirm("Reset all drill progress on this device?")) return; cards = {}; pzSeen.clear(); saveCards(); loadPuzzle(pzIdx); };
 
-$("pzCopySync").onclick = async () => {
-  const code = encodeSyncCode(cards), btn = $("pzCopySync");
-  try { await navigator.clipboard.writeText(code); btn.textContent = "Copied"; }
-  catch { $("pzSyncBox").classList.remove("hidden"); $("pzSyncInput").value = code; btn.textContent = "Shown below"; }
-  setTimeout(() => { btn.textContent = "Copy sync code"; }, 1800);
-};
+$("pzCopySync").onclick = e => sendProgress(e.currentTarget);
+$("nudgeSave").onclick = e => sendProgress(e.currentTarget);
 $("pzToggleImport").onclick = () => { $("pzSyncBox").classList.toggle("hidden"); $("pzSyncStatus").textContent = ""; };
 $("pzApplySync").onclick = () => {
   try {
-    const incoming = decodeSyncCode($("pzSyncInput").value);
-    let merged = 0;
-    for (const [id, c] of Object.entries(incoming)) {
-      const mine = cards[id];
-      if (!mine || c.last > mine.last || (c.last === mine.last && c.box > mine.box)) { cards[id] = c; merged++; }
-    }
-    saveCards(); loadPuzzle(pzIdx);
+    const merged = mergeCards(decodeSyncCode($("pzSyncInput").value));
+    loadPuzzle(pzIdx);
     $("pzSyncStatus").textContent = `${merged} ${merged === 1 ? "drill" : "drills"} updated.`;
   } catch (err) { $("pzSyncStatus").textContent = `That code doesn't work: ${err.message}`; }
 };
@@ -1601,12 +1805,19 @@ $("pzSimHere").onclick = $("pzGoSim").onclick = () => {
 
 // Boot
 wireBoard($("puzzleBoard")); wireBoard($("replayBoard"));
-renderCoachPlan(); renderDailySet(); renderReviewWeek();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // ask the browser not to clear progress
+let arrived = null;
+if (location.hash.startsWith("#sync=")) {
+  try { arrived = mergeCards(decodeSyncCode(decodeURIComponent(location.hash))); } catch { arrived = -1; }
+  history.replaceState(null, "", location.pathname + location.search);
+}
+renderCoachPlan(); renderDailySet(); renderReviewWeek(); renderWonList(); renderSaved();
 setPeriod("weekly");
 initReviewTab();
 pressOnly(".pz-filter", "data-pz-filter", "due");
 if (DATA.puzzles.length) loadPuzzle(filteredPuzzleIndices()[0] || 0);
 setTab("coach");
+if (arrived !== null) say(arrived < 0 ? "bad" : "ok", arrived < 0 ? "<b>That link is damaged</b><div class=\"soft\">Send it again from your other device.</div>" : `<b>Progress received</b><div class="soft">${arrived} ${arrived === 1 ? "drill" : "drills"} updated.</div>`);
 </script>
 </body>
 </html>

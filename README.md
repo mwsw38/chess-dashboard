@@ -4,8 +4,12 @@ Automated Daily & Weekly Stockfish 16 Chess.com analyzer, Game Review replayer, 
 
 - **Live dashboard:** https://mwsw38.github.io/chess-dashboard/
 - **Schedule:** Automatically refreshed every evening at 21:30 CET (`20:30 UTC`) via GitHub Actions with Stockfish 16.
-- **Today:** the next due drill on a playable board (drag or tap), a five-step daily set, upcoming reviews, recent games as swing graphs, turning points and top leaks.
+- **Today:** the next due drill on a playable board (drag or tap), a five-step daily set, upcoming reviews, the rating goal with a weekly checklist, recent games as swing graphs, turning points and top leaks.
 - **Games:** move-by-move review with a scrubbable evaluation graph, "fix this move" challenges, and play-on against in-browser **Stockfish 19 WASM** (1400/1600/1800/full strength).
-- **Drills:** permanent drill bank, spaced repetition after 1/3/7/21 days, near-equal moves accepted, three levels of hints, `SFM2:` cross-device sync.
+- **Drills:** permanent drill bank, spaced repetition after 1/3/7/21 days, near-equal moves accepted, three levels of hints, won positions to win again against the bot, progress sent to another device as a link.
 - **Stats:** rating, accuracy by phase, clock use, session and time-of-day scores, openings.
 - **Design:** plain CSS inside `scripts/chess_trainer_template.html` (colours are the `:root` variables at the top), font bundled in `assets/` (SIL OFL). No external requests.
+- **Goal:** set in `data/goal.json` (start, target, stretch, dates). Progress is the average of the last 20 games.
+- **Coach texts:** `scripts/coaching.py` builds them from engine lines, so every claim can be replayed on the board.
+- **History:** every checked game leaves a small record in `game_stats` (`data/chess-data.json`). Quiet nights also check older games, until the 60-day stats cover all of them. `data/history-seed.json` holds the records recovered from earlier versions.
+- **Keyboard:** Tab to a board, arrows to move, Enter to pick up and put down, Escape to let go.
