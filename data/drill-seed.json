@@ -1,0 +1,3846 @@
+[
+ {
+  "id": "https://www.chess.com/game/live/190473394084#20",
+  "severity": "Mistake",
+  "phase": "Opening",
+  "color": "black",
+  "move_tag": "10...Bg6",
+  "played_uci": "e4g6",
+  "best": "Qb8",
+  "best_uci": "d8b8",
+  "fen_before": "r2qkbnr/5ppp/p1p1p3/2PpP3/1P2b1PP/5P2/P1P5/RNBQK1NR b KQkq - 0 10",
+  "eval_before": "+0.00",
+  "eval_after": "-2.77",
+  "opp_name": "villiannn",
+  "opening": "B12 Caro Kann Defense Advance Botvinnik Carls",
+  "url": "https://www.chess.com/game/live/190473394084",
+  "ply": 20,
+  "clk_before": 164.3,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Qb8",
+   "Bf4",
+   "Qxb4+",
+   "c3",
+   "Qb2",
+   "fxe4"
+  ],
+  "coach": {
+   "motif": "Opening Principle",
+   "hint_idea": "Focus on clean development & center control: find the most active Queen move.",
+   "why_bad": "Bg6 dropped ~2.8 pawns (+0.00 → -2.77) with plenty of time (2:38 left).",
+   "best_idea": "Qb8 keeps smooth opening development and central control.",
+   "pv_uci": [
+    "d8b8",
+    "c1f4",
+    "b8b4",
+    "c2c3",
+    "b4b2",
+    "f3e4"
+   ]
+  },
+  "end_time": 1797963708,
+  "cp_loss": 277,
+  "accept_uci": [
+   "d8b8"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190473394084#58",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "29...Rh8",
+  "played_uci": "a8h8",
+  "best": "Qb3+",
+  "best_uci": "c3b3",
+  "fen_before": "r7/4k3/p1Q3p1/2PpP3/1P4P1/P1q5/8/1K1R4 b - - 0 29",
+  "eval_before": "+0.00",
+  "eval_after": "-7.42",
+  "opp_name": "villiannn",
+  "opening": "B12 Caro Kann Defense Advance Botvinnik Carls",
+  "url": "https://www.chess.com/game/live/190473394084",
+  "ply": 58,
+  "clk_before": 48.0,
+  "clk_bucket": "low_clock",
+  "pv_san": [
+   "Qb3+",
+   "Kc1",
+   "Qxa3+",
+   "Kc2",
+   "Qa2+",
+   "Kc3"
+  ],
+  "coach": {
+   "motif": "Missed Forcing Check",
+   "hint_idea": "Look for a forcing check with your Queen that disrupts the opponent's king or wins tempo.",
+   "why_bad": "Rh8 allowed a dangerous opponent check and swung the game (+0.00 → -7.42).",
+   "best_idea": "Qb3+ seizes the initiative with check.",
+   "pv_uci": [
+    "c3b3",
+    "b1c1",
+    "b3a3",
+    "c1c2",
+    "a3a2",
+    "c2c3"
+   ]
+  },
+  "end_time": 1797963708,
+  "cp_loss": 742,
+  "accept_uci": [
+   "c3b3"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190473394084#72",
+  "severity": "Blunder",
+  "phase": "Endgame",
+  "color": "black",
+  "move_tag": "36...Ke4",
+  "played_uci": "d3e4",
+  "best": "Ke3",
+  "best_uci": "d3e3",
+  "fen_before": "7r/5Q2/p2R2p1/2P1P3/1P4P1/P1qk4/8/1K6 b - - 10 36",
+  "eval_before": "+0.15",
+  "eval_after": "-5.09",
+  "opp_name": "villiannn",
+  "opening": "B12 Caro Kann Defense Advance Botvinnik Carls",
+  "url": "https://www.chess.com/game/live/190473394084",
+  "ply": 72,
+  "clk_before": 16.4,
+  "clk_bucket": "time_trouble",
+  "pv_san": [
+   "Ke3",
+   "Qf1",
+   "Qb3+",
+   "Kc1",
+   "Qxa3+",
+   "Kb1"
+  ],
+  "coach": {
+   "motif": "Endgame Precision",
+   "hint_idea": "In endgames, the King is a fighting piece — look for an active King step toward the center or key pawns.",
+   "why_bad": "Ke4 allowed a dangerous opponent check and swung the game (+0.15 → -5.09) under time trouble (0:15 left).",
+   "best_idea": "Ke3 maintains endgame control (eval stays +0.15).",
+   "pv_uci": [
+    "d3e3",
+    "f7f1",
+    "c3b3",
+    "b1c1",
+    "b3a3",
+    "c1b1"
+   ]
+  },
+  "end_time": 1797963708,
+  "cp_loss": 524,
+  "accept_uci": [
+   "d3e3"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190472826210#25",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "white",
+  "move_tag": "13.Nd2",
+  "played_uci": "f3d2",
+  "best": "Nd1",
+  "best_uci": "c3d1",
+  "fen_before": "r1bqk2r/3n1pb1/ppp1p2p/3pPnp1/3P4/2NQ1N1P/PPP1BPPB/R4RK1 w kq - 0 13",
+  "eval_before": "+1.09",
+  "eval_after": "-1.04",
+  "opp_name": "Eiphaekie",
+  "opening": "C00 French Defense Knight Variation",
+  "url": "https://www.chess.com/game/live/190472826210",
+  "ply": 25,
+  "clk_before": 159.4,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Nd1",
+   "a5",
+   "Qd2",
+   "Ba6",
+   "Bxa6",
+   "Rxa6"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Pause 3 seconds: look for the most purposeful Knight move to improve coordination or stop the opponent's threat.",
+   "why_bad": "Nd2 dropped ~2.1 pawns (+1.09 → -1.04) after moving in just 1.0s with 2:38 still on the clock.",
+   "best_idea": "Nd1 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "c3d1",
+    "a6a5",
+    "d3d2",
+    "c8a6",
+    "e2a6",
+    "a8a6"
+   ]
+  },
+  "end_time": 1797963341,
+  "cp_loss": 213,
+  "accept_uci": [
+   "c3d1"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190472826210#31",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "white",
+  "move_tag": "16.Qxf5",
+  "played_uci": "d3f5",
+  "best": "Nxd5",
+  "best_uci": "c3d5",
+  "fen_before": "r1b1k2r/3nqpb1/pp5p/2ppPpp1/3P4/2NQ3P/PPPN1PPB/R4RK1 w kq - 0 16",
+  "eval_before": "+3.31",
+  "eval_after": "+0.05",
+  "opp_name": "Eiphaekie",
+  "opening": "C00 French Defense Knight Variation",
+  "url": "https://www.chess.com/game/live/190472826210",
+  "ply": 31,
+  "clk_before": 150.1,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Nxd5",
+   "Qd8",
+   "e6",
+   "fxe6",
+   "Nc7+",
+   "Kf7"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Check forcing captures first — your Knight has an important capture to improve your position.",
+   "why_bad": "Qxf5 dropped ~3.3 pawns (+3.31 → +0.05) with plenty of time (2:26 left).",
+   "best_idea": "Nxd5 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "c3d5",
+    "e7d8",
+    "e5e6",
+    "f7e6",
+    "d5c7",
+    "e8f7"
+   ]
+  },
+  "end_time": 1797963341,
+  "cp_loss": 326,
+  "accept_uci": [
+   "c3d5"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190472826210#37",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "white",
+  "move_tag": "19.Rfe1",
+  "played_uci": "f1e1",
+  "best": "b4",
+  "best_uci": "b2b4",
+  "fen_before": "r1b2rk1/3n1pb1/pp5p/2qNP1p1/3pQ3/7P/PPPN1PPB/R4RK1 w - - 3 19",
+  "eval_before": "+5.46",
+  "eval_after": "+2.45",
+  "opp_name": "Eiphaekie",
+  "opening": "C00 French Defense Knight Variation",
+  "url": "https://www.chess.com/game/live/190472826210",
+  "ply": 37,
+  "clk_before": 122.4,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "b4",
+   "Bb7",
+   "bxc5",
+   "Nxc5",
+   "Ne7+",
+   "Kh8"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Pause 3 seconds: look for the most purposeful Pawn move to improve coordination or stop the opponent's threat.",
+   "why_bad": "Rfe1 dropped ~3.0 pawns (+5.46 → +2.45) with plenty of time (1:57 left).",
+   "best_idea": "b4 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "b2b4",
+    "c8b7",
+    "b4c5",
+    "d7c5",
+    "d5e7",
+    "g8h8"
+   ]
+  },
+  "end_time": 1797963341,
+  "cp_loss": 301,
+  "accept_uci": [
+   "b2b4",
+   "d2b3"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190472826210#43",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "white",
+  "move_tag": "22.Bxe5",
+  "played_uci": "h2e5",
+  "best": "Ne4",
+  "best_uci": "d2e4",
+  "fen_before": "r4rk1/1Q3p2/pp3b1p/2q1n1p1/3p4/7P/PPPN1PPB/R3R1K1 w - - 0 22",
+  "eval_before": "+4.78",
+  "eval_after": "+0.45",
+  "opp_name": "Eiphaekie",
+  "opening": "C00 French Defense Knight Variation",
+  "url": "https://www.chess.com/game/live/190472826210",
+  "ply": 43,
+  "clk_before": 101.6,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Ne4",
+   "Nf3+",
+   "gxf3",
+   "Qf5",
+   "Kg2",
+   "d3"
+  ],
+  "coach": {
+   "motif": "Hung Bishop",
+   "hint_idea": "Check undefended pieces before committing! Look for a safer Knight move that keeps everything protected.",
+   "why_bad": "Bxe5 left your Bishop on e5 vulnerable (+4.78 → +0.45) with plenty of time (1:36 left).",
+   "best_idea": "Ne4 keeps your pieces protected instead of leaving your Bishop on e5 vulnerable.",
+   "pv_uci": [
+    "d2e4",
+    "e5f3",
+    "g2f3",
+    "c5f5",
+    "g1g2",
+    "d4d3"
+   ]
+  },
+  "end_time": 1797963341,
+  "cp_loss": 433,
+  "accept_uci": [
+   "d2e4"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190472826210#57",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "white",
+  "move_tag": "29.Rxe8",
+  "played_uci": "e1e8",
+  "best": "h4",
+  "best_uci": "h3h4",
+  "fen_before": "4rr1k/8/pp3pQ1/6p1/3p4/7P/PqP2PP1/R3R1K1 w - - 2 29",
+  "eval_before": "+2.35",
+  "eval_after": "+0.14",
+  "opp_name": "Eiphaekie",
+  "opening": "C00 French Defense Knight Variation",
+  "url": "https://www.chess.com/game/live/190472826210",
+  "ply": 57,
+  "clk_before": 56.0,
+  "clk_bucket": "low_clock",
+  "pv_san": [
+   "h4",
+   "Qc3",
+   "Rxe8",
+   "Qxa1+",
+   "Kh2",
+   "Rxe8"
+  ],
+  "coach": {
+   "motif": "Hung Rook",
+   "hint_idea": "Check undefended pieces before committing! Look for a safer Pawn move that keeps everything protected.",
+   "why_bad": "Rxe8 left your Rook on a1 vulnerable (+2.35 → +0.14).",
+   "best_idea": "h4 keeps your pieces protected instead of leaving your Rook on a1 vulnerable.",
+   "pv_uci": [
+    "h3h4",
+    "b2c3",
+    "e1e8",
+    "c3a1",
+    "g1h2",
+    "f8e8"
+   ]
+  },
+  "end_time": 1797963341,
+  "cp_loss": 221,
+  "accept_uci": [
+   "h3h4",
+   "a1d1",
+   "g6h6"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190472826210#73",
+  "severity": "Blunder",
+  "phase": "Endgame",
+  "color": "white",
+  "move_tag": "37.Qd4",
+  "played_uci": "b6d4",
+  "best": "Qd8",
+  "best_uci": "b6d8",
+  "fen_before": "8/8/1Q3pk1/6p1/P7/7P/2qp1PPK/8 w - - 0 37",
+  "eval_before": "+0.00",
+  "eval_after": "-5.72",
+  "opp_name": "Eiphaekie",
+  "opening": "C00 French Defense Knight Variation",
+  "url": "https://www.chess.com/game/live/190472826210",
+  "ply": 73,
+  "clk_before": 18.5,
+  "clk_bucket": "time_trouble",
+  "pv_san": [
+   "Qd8",
+   "d1=Q",
+   "Qe8+",
+   "Kg7",
+   "Qe7+",
+   "Kg8"
+  ],
+  "coach": {
+   "motif": "Endgame Precision",
+   "hint_idea": "Endgame activity matters most: look for an active Queen move that restricts the opponent.",
+   "why_bad": "Qd4 allowed a dangerous opponent check and swung the game (+0.00 → -5.72) under time trouble (0:16 left).",
+   "best_idea": "Qd8 maintains endgame control (eval stays +0.00).",
+   "pv_uci": [
+    "b6d8",
+    "d2d1q",
+    "d8e8",
+    "g6g7",
+    "e8e7",
+    "g7g8"
+   ]
+  },
+  "end_time": 1797963341,
+  "cp_loss": 572,
+  "accept_uci": [
+   "b6d8"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190471801770#13",
+  "severity": "Blunder",
+  "phase": "Opening",
+  "color": "white",
+  "move_tag": "7.Nxd4",
+  "played_uci": "f3d4",
+  "best": "Na4",
+  "best_uci": "c3a4",
+  "fen_before": "r1bqk2r/pppp1ppp/2B5/2b5/3pP1n1/2N2N2/PPP2PPP/R1BQK2R w KQkq - 0 7",
+  "eval_before": "+2.98",
+  "eval_after": "-0.89",
+  "opp_name": "andalanpoolteknik",
+  "opening": "C48 Four Knights Game Spanish Variation Classical",
+  "url": "https://www.chess.com/game/live/190471801770",
+  "ply": 13,
+  "clk_before": 168.7,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Na4",
+   "Bb4+",
+   "c3",
+   "dxc3",
+   "bxc3",
+   "Ba5"
+  ],
+  "coach": {
+   "motif": "Missed Defensive Save",
+   "hint_idea": "Your Knight is under threat — rescue it to an active square or counter-attack.",
+   "why_bad": "Nxd4 dropped ~3.9 pawns (+2.98 → -0.89) after moving in just 3.4s with 2:45 still on the clock.",
+   "best_idea": "Na4 rescues the Knight while staying active.",
+   "pv_uci": [
+    "c3a4",
+    "c5b4",
+    "c2c3",
+    "d4c3",
+    "b2c3",
+    "b4a5"
+   ]
+  },
+  "end_time": 1797962755,
+  "cp_loss": 387,
+  "accept_uci": [
+   "c3a4"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190471801770#15",
+  "severity": "Mistake",
+  "phase": "Opening",
+  "color": "white",
+  "move_tag": "8.f3",
+  "played_uci": "f2f3",
+  "best": "Nce2",
+  "best_uci": "c3e2",
+  "fen_before": "r1bqk2r/ppp2ppp/2p5/2b5/3NP1n1/2N5/PPP2PPP/R1BQK2R w KQkq - 0 8",
+  "eval_before": "-0.48",
+  "eval_after": "-3.36",
+  "opp_name": "andalanpoolteknik",
+  "opening": "C48 Four Knights Game Spanish Variation Classical",
+  "url": "https://www.chess.com/game/live/190471801770",
+  "ply": 15,
+  "clk_before": 165.3,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Nce2",
+   "Qh4",
+   "g3",
+   "Qe7",
+   "h3",
+   "Nf6"
+  ],
+  "coach": {
+   "motif": "Opening Principle",
+   "hint_idea": "Focus on clean development & center control: find the most active Knight move.",
+   "why_bad": "f3 allowed a dangerous opponent check and swung the game (-0.48 → -3.36) with plenty of time (2:37 left).",
+   "best_idea": "Nce2 keeps smooth opening development and central control.",
+   "pv_uci": [
+    "c3e2",
+    "d8h4",
+    "g2g3",
+    "h4e7",
+    "h2h3",
+    "g4f6"
+   ]
+  },
+  "end_time": 1797962755,
+  "cp_loss": 288,
+  "accept_uci": [
+   "c3e2"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190471801770#23",
+  "severity": "Mistake",
+  "phase": "Opening",
+  "color": "white",
+  "move_tag": "12.Kd2",
+  "played_uci": "e1d2",
+  "best": "g3",
+  "best_uci": "g2g3",
+  "fen_before": "r1b2rk1/ppp2ppp/8/2pN4/3bP1Pq/8/PPP3PP/R1BQKR2 w Q - 2 12",
+  "eval_before": "-1.90",
+  "eval_after": "-4.47",
+  "opp_name": "andalanpoolteknik",
+  "opening": "C48 Four Knights Game Spanish Variation Classical",
+  "url": "https://www.chess.com/game/live/190471801770",
+  "ply": 23,
+  "clk_before": 135.8,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "g3",
+   "Qd8",
+   "Qf3",
+   "Re8",
+   "Qxf7+",
+   "Kh8"
+  ],
+  "coach": {
+   "motif": "Opening Principle",
+   "hint_idea": "Focus on clean development & center control: find the most active Pawn move.",
+   "why_bad": "Kd2 allowed a dangerous opponent check and swung the game (-1.90 → -4.47) with plenty of time (2:07 left).",
+   "best_idea": "g3 keeps smooth opening development and central control.",
+   "pv_uci": [
+    "g2g3",
+    "h4d8",
+    "d1f3",
+    "f8e8",
+    "f3f7",
+    "g8h8"
+   ]
+  },
+  "end_time": 1797962755,
+  "cp_loss": 257,
+  "accept_uci": [
+   "g2g3"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190471234840#26",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "13...Ke6",
+  "played_uci": "f7e6",
+  "best": "Ng4",
+  "best_uci": "f6g4",
+  "fen_before": "r1b4r/1p2bkp1/2nq1n1p/p2p4/3Pp2N/1BP1B3/PP3PPP/R2QK2R b KQ - 3 13",
+  "eval_before": "+4.33",
+  "eval_after": "+1.84",
+  "opp_name": "andalanpoolteknik",
+  "opening": "B10 Caro Kann Defense",
+  "url": "https://www.chess.com/game/live/190471234840",
+  "ply": 26,
+  "clk_before": 161.0,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Ng4",
+   "h3",
+   "Nxe3",
+   "fxe3",
+   "Bxh4+",
+   "Kd2"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Pause 3 seconds: look for the most purposeful Knight move to improve coordination or stop the opponent's threat.",
+   "why_bad": "Ke6 allowed a dangerous opponent check and swung the game (+4.33 → +1.84) with plenty of time (2:36 left).",
+   "best_idea": "Ng4 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "f6g4",
+    "h2h3",
+    "g4e3",
+    "f2e3",
+    "e7h4",
+    "e1d2"
+   ]
+  },
+  "end_time": 1797962371,
+  "cp_loss": 249,
+  "accept_uci": [
+   "f6g4",
+   "a5a4",
+   "g7g5"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190465294640#31",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "white",
+  "move_tag": "16.Nc3",
+  "played_uci": "b5c3",
+  "best": "Bf1",
+  "best_uci": "g2f1",
+  "fen_before": "1rr3k1/p3qpbp/bpn1p1p1/1N1p4/3P4/1Q3NP1/PPP2PBP/2KR2R1 w - - 4 16",
+  "eval_before": "-2.49",
+  "eval_after": "-5.01",
+  "opp_name": "Monsterfighter03",
+  "opening": "A04 Reti Opening Kingside Fianchetto Variation",
+  "url": "https://www.chess.com/game/live/190465294640",
+  "ply": 31,
+  "clk_before": 160.1,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Bf1",
+   "Bxb5",
+   "Bxb5",
+   "Na5",
+   "Qe3",
+   "Rc7"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Pause 3 seconds: look for the most purposeful Bishop move to improve coordination or stop the opponent's threat.",
+   "why_bad": "Nc3 allowed a dangerous opponent check and swung the game (-2.49 → -5.01) after moving in just 2.3s with 2:38 still on the clock.",
+   "best_idea": "Bf1 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "g2f1",
+    "a6b5",
+    "f1b5",
+    "c6a5",
+    "b3e3",
+    "c8c7"
+   ]
+  },
+  "end_time": 1797958799,
+  "cp_loss": 252,
+  "accept_uci": [
+   "g2f1"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190464669264#16",
+  "severity": "Mistake",
+  "phase": "Opening",
+  "color": "black",
+  "move_tag": "8...Nxd4",
+  "played_uci": "c6d4",
+  "best": "Nb4",
+  "best_uci": "c6b4",
+  "fen_before": "r2qkb1r/ppp1pppp/2n2n2/8/3P4/2NBBQ2/PPP3PP/R3K2R b KQkq - 0 8",
+  "eval_before": "-0.36",
+  "eval_after": "-2.54",
+  "opp_name": "65x555Mick",
+  "opening": "B00 Nimzowitsch Defense Scandinavian Bogoljubov Variation",
+  "url": "https://www.chess.com/game/live/190464669264",
+  "ply": 16,
+  "clk_before": 169.1,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Nb4",
+   "O-O-O",
+   "c6",
+   "Rhf1",
+   "e6",
+   "g4"
+  ],
+  "coach": {
+   "motif": "Missed Defensive Save",
+   "hint_idea": "Your Knight is under threat — rescue it to an active square or counter-attack.",
+   "why_bad": "Nxd4 allowed a dangerous opponent check and swung the game (-0.36 → -2.54) after moving in just 3.4s with 2:46 still on the clock.",
+   "best_idea": "Nb4 rescues the Knight while staying active.",
+   "pv_uci": [
+    "c6b4",
+    "e1c1",
+    "c7c6",
+    "h1f1",
+    "e7e6",
+    "g2g4"
+   ]
+  },
+  "end_time": 1797958459,
+  "cp_loss": 218,
+  "accept_uci": [
+   "c6b4",
+   "d8d7",
+   "e7e6"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190464669264#20",
+  "severity": "Mistake",
+  "phase": "Opening",
+  "color": "black",
+  "move_tag": "10...Ng4",
+  "played_uci": "f6g4",
+  "best": "e5",
+  "best_uci": "e7e5",
+  "fen_before": "1r1qkb1r/Q1p1pppp/5n2/8/3n4/2NBB3/PPP3PP/R3K2R b KQk - 0 10",
+  "eval_before": "-2.68",
+  "eval_after": "-4.93",
+  "opp_name": "65x555Mick",
+  "opening": "B00 Nimzowitsch Defense Scandinavian Bogoljubov Variation",
+  "url": "https://www.chess.com/game/live/190464669264",
+  "ply": 20,
+  "clk_before": 160.9,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "e5",
+   "Bxd4",
+   "exd4",
+   "O-O-O",
+   "Be7",
+   "Bb5+"
+  ],
+  "coach": {
+   "motif": "Opening Principle",
+   "hint_idea": "Focus on clean development & center control: find the most active Pawn move.",
+   "why_bad": "Ng4 allowed a dangerous opponent check and swung the game (-2.68 → -4.93) with plenty of time (2:29 left).",
+   "best_idea": "e5 keeps smooth opening development and central control.",
+   "pv_uci": [
+    "e7e5",
+    "e3d4",
+    "e5d4",
+    "e1c1",
+    "f8e7",
+    "d3b5"
+   ]
+  },
+  "end_time": 1797958459,
+  "cp_loss": 225,
+  "accept_uci": [
+   "e7e5"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190464669264#24",
+  "severity": "Mistake",
+  "phase": "Opening",
+  "color": "black",
+  "move_tag": "12...Nf6",
+  "played_uci": "g4f6",
+  "best": "Ra8",
+  "best_uci": "b8a8",
+  "fen_before": "1r1qkb1r/Q1p2ppp/8/4p3/3n2n1/2NB3P/PPP3P1/R3K1BR b KQk - 0 12",
+  "eval_before": "-0.52",
+  "eval_after": "-3.07",
+  "opp_name": "65x555Mick",
+  "opening": "B00 Nimzowitsch Defense Scandinavian Bogoljubov Variation",
+  "url": "https://www.chess.com/game/live/190464669264",
+  "ply": 24,
+  "clk_before": 141.4,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Ra8",
+   "Qb7",
+   "Rb8",
+   "Qe4",
+   "Qh4+",
+   "Kf1"
+  ],
+  "coach": {
+   "motif": "Missed Defensive Save",
+   "hint_idea": "Your Rook is under threat — rescue it to an active square or counter-attack.",
+   "why_bad": "Nf6 allowed a dangerous opponent check and swung the game (-0.52 → -3.07) with plenty of time (2:12 left).",
+   "best_idea": "Ra8 rescues the Rook while staying active.",
+   "pv_uci": [
+    "b8a8",
+    "a7b7",
+    "a8b8",
+    "b7e4",
+    "d8h4",
+    "e1f1"
+   ]
+  },
+  "end_time": 1797958459,
+  "cp_loss": 255,
+  "accept_uci": [
+   "b8a8"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190464669264#28",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "14...Qb8",
+  "played_uci": "d8b8",
+  "best": "Bc5",
+  "best_uci": "f8c5",
+  "fen_before": "r2qkb1r/1Qp2ppp/5n2/4p3/3n4/2NB3P/PPP3P1/2KR2BR b k - 4 14",
+  "eval_before": "-1.55",
+  "eval_after": "-4.05",
+  "opp_name": "65x555Mick",
+  "opening": "B00 Nimzowitsch Defense Scandinavian Bogoljubov Variation",
+  "url": "https://www.chess.com/game/live/190464669264",
+  "ply": 28,
+  "clk_before": 102.7,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Bc5",
+   "Bb5+",
+   "Kf8",
+   "Bxd4",
+   "Bxd4",
+   "Qf3"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Pause 3 seconds: look for the most purposeful Bishop move to improve coordination or stop the opponent's threat.",
+   "why_bad": "Qb8 allowed a dangerous opponent check and swung the game (-1.55 → -4.05) with plenty of time (1:33 left).",
+   "best_idea": "Bc5 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "f8c5",
+    "d3b5",
+    "e8f8",
+    "g1d4",
+    "c5d4",
+    "b7f3"
+   ]
+  },
+  "end_time": 1797958459,
+  "cp_loss": 250,
+  "accept_uci": [
+   "f8c5"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190464334496#19",
+  "severity": "Mistake",
+  "phase": "Opening",
+  "color": "white",
+  "move_tag": "10.Nh4",
+  "played_uci": "f3h4",
+  "best": "dxc5",
+  "best_uci": "d4c5",
+  "fen_before": "r3kb1r/pp1q1ppp/2n1p1b1/1BppPnB1/3P4/2N2N2/PPP1QPPP/R3K2R w KQkq - 2 10",
+  "eval_before": "-0.96",
+  "eval_after": "-3.71",
+  "opp_name": "CatchySlim",
+  "opening": "B01 Scandinavian Defense",
+  "url": "https://www.chess.com/game/live/190464334496",
+  "ply": 19,
+  "clk_before": 166.9,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "dxc5",
+   "Bh5",
+   "O-O-O",
+   "Bxc5",
+   "Na4",
+   "Be7"
+  ],
+  "coach": {
+   "motif": "Opening Principle",
+   "hint_idea": "In the opening, check central captures first — look at what your Pawn can capture.",
+   "why_bad": "Nh4 dropped ~2.8 pawns (-0.96 → -3.71) with plenty of time (2:40 left).",
+   "best_idea": "dxc5 keeps smooth opening development and central control.",
+   "pv_uci": [
+    "d4c5",
+    "g6h5",
+    "e1c1",
+    "f8c5",
+    "c3a4",
+    "c5e7"
+   ]
+  },
+  "end_time": 1797958092,
+  "cp_loss": 275,
+  "accept_uci": [
+   "d4c5"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190464004492#16",
+  "severity": "Mistake",
+  "phase": "Opening",
+  "color": "black",
+  "move_tag": "8...c4",
+  "played_uci": "c5c4",
+  "best": "Qb6",
+  "best_uci": "d8b6",
+  "fen_before": "r2qkbnr/pp3ppp/2n1p3/2ppP3/3P4/2P1BQ1P/PP3PP1/RN2KB1R b KQkq - 0 8",
+  "eval_before": "+1.11",
+  "eval_after": "-1.34",
+  "opp_name": "just-chess2100",
+  "opening": "B12 Caro Kann Defense Advance Botvinnik Carls",
+  "url": "https://www.chess.com/game/live/190464004492",
+  "ply": 16,
+  "clk_before": 175.5,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Qb6",
+   "Qe2",
+   "cxd4",
+   "cxd4",
+   "Nxd4",
+   "Qd2"
+  ],
+  "coach": {
+   "motif": "Opening Principle",
+   "hint_idea": "Focus on clean development & center control: find the most active Queen move.",
+   "why_bad": "c4 allowed a dangerous opponent check and swung the game (+1.11 → -1.34) after moving in just 0.7s with 2:55 still on the clock.",
+   "best_idea": "Qb6 keeps smooth opening development and central control.",
+   "pv_uci": [
+    "d8b6",
+    "f3e2",
+    "c5d4",
+    "c3d4",
+    "c6d4",
+    "e2d2"
+   ]
+  },
+  "end_time": 1797957877,
+  "cp_loss": 245,
+  "accept_uci": [
+   "d8b6",
+   "c5d4",
+   "a7a6"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190464004492#36",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "18...Nb4",
+  "played_uci": "c6b4",
+  "best": "Qxc1+",
+  "best_uci": "a3c1",
+  "fen_before": "r4rk1/pR2bppp/2n3n1/3QP3/3P4/q3B2P/P2NBPP1/2R3K1 b - - 0 18",
+  "eval_before": "+2.56",
+  "eval_after": "-3.65",
+  "opp_name": "just-chess2100",
+  "opening": "B12 Caro Kann Defense Advance Botvinnik Carls",
+  "url": "https://www.chess.com/game/live/190464004492",
+  "ply": 36,
+  "clk_before": 121.4,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Qxc1+",
+   "Kh2",
+   "Qc3",
+   "Qe4",
+   "Na5",
+   "Rb5"
+  ],
+  "coach": {
+   "motif": "Missed Forcing Tactic",
+   "hint_idea": "Use the 'Checks & Captures' scan: your Queen has a forcing checking capture.",
+   "why_bad": "Nb4 allowed a dangerous opponent check and swung the game (+2.56 → -3.65) with plenty of time (1:51 left).",
+   "best_idea": "Qxc1+ wins material with check, leaving your opponent no time to react.",
+   "pv_uci": [
+    "a3c1",
+    "g1h2",
+    "c1c3",
+    "d5e4",
+    "c6a5",
+    "b7b5"
+   ]
+  },
+  "end_time": 1797957877,
+  "cp_loss": 621,
+  "accept_uci": [
+   "a3c1"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190463313790#55",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "white",
+  "move_tag": "28.Kf3",
+  "played_uci": "f2f3",
+  "best": "Rh3",
+  "best_uci": "a3h3",
+  "fen_before": "8/8/1pk4p/p1p1p3/4P1r1/R7/PPP2K1P/8 w - - 2 28",
+  "eval_before": "-0.19",
+  "eval_after": "-2.48",
+  "opp_name": "reddragon09",
+  "opening": "C62 Ruy Lopez Opening Old Steinitz Defense",
+  "url": "https://www.chess.com/game/live/190463313790",
+  "ply": 55,
+  "clk_before": 123.9,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Rh3",
+   "Rxe4",
+   "Rxh6+",
+   "Kb5",
+   "h4",
+   "Rc4"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Pause 3 seconds: look for the most purposeful Rook move to improve coordination or stop the opponent's threat.",
+   "why_bad": "Kf3 allowed a dangerous opponent check and swung the game (-0.19 → -2.48) after moving in just 3.9s with 2:00 still on the clock.",
+   "best_idea": "Rh3 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "a3h3",
+    "g4e4",
+    "h3h6",
+    "c6b5",
+    "h2h4",
+    "e4c4"
+   ]
+  },
+  "end_time": 1797957692,
+  "cp_loss": 229,
+  "accept_uci": [
+   "a3h3"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190462545826#23",
+  "severity": "Blunder",
+  "phase": "Opening",
+  "color": "white",
+  "move_tag": "12.Bxh6",
+  "played_uci": "g5h6",
+  "best": "Nxe7+",
+  "best_uci": "f5e7",
+  "fen_before": "r2q1rk1/2pbbpp1/p1pp1n1p/5NB1/4P3/2N2Q2/PPP2PPP/R4RK1 w - - 0 12",
+  "eval_before": "+0.81",
+  "eval_after": "-2.51",
+  "opp_name": "BekaKamberi",
+  "opening": "C48 Four Knights Game Spanish Variation...5.d4 exd4",
+  "url": "https://www.chess.com/game/live/190462545826",
+  "ply": 23,
+  "clk_before": 166.1,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Nxe7+",
+   "Qxe7",
+   "Bxf6",
+   "Qxf6",
+   "Qxf6",
+   "gxf6"
+  ],
+  "coach": {
+   "motif": "Missed Forcing Tactic",
+   "hint_idea": "Use the 'Checks & Captures' scan: your Knight has a forcing checking capture.",
+   "why_bad": "Bxh6 dropped ~3.3 pawns (+0.81 → -2.51) with plenty of time (2:37 left).",
+   "best_idea": "Nxe7+ wins material with check, leaving your opponent no time to react.",
+   "pv_uci": [
+    "f5e7",
+    "d8e7",
+    "g5f6",
+    "e7f6",
+    "f3f6",
+    "g7f6"
+   ]
+  },
+  "end_time": 1797957188,
+  "cp_loss": 332,
+  "accept_uci": [
+   "f5e7"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190462545826#25",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "white",
+  "move_tag": "13.Nxh6+",
+  "played_uci": "f5h6",
+  "best": "Qg3+",
+  "best_uci": "f3g3",
+  "fen_before": "r2q1rk1/2pbbp2/p1pp1n1p/5N2/4P3/2N2Q2/PPP2PPP/R4RK1 w - - 0 13",
+  "eval_before": "+5.14",
+  "eval_after": "-2.16",
+  "opp_name": "BekaKamberi",
+  "opening": "C48 Four Knights Game Spanish Variation...5.d4 exd4",
+  "url": "https://www.chess.com/game/live/190462545826",
+  "ply": 25,
+  "clk_before": 156.7,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Qg3+",
+   "Ng4",
+   "Qxg4+",
+   "Bg5",
+   "f4",
+   "Bxf5"
+  ],
+  "coach": {
+   "motif": "Missed Forcing Check",
+   "hint_idea": "Look for a forcing check with your Queen that disrupts the opponent's king or wins tempo.",
+   "why_bad": "Nxh6+ dropped ~7.3 pawns (+5.14 → -2.16) with plenty of time (2:31 left).",
+   "best_idea": "Qg3+ seizes the initiative with check.",
+   "pv_uci": [
+    "f3g3",
+    "f6g4",
+    "g3g4",
+    "e7g5",
+    "f2f4",
+    "d7f5"
+   ]
+  },
+  "end_time": 1797957188,
+  "cp_loss": 730,
+  "accept_uci": [
+   "f3g3"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190330984066#56",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "28...Rd7",
+  "played_uci": "d8d7",
+  "best": "Be5",
+  "best_uci": "g3e5",
+  "fen_before": "3r1rk1/1p3pp1/p2q2np/2p2R2/2PpB1Q1/3P2bP/PP1B2P1/5R1K b - - 5 28",
+  "eval_before": "-1.24",
+  "eval_after": "-4.94",
+  "opp_name": "llcooljake7",
+  "opening": "B10 Caro Kann Defense",
+  "url": "https://www.chess.com/game/live/190330984066",
+  "ply": 56,
+  "clk_before": 17.6,
+  "clk_bucket": "time_trouble",
+  "pv_san": [
+   "Be5",
+   "Bd5",
+   "Ne7",
+   "Bxf7+",
+   "Kh8",
+   "R5f2"
+  ],
+  "coach": {
+   "motif": "Missed Defensive Save",
+   "hint_idea": "Your Bishop is under threat — rescue it to an active square or counter-attack.",
+   "why_bad": "Rd7 dropped ~3.7 pawns (-1.24 → -4.94) under time trouble (0:16 left).",
+   "best_idea": "Be5 rescues the Bishop while staying active.",
+   "pv_uci": [
+    "g3e5",
+    "e4d5",
+    "g6e7",
+    "d5f7",
+    "g8h8",
+    "f5f2"
+   ]
+  },
+  "end_time": 1797853995,
+  "cp_loss": 370,
+  "accept_uci": [
+   "g3e5",
+   "d6c7"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190330984066#58",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "29...Be5",
+  "played_uci": "g3e5",
+  "best": "Re7",
+  "best_uci": "d7e7",
+  "fen_before": "5rk1/1p1r1pp1/p2q2np/2p4R/2PpB1Q1/3P2bP/PP1B2P1/5R1K b - - 7 29",
+  "eval_before": "-0.82",
+  "eval_after": "-3.17",
+  "opp_name": "llcooljake7",
+  "opening": "B10 Caro Kann Defense",
+  "url": "https://www.chess.com/game/live/190330984066",
+  "ply": 58,
+  "clk_before": 15.8,
+  "clk_bucket": "time_trouble",
+  "pv_san": [
+   "Re7",
+   "b4",
+   "b6",
+   "Rhf5",
+   "a5",
+   "bxc5"
+  ],
+  "coach": {
+   "motif": "Missed Defensive Save",
+   "hint_idea": "Your Rook is under threat — rescue it to an active square or counter-attack.",
+   "why_bad": "Be5 dropped ~2.4 pawns (-0.82 → -3.17) under time trouble (0:12 left).",
+   "best_idea": "Re7 rescues the Rook while staying active.",
+   "pv_uci": [
+    "d7e7",
+    "b2b4",
+    "b7b6",
+    "h5f5",
+    "a6a5",
+    "b4c5"
+   ]
+  },
+  "end_time": 1797853995,
+  "cp_loss": 235,
+  "accept_uci": [
+   "d7e7",
+   "d7d8"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190330984066#64",
+  "severity": "Mistake",
+  "phase": "Endgame",
+  "color": "black",
+  "move_tag": "32...f5",
+  "played_uci": "f7f5",
+  "best": "Re7",
+  "best_uci": "d7e7",
+  "fen_before": "5r2/1p1r1pk1/p2q2n1/2p1b2R/2PpB1Q1/3P3P/PP4P1/5R1K b - - 2 32",
+  "eval_before": "+0.87",
+  "eval_after": "-1.23",
+  "opp_name": "llcooljake7",
+  "opening": "B10 Caro Kann Defense",
+  "url": "https://www.chess.com/game/live/190330984066",
+  "ply": 64,
+  "clk_before": 7.2,
+  "clk_bucket": "time_trouble",
+  "pv_san": [
+   "Re7",
+   "Rg5",
+   "Re6",
+   "h4",
+   "Rh8",
+   "g3"
+  ],
+  "coach": {
+   "motif": "Hung Pawn",
+   "hint_idea": "One of your pieces is loose or under threat — check all attacked pieces before moving your Rook.",
+   "why_bad": "f5 left your Pawn on f5 vulnerable (+0.87 → -1.23) under time trouble (0:03 left).",
+   "best_idea": "Re7 keeps your pieces protected instead of leaving your Pawn on f5 vulnerable.",
+   "pv_uci": [
+    "d7e7",
+    "h5g5",
+    "e7e6",
+    "h3h4",
+    "f8h8",
+    "g2g3"
+   ]
+  },
+  "end_time": 1797853995,
+  "cp_loss": 210,
+  "accept_uci": [
+   "d7e7",
+   "d7c7"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190289785132#14",
+  "severity": "Blunder",
+  "phase": "Opening",
+  "color": "black",
+  "move_tag": "7...a6",
+  "played_uci": "a7a6",
+  "best": "e6",
+  "best_uci": "e7e6",
+  "fen_before": "r3kbnr/pp2pppp/1qn5/1B1p4/3P1Pb1/2N2N2/PPP3PP/R1BQK2R b KQkq - 4 7",
+  "eval_before": "+0.82",
+  "eval_after": "-2.25",
+  "opp_name": "Luizbecker1104",
+  "opening": "B10 Caro Kann Defense",
+  "url": "https://www.chess.com/game/live/190289785132",
+  "ply": 14,
+  "clk_before": 175.8,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "e6",
+   "a4",
+   "Bxf3",
+   "Qxf3",
+   "Qxd4",
+   "Be3"
+  ],
+  "coach": {
+   "motif": "Opening Principle",
+   "hint_idea": "Focus on clean development & center control: find the most active Pawn move.",
+   "why_bad": "a6 allowed a dangerous opponent check and swung the game (+0.82 → -2.25) with plenty of time (2:51 left).",
+   "best_idea": "e6 keeps smooth opening development and central control.",
+   "pv_uci": [
+    "e7e6",
+    "a2a4",
+    "g4f3",
+    "d1f3",
+    "b6d4",
+    "c1e3"
+   ]
+  },
+  "end_time": 1797810612,
+  "cp_loss": 307,
+  "accept_uci": [
+   "e7e6",
+   "g8f6"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190289785132#32",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "16...Rxc2",
+  "played_uci": "a2c2",
+  "best": "O-O",
+  "best_uci": "e8g8",
+  "fen_before": "4k2r/5ppp/2p1pn2/1p1pN3/3P1Pb1/2P5/r1P3PP/1RB2RK1 b k - 1 16",
+  "eval_before": "+2.28",
+  "eval_after": "+0.11",
+  "opp_name": "Luizbecker1104",
+  "opening": "B10 Caro Kann Defense",
+  "url": "https://www.chess.com/game/live/190289785132",
+  "ply": 32,
+  "clk_before": 148.7,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "O-O",
+   "h3",
+   "Be2",
+   "Re1",
+   "Ne4",
+   "Nxc6"
+  ],
+  "coach": {
+   "motif": "King Safety",
+   "hint_idea": "Your King is still in the center — prioritize castling before starting side attacks.",
+   "why_bad": "Rxc2 dropped ~2.2 pawns (+2.28 → +0.11) with plenty of time (2:15 left).",
+   "best_idea": "O-O gets your King to safety and connects your rooks.",
+   "pv_uci": [
+    "e8g8",
+    "h2h3",
+    "g4e2",
+    "f1e1",
+    "f6e4",
+    "e5c6"
+   ]
+  },
+  "end_time": 1797810612,
+  "cp_loss": 217,
+  "accept_uci": [
+   "e8g8",
+   "h7h5"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190289545984#27",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "white",
+  "move_tag": "14.c3",
+  "played_uci": "c2c3",
+  "best": "Nxb4",
+  "best_uci": "d5b4",
+  "fen_before": "r3k2r/ppp2pp1/2n4p/1B1NP3/1b6/5P2/PPP2P1P/R3K2R w KQkq - 1 14",
+  "eval_before": "+5.78",
+  "eval_after": "+1.96",
+  "opp_name": "darioezequiel90",
+  "opening": "C41 Philidor Defense",
+  "url": "https://www.chess.com/game/live/190289545984",
+  "ply": 27,
+  "clk_before": 157.2,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Nxb4",
+   "O-O",
+   "Bxc6",
+   "bxc6",
+   "Nd3",
+   "f6"
+  ],
+  "coach": {
+   "motif": "Missed Free Bishop",
+   "hint_idea": "Scan all captures before playing a quiet move — can your Knight win an opponent's Bishop?",
+   "why_bad": "c3 allowed a dangerous opponent check and swung the game (+5.78 → +1.96) after moving in just 2.2s with 2:35 still on the clock.",
+   "best_idea": "Nxb4 wins the Bishop on b4 directly.",
+   "pv_uci": [
+    "d5b4",
+    "e8g8",
+    "b5c6",
+    "b7c6",
+    "b4d3",
+    "f7f6"
+   ]
+  },
+  "end_time": 1797810291,
+  "cp_loss": 382,
+  "accept_uci": [
+   "d5b4"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190289545984#49",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "white",
+  "move_tag": "25.R1d2",
+  "played_uci": "d1d2",
+  "best": "Rc4",
+  "best_uci": "d4c4",
+  "fen_before": "8/4bp2/2p1k1pp/4P3/1P1R1P2/8/5r1P/1K1R4 w - - 0 25",
+  "eval_before": "+3.17",
+  "eval_after": "+0.12",
+  "opp_name": "darioezequiel90",
+  "opening": "C41 Philidor Defense",
+  "url": "https://www.chess.com/game/live/190289545984",
+  "ply": 49,
+  "clk_before": 130.9,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Rc4",
+   "Kf5",
+   "Rd7",
+   "Ke6",
+   "Rdd4",
+   "Kf5"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Pause 3 seconds: look for the most purposeful Rook move to improve coordination or stop the opponent's threat.",
+   "why_bad": "R1d2 allowed a dangerous opponent check and swung the game (+3.17 → +0.12) after moving in just 4.0s with 2:07 still on the clock.",
+   "best_idea": "Rc4 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "d4c4",
+    "e6f5",
+    "d1d7",
+    "f5e6",
+    "d7d4",
+    "e6f5"
+   ]
+  },
+  "end_time": 1797810291,
+  "cp_loss": 305,
+  "accept_uci": [
+   "d4c4",
+   "d1c1"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190289545984#53",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "white",
+  "move_tag": "27.R2d3",
+  "played_uci": "d2d3",
+  "best": "Rc2",
+  "best_uci": "d2c2",
+  "fen_before": "8/4bp2/2p1k1pp/4P3/1P1R1P2/5r2/1K1R3P/8 w - - 4 27",
+  "eval_before": "+4.23",
+  "eval_after": "+0.64",
+  "opp_name": "darioezequiel90",
+  "opening": "C41 Philidor Defense",
+  "url": "https://www.chess.com/game/live/190289545984",
+  "ply": 53,
+  "clk_before": 125.5,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Rc2",
+   "f6",
+   "Rxc6+",
+   "Kf5",
+   "e6",
+   "Rh3"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Pause 3 seconds: look for the most purposeful Rook move to improve coordination or stop the opponent's threat.",
+   "why_bad": "R2d3 allowed a dangerous opponent check and swung the game (+4.23 → +0.64) after moving in just 3.0s with 2:02 still on the clock.",
+   "best_idea": "Rc2 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "d2c2",
+    "f7f6",
+    "c2c6",
+    "e6f5",
+    "e5e6",
+    "f3h3"
+   ]
+  },
+  "end_time": 1797810291,
+  "cp_loss": 359,
+  "accept_uci": [
+   "d2c2",
+   "d4c4"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190289545984#55",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "white",
+  "move_tag": "28.Rd2",
+  "played_uci": "d3d2",
+  "best": "Kb3",
+  "best_uci": "b2b3",
+  "fen_before": "8/4bp2/2p1k1pp/4P3/1P1R1P2/3R4/1K3r1P/8 w - - 6 28",
+  "eval_before": "+2.81",
+  "eval_after": "+0.27",
+  "opp_name": "darioezequiel90",
+  "opening": "C41 Philidor Defense",
+  "url": "https://www.chess.com/game/live/190289545984",
+  "ply": 55,
+  "clk_before": 122.5,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Kb3",
+   "c5",
+   "Rc4",
+   "cxb4",
+   "Rc6+",
+   "Kf5"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Pause 3 seconds: look for the most purposeful King move to improve coordination or stop the opponent's threat.",
+   "why_bad": "Rd2 allowed a dangerous opponent check and swung the game (+2.81 → +0.27) after moving in just 0.8s with 2:02 still on the clock.",
+   "best_idea": "Kb3 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "b2b3",
+    "c6c5",
+    "d4c4",
+    "c5b4",
+    "c4c6",
+    "e6f5"
+   ]
+  },
+  "end_time": 1797810291,
+  "cp_loss": 254,
+  "accept_uci": [
+   "b2b3"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190258592510#38",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "19...Nc5",
+  "played_uci": "d7c5",
+  "best": "dxc4",
+  "best_uci": "d5c4",
+  "fen_before": "r1r3k1/pp1nqppp/5n2/1P1p4/2P5/2NBP3/5PPP/2RQR1K1 b - - 0 19",
+  "eval_before": "+0.65",
+  "eval_after": "-1.63",
+  "opp_name": "Raise1621",
+  "opening": "A00 Polish Opening",
+  "url": "https://www.chess.com/game/live/190258592510",
+  "ply": 38,
+  "clk_before": 137.4,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "dxc4",
+   "Be2",
+   "Ne5",
+   "Qc2",
+   "Rd8",
+   "Ra1"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Check forcing captures first — your Pawn has an important capture to improve your position.",
+   "why_bad": "Nc5 allowed a dangerous opponent check and swung the game (+0.65 → -1.63) with plenty of time (2:13 left).",
+   "best_idea": "dxc4 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "d5c4",
+    "d3e2",
+    "d7e5",
+    "d1c2",
+    "c8d8",
+    "c1a1"
+   ]
+  },
+  "end_time": 1797786816,
+  "cp_loss": 228,
+  "accept_uci": [
+   "d5c4"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190258592510#46",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "23...Qa3",
+  "played_uci": "e7a3",
+  "best": "Qd6",
+  "best_uci": "e7d6",
+  "fen_before": "r5k1/pp2qppp/8/1P1P4/8/3QP3/5PPP/2R3K1 b - - 0 23",
+  "eval_before": "-2.18",
+  "eval_after": "-7.75",
+  "opp_name": "Raise1621",
+  "opening": "A00 Polish Opening",
+  "url": "https://www.chess.com/game/live/190258592510",
+  "ply": 46,
+  "clk_before": 122.3,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Qd6",
+   "e4",
+   "a6",
+   "bxa6",
+   "Qxa6",
+   "Qd4"
+  ],
+  "coach": {
+   "motif": "Hung Queen",
+   "hint_idea": "Check undefended pieces before committing! Look for a safer Queen move that keeps everything protected.",
+   "why_bad": "Qa3 left your Queen on a3 vulnerable (-2.18 → -7.75) after moving in just 2.2s with 2:00 still on the clock.",
+   "best_idea": "Qd6 keeps your pieces protected instead of leaving your Queen on a3 vulnerable.",
+   "pv_uci": [
+    "e7d6",
+    "e3e4",
+    "a7a6",
+    "b5a6",
+    "d6a6",
+    "d3d4"
+   ]
+  },
+  "end_time": 1797786816,
+  "cp_loss": 557,
+  "accept_uci": [
+   "e7d6"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190257991626#28",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "14...Qc6",
+  "played_uci": "d6c6",
+  "best": "Rxe5",
+  "best_uci": "e8e5",
+  "fen_before": "r3r1k1/ppp2ppp/3q1n2/3pP3/8/P1BQP2P/1P3PP1/R3K2R b KQ - 0 14",
+  "eval_before": "-1.24",
+  "eval_after": "-4.55",
+  "opp_name": "karaaslan1979",
+  "opening": "A00 Saragossa Opening",
+  "url": "https://www.chess.com/game/live/190257991626",
+  "ply": 28,
+  "clk_before": 151.1,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Rxe5",
+   "Bxe5",
+   "Qxe5",
+   "Qb3",
+   "Rb8",
+   "O-O"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Check forcing captures first — your Rook has an important capture to improve your position.",
+   "why_bad": "Qc6 allowed a dangerous opponent check and swung the game (-1.24 → -4.55) with plenty of time (2:14 left).",
+   "best_idea": "Rxe5 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "e8e5",
+    "c3e5",
+    "d6e5",
+    "d3b3",
+    "a8b8",
+    "e1g1"
+   ]
+  },
+  "end_time": 1797786652,
+  "cp_loss": 331,
+  "accept_uci": [
+   "e8e5"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190244517786#34",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "17...Nf5",
+  "played_uci": "e7f5",
+  "best": "hxg5",
+  "best_uci": "h6g5",
+  "fen_before": "r3r1k1/pp1nnpp1/1q2p2p/3p2P1/1P1P4/2PB1Q1P/P2N1P2/R3R1K1 b - - 0 17",
+  "eval_before": "+1.17",
+  "eval_after": "-1.63",
+  "opp_name": "Darkhan135",
+  "opening": "B13 Caro Kann Defense Exchange Variation...5.c3 Nf6",
+  "url": "https://www.chess.com/game/live/190244517786",
+  "ply": 34,
+  "clk_before": 157.6,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "hxg5",
+   "Qe3",
+   "Qc7",
+   "Nf3",
+   "Nf8",
+   "Nxg5"
+  ],
+  "coach": {
+   "motif": "Hung Knight",
+   "hint_idea": "Before leaving your Knight loose, check captures first — there is a strong capture available.",
+   "why_bad": "Nf5 left your Knight on f5 vulnerable (+1.17 → -1.63) after moving in just 3.4s with 2:34 still on the clock.",
+   "best_idea": "hxg5 keeps your pieces protected instead of leaving your Knight on f5 vulnerable.",
+   "pv_uci": [
+    "h6g5",
+    "f3e3",
+    "b6c7",
+    "d2f3",
+    "d7f8",
+    "f3g5"
+   ]
+  },
+  "end_time": 1797777909,
+  "cp_loss": 280,
+  "accept_uci": [
+   "h6g5",
+   "a8c8"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190244517786#44",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "22...g6",
+  "played_uci": "g7g6",
+  "best": "Qg6+",
+  "best_uci": "h6g6",
+  "fen_before": "r4nk1/pp3pp1/7q/3p1Q2/1P1P4/2P1R2P/P2N1P2/6K1 b - - 1 22",
+  "eval_before": "-0.64",
+  "eval_after": "-3.07",
+  "opp_name": "Darkhan135",
+  "opening": "B13 Caro Kann Defense Exchange Variation...5.c3 Nf6",
+  "url": "https://www.chess.com/game/live/190244517786",
+  "ply": 44,
+  "clk_before": 144.3,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Qg6+",
+   "Qg4",
+   "a5",
+   "bxa5",
+   "Rxa5",
+   "Re8"
+  ],
+  "coach": {
+   "motif": "Missed Forcing Check",
+   "hint_idea": "Look for a forcing check with your Queen that disrupts the opponent's king or wins tempo.",
+   "why_bad": "g6 allowed a dangerous opponent check and swung the game (-0.64 → -3.07) with plenty of time (2:13 left).",
+   "best_idea": "Qg6+ seizes the initiative with check.",
+   "pv_uci": [
+    "h6g6",
+    "f5g4",
+    "a7a5",
+    "b4a5",
+    "a8a5",
+    "e3e8"
+   ]
+  },
+  "end_time": 1797777909,
+  "cp_loss": 243,
+  "accept_uci": [
+   "h6g6"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190244517786#46",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "23...Kh7",
+  "played_uci": "g8h7",
+  "best": "Qxd2",
+  "best_uci": "h6d2",
+  "fen_before": "r4nk1/pp3p2/6pq/3p1Q2/1P1P4/2P3RP/P2N1P2/6K1 b - - 1 23",
+  "eval_before": "+3.05",
+  "eval_after": "-5.21",
+  "opp_name": "Darkhan135",
+  "opening": "B13 Caro Kann Defense Exchange Variation...5.c3 Nf6",
+  "url": "https://www.chess.com/game/live/190244517786",
+  "ply": 46,
+  "clk_before": 133.2,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Qxd2",
+   "Qe5",
+   "Rd8",
+   "h4",
+   "Qh6",
+   "h5"
+  ],
+  "coach": {
+   "motif": "Missed Free Knight",
+   "hint_idea": "Scan all captures before playing a quiet move — can your Queen win an opponent's Knight?",
+   "why_bad": "Kh7 allowed a dangerous opponent check and swung the game (+3.05 → -5.21) with plenty of time (2:09 left).",
+   "best_idea": "Qxd2 wins the Knight on d2 directly.",
+   "pv_uci": [
+    "h6d2",
+    "f5e5",
+    "a8d8",
+    "h3h4",
+    "d2h6",
+    "h4h5"
+   ]
+  },
+  "end_time": 1797777909,
+  "cp_loss": 826,
+  "accept_uci": [
+   "h6d2"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190244517786#54",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "27...Kf7",
+  "played_uci": "g8f7",
+  "best": "Rf8",
+  "best_uci": "a8f8",
+  "fen_before": "r5k1/pp4q1/4n1p1/3p4/1P1P3Q/2P2NRP/P4P2/6K1 b - - 6 27",
+  "eval_before": "-3.25",
+  "eval_after": "-6.40",
+  "opp_name": "Darkhan135",
+  "opening": "B13 Caro Kann Defense Exchange Variation...5.c3 Nf6",
+  "url": "https://www.chess.com/game/live/190244517786",
+  "ply": 54,
+  "clk_before": 119.5,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Rf8",
+   "Qg4",
+   "Nf4",
+   "Ne5",
+   "Kh7",
+   "Rf3"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Pause 3 seconds: look for the most purposeful Rook move to improve coordination or stop the opponent's threat.",
+   "why_bad": "Kf7 allowed a dangerous opponent check and swung the game (-3.25 → -6.40) after moving in just 3.1s with 1:56 still on the clock.",
+   "best_idea": "Rf8 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "a8f8",
+    "h4g4",
+    "e6f4",
+    "f3e5",
+    "g8h7",
+    "g3f3"
+   ]
+  },
+  "end_time": 1797777909,
+  "cp_loss": 315,
+  "accept_uci": [
+   "a8f8"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190184884920#73",
+  "severity": "Blunder",
+  "phase": "Endgame",
+  "color": "white",
+  "move_tag": "37.g4",
+  "played_uci": "g3g4",
+  "best": "Rd6",
+  "best_uci": "c6d6",
+  "fen_before": "8/5pkp/2R1p1p1/2P1P3/2K2P2/6Pr/8/8 w - - 1 37",
+  "eval_before": "+3.58",
+  "eval_after": "+0.44",
+  "opp_name": "ankitkrj",
+  "opening": "B00 Owens Defense",
+  "url": "https://www.chess.com/game/live/190184884920",
+  "ply": 73,
+  "clk_before": 95.1,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Rd6",
+   "Rh2",
+   "c6",
+   "Rc2+",
+   "Kb5",
+   "h5"
+  ],
+  "coach": {
+   "motif": "Endgame Precision",
+   "hint_idea": "Endgame activity matters most: look for an active Rook move that restricts the opponent.",
+   "why_bad": "g4 allowed a dangerous opponent check and swung the game (+3.58 → +0.44) after moving in just 1.8s with 1:33 still on the clock.",
+   "best_idea": "Rd6 maintains endgame control (eval stays +3.58).",
+   "pv_uci": [
+    "c6d6",
+    "h3h2",
+    "c5c6",
+    "h2c2",
+    "c4b5",
+    "h7h5"
+   ]
+  },
+  "end_time": 1797721220,
+  "cp_loss": 314,
+  "accept_uci": [
+   "c6d6",
+   "c6a6",
+   "c6b6"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190184677038#34",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "17...Rxe8",
+  "played_uci": "d8e8",
+  "best": "Nxe8",
+  "best_uci": "f6e8",
+  "fen_before": "3rR1k1/ppp2ppp/3q1n2/8/3n4/P4PPP/1B3PB1/R2Q2K1 b - - 0 17",
+  "eval_before": "+1.29",
+  "eval_after": "-4.60",
+  "opp_name": "scarlet_potion",
+  "opening": "A10 English Opening Anglo Scandinavian Defense",
+  "url": "https://www.chess.com/game/live/190184677038",
+  "ply": 34,
+  "clk_before": 161.6,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Nxe8",
+   "f4",
+   "b6",
+   "Qa4",
+   "a5",
+   "Re1"
+  ],
+  "coach": {
+   "motif": "Missed Free Rook",
+   "hint_idea": "Scan all captures before playing a quiet move — can your Knight win an opponent's Rook?",
+   "why_bad": "Rxe8 dropped ~5.9 pawns (+1.29 → -4.60) after moving in just 2.9s with 2:39 still on the clock.",
+   "best_idea": "Nxe8 wins the Rook on e8 directly.",
+   "pv_uci": [
+    "f6e8",
+    "f3f4",
+    "b7b6",
+    "d1a4",
+    "a7a5",
+    "a1e1"
+   ]
+  },
+  "end_time": 1797720877,
+  "cp_loss": 589,
+  "accept_uci": [
+   "f6e8"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190184271352#16",
+  "severity": "Mistake",
+  "phase": "Opening",
+  "color": "black",
+  "move_tag": "8...c5",
+  "played_uci": "c6c5",
+  "best": "Be7",
+  "best_uci": "f8e7",
+  "fen_before": "rn1qkb1r/pp3ppp/2p1pn2/5b2/2BP4/5N2/PPP1N1PP/R1BQ1RK1 b kq - 1 8",
+  "eval_before": "+1.24",
+  "eval_after": "-1.59",
+  "opp_name": "johnelilegere",
+  "opening": "B15 Caro Kann Defense",
+  "url": "https://www.chess.com/game/live/190184271352",
+  "ply": 16,
+  "clk_before": 171.1,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Be7",
+   "c3",
+   "O-O",
+   "Nh4",
+   "Be4",
+   "Ng3"
+  ],
+  "coach": {
+   "motif": "Opening Principle",
+   "hint_idea": "Focus on clean development & center control: find the most active Bishop move.",
+   "why_bad": "c5 allowed a dangerous opponent check and swung the game (+1.24 → -1.59) after moving in just 2.0s with 2:49 still on the clock.",
+   "best_idea": "Be7 keeps smooth opening development and central control.",
+   "pv_uci": [
+    "f8e7",
+    "c2c3",
+    "e8g8",
+    "f3h4",
+    "f5e4",
+    "e2g3"
+   ]
+  },
+  "end_time": 1797720681,
+  "cp_loss": 283,
+  "accept_uci": [
+   "f8e7",
+   "f8d6"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190184271352#38",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "19...Bd3",
+  "played_uci": "g6d3",
+  "best": "Kg7",
+  "best_uci": "g8g7",
+  "fen_before": "3r1rk1/pp3p1p/4ppb1/4n3/7N/1BP5/PP4PP/4RR1K b - - 2 19",
+  "eval_before": "+3.10",
+  "eval_after": "+0.72",
+  "opp_name": "johnelilegere",
+  "opening": "B15 Caro Kann Defense",
+  "url": "https://www.chess.com/game/live/190184271352",
+  "ply": 38,
+  "clk_before": 136.6,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Kg7",
+   "Rd1",
+   "Rxd1",
+   "Rxd1",
+   "Be4",
+   "Kg1"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Pause 3 seconds: look for the most purposeful King move to improve coordination or stop the opponent's threat.",
+   "why_bad": "Bd3 dropped ~2.4 pawns (+3.10 → +0.72) with plenty of time (2:10 left).",
+   "best_idea": "Kg7 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "g8g7",
+    "e1d1",
+    "d8d1",
+    "f1d1",
+    "g6e4",
+    "h1g1"
+   ]
+  },
+  "end_time": 1797720681,
+  "cp_loss": 238,
+  "accept_uci": [
+   "g8g7",
+   "d8d2"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190184271352#66",
+  "severity": "Mistake",
+  "phase": "Endgame",
+  "color": "black",
+  "move_tag": "33...Nf5",
+  "played_uci": "h6f5",
+  "best": "Rf2",
+  "best_uci": "d2f2",
+  "fen_before": "8/4kpR1/4p2n/pp6/4B3/2P5/r2r2PP/5R1K b - - 1 33",
+  "eval_before": "+3.80",
+  "eval_after": "+1.17",
+  "opp_name": "johnelilegere",
+  "opening": "B15 Caro Kann Defense",
+  "url": "https://www.chess.com/game/live/190184271352",
+  "ply": 66,
+  "clk_before": 50.7,
+  "clk_bucket": "low_clock",
+  "pv_san": [
+   "Rf2",
+   "Rd1",
+   "a4",
+   "Kg1",
+   "a3",
+   "g4"
+  ],
+  "coach": {
+   "motif": "Hung Knight",
+   "hint_idea": "Check undefended pieces before committing! Look for a safer Rook move that keeps everything protected.",
+   "why_bad": "Nf5 left your Knight on f5 vulnerable (+3.80 → +1.17).",
+   "best_idea": "Rf2 keeps your pieces protected instead of leaving your Knight on f5 vulnerable.",
+   "pv_uci": [
+    "d2f2",
+    "f1d1",
+    "a5a4",
+    "h1g1",
+    "a4a3",
+    "g2g4"
+   ]
+  },
+  "end_time": 1797720681,
+  "cp_loss": 263,
+  "accept_uci": [
+   "d2f2",
+   "a5a4",
+   "a2a4"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190184271352#70",
+  "severity": "Blunder",
+  "phase": "Endgame",
+  "color": "black",
+  "move_tag": "35...Rxg2",
+  "played_uci": "d2g2",
+  "best": "Rf2",
+  "best_uci": "d2f2",
+  "fen_before": "8/4kpR1/8/pp3p2/8/2P4P/r2r2P1/5R1K b - - 0 35",
+  "eval_before": "+2.39",
+  "eval_after": "-4.48",
+  "opp_name": "johnelilegere",
+  "opening": "B15 Caro Kann Defense",
+  "url": "https://www.chess.com/game/live/190184271352",
+  "ply": 70,
+  "clk_before": 44.6,
+  "clk_bucket": "low_clock",
+  "pv_san": [
+   "Rf2",
+   "Rxf2",
+   "Rxf2",
+   "Rg8",
+   "a4",
+   "Ra8"
+  ],
+  "coach": {
+   "motif": "Hung Rook",
+   "hint_idea": "Check undefended pieces before committing! Look for a safer Rook move that keeps everything protected.",
+   "why_bad": "Rxg2 left your Rook on g2 vulnerable (+2.39 → -4.48).",
+   "best_idea": "Rf2 keeps your pieces protected instead of leaving your Rook on g2 vulnerable.",
+   "pv_uci": [
+    "d2f2",
+    "f1f2",
+    "a2f2",
+    "g7g8",
+    "a5a4",
+    "g8a8"
+   ]
+  },
+  "end_time": 1797720681,
+  "cp_loss": 687,
+  "accept_uci": [
+   "d2f2",
+   "d2d5"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190176294758#21",
+  "severity": "Blunder",
+  "phase": "Opening",
+  "color": "white",
+  "move_tag": "11.Bb5",
+  "played_uci": "f1b5",
+  "best": "Rd1",
+  "best_uci": "a1d1",
+  "fen_before": "r1bq1rk1/pp2ppbp/5np1/4Q3/8/2N2N2/PPP2PPP/R3KB1R w KQ - 1 11",
+  "eval_before": "-1.07",
+  "eval_after": "-4.72",
+  "opp_name": "riantolian",
+  "opening": "B07 Lion Defense",
+  "url": "https://www.chess.com/game/live/190176294758",
+  "ply": 21,
+  "clk_before": 165.3,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Rd1",
+   "Nd7",
+   "Qb5",
+   "a6",
+   "Qb4",
+   "Qb6"
+  ],
+  "coach": {
+   "motif": "Opening Principle",
+   "hint_idea": "Focus on clean development & center control: find the most active Rook move.",
+   "why_bad": "Bb5 allowed a dangerous opponent check and swung the game (-1.07 → -4.72) after moving in just 1.6s with 2:44 still on the clock.",
+   "best_idea": "Rd1 keeps smooth opening development and central control.",
+   "pv_uci": [
+    "a1d1",
+    "f6d7",
+    "e5b5",
+    "a7a6",
+    "b5b4",
+    "d8b6"
+   ]
+  },
+  "end_time": 1797713662,
+  "cp_loss": 365,
+  "accept_uci": [
+   "a1d1",
+   "f1c4"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190176294758#23",
+  "severity": "Blunder",
+  "phase": "Opening",
+  "color": "white",
+  "move_tag": "12.Qe4",
+  "played_uci": "e5e4",
+  "best": "Qe2",
+  "best_uci": "e5e2",
+  "fen_before": "r1bq1rk1/pp2ppbp/6p1/1B2Q3/6n1/2N2N2/PPP2PPP/R3K2R w KQ - 3 12",
+  "eval_before": "-1.11",
+  "eval_after": "-4.14",
+  "opp_name": "riantolian",
+  "opening": "B07 Lion Defense",
+  "url": "https://www.chess.com/game/live/190176294758",
+  "ply": 23,
+  "clk_before": 163.7,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Qe2",
+   "a6",
+   "Bd3",
+   "e6",
+   "O-O",
+   "Qc7"
+  ],
+  "coach": {
+   "motif": "Missed Defensive Save",
+   "hint_idea": "Your Queen is under threat — rescue it to an active square or counter-attack.",
+   "why_bad": "Qe4 allowed a dangerous opponent check and swung the game (-1.11 → -4.14) after moving in just 2.8s with 2:41 still on the clock.",
+   "best_idea": "Qe2 rescues the Queen while staying active.",
+   "pv_uci": [
+    "e5e2",
+    "a7a6",
+    "b5d3",
+    "e7e6",
+    "e1g1",
+    "d8c7"
+   ]
+  },
+  "end_time": 1797713662,
+  "cp_loss": 303,
+  "accept_uci": [
+   "e5e2"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190175857802#17",
+  "severity": "Blunder",
+  "phase": "Opening",
+  "color": "white",
+  "move_tag": "9.Qh5+",
+  "played_uci": "d5h5",
+  "best": "Qd2",
+  "best_uci": "d5d2",
+  "fen_before": "r3kbnr/1pp1q1pp/p1npbp2/3Q4/4PB2/2N2N2/PPP2PPP/R3KB1R w KQkq - 2 9",
+  "eval_before": "+1.03",
+  "eval_after": "-2.49",
+  "opp_name": "DaDon365",
+  "opening": "C40 Kings Pawn Opening Kings Knight Gunderam",
+  "url": "https://www.chess.com/game/live/190175857802",
+  "ply": 17,
+  "clk_before": 167.7,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Qd2",
+   "O-O-O",
+   "Nd4",
+   "Nxd4",
+   "Qxd4",
+   "g5"
+  ],
+  "coach": {
+   "motif": "Missed Defensive Save",
+   "hint_idea": "Your Queen is under threat — rescue it to an active square or counter-attack.",
+   "why_bad": "Qh5+ dropped ~3.5 pawns (+1.03 → -2.49) with plenty of time (2:44 left).",
+   "best_idea": "Qd2 rescues the Queen while staying active.",
+   "pv_uci": [
+    "d5d2",
+    "e8c8",
+    "f3d4",
+    "c6d4",
+    "d2d4",
+    "g7g5"
+   ]
+  },
+  "end_time": 1797713565,
+  "cp_loss": 352,
+  "accept_uci": [
+   "d5d2",
+   "d5d3",
+   "d5d1"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190175857802#33",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "white",
+  "move_tag": "17.b3",
+  "played_uci": "b2b3",
+  "best": "Nd5",
+  "best_uci": "f6d5",
+  "fen_before": "2r2bnr/1pp2kqp/p2pbNn1/6BQ/4P3/8/PPP2PPP/2KR1B1R w - - 9 17",
+  "eval_before": "-0.84",
+  "eval_after": "-4.54",
+  "opp_name": "DaDon365",
+  "opening": "C40 Kings Pawn Opening Kings Knight Gunderam",
+  "url": "https://www.chess.com/game/live/190175857802",
+  "ply": 33,
+  "clk_before": 118.4,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Nd5",
+   "c6",
+   "Nb6",
+   "Nf6",
+   "Bxf6",
+   "Qxf6"
+  ],
+  "coach": {
+   "motif": "Missed Defensive Save",
+   "hint_idea": "Your Knight is under threat — rescue it to an active square or counter-attack.",
+   "why_bad": "b3 dropped ~3.7 pawns (-0.84 → -4.54) with plenty of time (1:43 left).",
+   "best_idea": "Nd5 rescues the Knight while staying active.",
+   "pv_uci": [
+    "f6d5",
+    "c7c6",
+    "d5b6",
+    "g8f6",
+    "g5f6",
+    "g7f6"
+   ]
+  },
+  "end_time": 1797713565,
+  "cp_loss": 370,
+  "accept_uci": [
+   "f6d5"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190175857802#49",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "white",
+  "move_tag": "25.Ka3",
+  "played_uci": "b2a3",
+  "best": "Re2",
+  "best_uci": "e1e2",
+  "fen_before": "2r4r/1pp2kbp/p2pb1n1/7Q/2B5/1PP5/PK3qPP/3RR3 w - - 0 25",
+  "eval_before": "-1.94",
+  "eval_after": "-4.79",
+  "opp_name": "DaDon365",
+  "opening": "C40 Kings Pawn Opening Kings Knight Gunderam",
+  "url": "https://www.chess.com/game/live/190175857802",
+  "ply": 49,
+  "clk_before": 67.6,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Re2",
+   "Bxc3+",
+   "Kb1",
+   "Qxe2",
+   "Qxe2",
+   "Be5"
+  ],
+  "coach": {
+   "motif": "Missed Defensive Save",
+   "hint_idea": "Your Rook is under threat — rescue it to an active square or counter-attack.",
+   "why_bad": "Ka3 allowed a dangerous opponent check and swung the game (-1.94 → -4.79) after moving in just 0.7s with 1:07 still on the clock.",
+   "best_idea": "Re2 rescues the Rook while staying active.",
+   "pv_uci": [
+    "e1e2",
+    "g7c3",
+    "b2b1",
+    "f2e2",
+    "h5e2",
+    "c3e5"
+   ]
+  },
+  "end_time": 1797713565,
+  "cp_loss": 285,
+  "accept_uci": [
+   "e1e2"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190175604726#18",
+  "severity": "Mistake",
+  "phase": "Opening",
+  "color": "black",
+  "move_tag": "9...Qa5+",
+  "played_uci": "d8a5",
+  "best": "e6",
+  "best_uci": "e7e6",
+  "fen_before": "rn1qkb1r/pp2p1p1/2p2n1p/4Nb2/2BP4/8/PPP2PPP/R1BQK2R b KQ - 3 9",
+  "eval_before": "+1.67",
+  "eval_after": "-1.03",
+  "opp_name": "PeakyBlunders1979",
+  "opening": "B18 Caro Kann Defense Classical Variation",
+  "url": "https://www.chess.com/game/live/190175604726",
+  "ply": 18,
+  "clk_before": 155.0,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "e6",
+   "g4",
+   "Bh7",
+   "Bxe6",
+   "Nbd7",
+   "Nxd7"
+  ],
+  "coach": {
+   "motif": "Opening Principle",
+   "hint_idea": "Focus on clean development & center control: find the most active Pawn move.",
+   "why_bad": "Qa5+ dropped ~2.7 pawns (+1.67 → -1.03) with plenty of time (2:26 left).",
+   "best_idea": "e6 keeps smooth opening development and central control.",
+   "pv_uci": [
+    "e7e6",
+    "g2g4",
+    "f5h7",
+    "c4e6",
+    "b8d7",
+    "e5d7"
+   ]
+  },
+  "end_time": 1797713260,
+  "cp_loss": 270,
+  "accept_uci": [
+   "e7e6"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190175604726#24",
+  "severity": "Mistake",
+  "phase": "Opening",
+  "color": "black",
+  "move_tag": "12...Nbd7",
+  "played_uci": "b8d7",
+  "best": "e6",
+  "best_uci": "e7e6",
+  "fen_before": "rn1k1b1r/ppq1pBp1/2p2n1p/4Nb2/3P4/8/PPPB1PPP/R2Q1RK1 b - - 9 12",
+  "eval_before": "+1.04",
+  "eval_after": "-1.04",
+  "opp_name": "PeakyBlunders1979",
+  "opening": "B18 Caro Kann Defense Classical Variation",
+  "url": "https://www.chess.com/game/live/190175604726",
+  "ply": 24,
+  "clk_before": 135.2,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "e6",
+   "Bg6",
+   "Bxg6",
+   "Nxg6",
+   "Rg8",
+   "Nf4"
+  ],
+  "coach": {
+   "motif": "Opening Principle",
+   "hint_idea": "Focus on clean development & center control: find the most active Pawn move.",
+   "why_bad": "Nbd7 allowed a dangerous opponent check and swung the game (+1.04 → -1.04) after moving in just 1.8s with 2:13 still on the clock.",
+   "best_idea": "e6 keeps smooth opening development and central control.",
+   "pv_uci": [
+    "e7e6",
+    "f7g6",
+    "f5g6",
+    "e5g6",
+    "h8g8",
+    "g6f4"
+   ]
+  },
+  "end_time": 1797713260,
+  "cp_loss": 208,
+  "accept_uci": [
+   "e7e6"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190175604726#26",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "13...Nxe5",
+  "played_uci": "d7e5",
+  "best": "e6",
+  "best_uci": "e7e6",
+  "fen_before": "r2k1b1r/ppqnpBp1/2p2n1p/4Nb2/3P4/8/PPPB1PPP/R2QR1K1 b - - 11 13",
+  "eval_before": "+0.39",
+  "eval_after": "-2.01",
+  "opp_name": "PeakyBlunders1979",
+  "opening": "B18 Caro Kann Defense Classical Variation",
+  "url": "https://www.chess.com/game/live/190175604726",
+  "ply": 26,
+  "clk_before": 133.4,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "e6",
+   "Bg6",
+   "Nxe5",
+   "dxe5",
+   "Bxg6",
+   "exf6"
+  ],
+  "coach": {
+   "motif": "Hung Knight",
+   "hint_idea": "Check undefended pieces before committing! Look for a safer Pawn move that keeps everything protected.",
+   "why_bad": "Nxe5 left your Knight on e5 vulnerable (+0.39 → -2.01) after moving in just 2.4s with 2:11 still on the clock.",
+   "best_idea": "e6 keeps your pieces protected instead of leaving your Knight on e5 vulnerable.",
+   "pv_uci": [
+    "e7e6",
+    "f7g6",
+    "d7e5",
+    "d4e5",
+    "f5g6",
+    "e5f6"
+   ]
+  },
+  "end_time": 1797713260,
+  "cp_loss": 240,
+  "accept_uci": [
+   "e7e6"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190175604726#30",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "15...Nb6",
+  "played_uci": "d5b6",
+  "best": "e6",
+  "best_uci": "e7e6",
+  "fen_before": "r2k1b1r/ppq1pBp1/2p4p/3nPb2/2P5/8/PP1B1PPP/R2QR1K1 b - - 0 15",
+  "eval_before": "-0.36",
+  "eval_after": "-2.50",
+  "opp_name": "PeakyBlunders1979",
+  "opening": "B18 Caro Kann Defense Classical Variation",
+  "url": "https://www.chess.com/game/live/190175604726",
+  "ply": 30,
+  "clk_before": 129.2,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "e6",
+   "Qh5",
+   "Bc5",
+   "cxd5",
+   "cxd5",
+   "g4"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Pause 3 seconds: look for the most purposeful Pawn move to improve coordination or stop the opponent's threat.",
+   "why_bad": "Nb6 allowed a dangerous opponent check and swung the game (-0.36 → -2.50) with plenty of time (2:04 left).",
+   "best_idea": "e6 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "e7e6",
+    "d1h5",
+    "f8c5",
+    "c4d5",
+    "c6d5",
+    "g2g4"
+   ]
+  },
+  "end_time": 1797713260,
+  "cp_loss": 214,
+  "accept_uci": [
+   "e7e6"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190175604726#36",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "18...Bh7",
+  "played_uci": "f5h7",
+  "best": "Qxf7",
+  "best_uci": "c7f7",
+  "fen_before": "r1k2b1r/ppq2Bp1/1np1p2p/B1P1Pb2/6P1/8/PP3P1P/R2QR1K1 b - - 0 18",
+  "eval_before": "+2.92",
+  "eval_after": "-3.60",
+  "opp_name": "PeakyBlunders1979",
+  "opening": "B18 Caro Kann Defense Classical Variation",
+  "url": "https://www.chess.com/game/live/190175604726",
+  "ply": 36,
+  "clk_before": 116.3,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Qxf7",
+   "cxb6",
+   "Bc5",
+   "gxf5",
+   "Qxf5",
+   "Rc1"
+  ],
+  "coach": {
+   "motif": "Missed Free Bishop",
+   "hint_idea": "Scan all captures before playing a quiet move — can your Queen win an opponent's Bishop?",
+   "why_bad": "Bh7 allowed a dangerous opponent check and swung the game (+2.92 → -3.60) with plenty of time (1:38 left).",
+   "best_idea": "Qxf7 wins the Bishop on f7 directly.",
+   "pv_uci": [
+    "c7f7",
+    "c5b6",
+    "f8c5",
+    "g4f5",
+    "f7f5",
+    "a1c1"
+   ]
+  },
+  "end_time": 1797713260,
+  "cp_loss": 652,
+  "accept_uci": [
+   "c7f7",
+   "f8c5"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190175604726#38",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "19...Nd7",
+  "played_uci": "b6d7",
+  "best": "Kb8",
+  "best_uci": "c8b8",
+  "fen_before": "r1k2b1r/ppq3pb/1np1B2p/B1P1P3/6P1/8/PP3P1P/R2QR1K1 b - - 0 19",
+  "eval_before": "-3.70",
+  "eval_after": "-M7",
+  "opp_name": "PeakyBlunders1979",
+  "opening": "B18 Caro Kann Defense Classical Variation",
+  "url": "https://www.chess.com/game/live/190175604726",
+  "ply": 38,
+  "clk_before": 98.4,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Kb8",
+   "Rc1",
+   "Be7",
+   "Qb3",
+   "Bd8",
+   "Rcd1"
+  ],
+  "coach": {
+   "motif": "Walked Into Mate",
+   "hint_idea": "Your King is in danger — stop everything and look for a defensive move or forcing check to shut down the mating net.",
+   "why_bad": "Nd7 walked into a forced checkmate (-3.70 → -M7) with plenty of time (1:34 left).",
+   "best_idea": "Kb8 defends the mating threat and keeps you in the game.",
+   "pv_uci": [
+    "c8b8",
+    "a1c1",
+    "f8e7",
+    "d1b3",
+    "e7d8",
+    "c1d1"
+   ]
+  },
+  "end_time": 1797713260,
+  "cp_loss": 1130,
+  "accept_uci": [
+   "c8b8"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190175354864#49",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "white",
+  "move_tag": "25.Kg4",
+  "played_uci": "f3g4",
+  "best": "Bd2",
+  "best_uci": "f4d2",
+  "fen_before": "2r3k1/6p1/p3p2p/4Pn2/Prpp1B2/1P3KP1/2P2P1P/3R1R2 w - - 0 25",
+  "eval_before": "+0.20",
+  "eval_after": "-2.31",
+  "opp_name": "musico1257",
+  "opening": "C62 Ruy Lopez Opening Old Steinitz Defense",
+  "url": "https://www.chess.com/game/live/190175354864",
+  "ply": 49,
+  "clk_before": 101.2,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Bd2",
+   "Rbb8",
+   "bxc4",
+   "Rxc4",
+   "Rb1",
+   "Rf8"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Pause 3 seconds: look for the most purposeful Bishop move to improve coordination or stop the opponent's threat.",
+   "why_bad": "Kg4 allowed a dangerous opponent check and swung the game (+0.20 → -2.31) after moving in just 3.7s with 1:38 still on the clock.",
+   "best_idea": "Bd2 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "f4d2",
+    "b4b8",
+    "b3c4",
+    "c8c4",
+    "d1b1",
+    "b8f8"
+   ]
+  },
+  "end_time": 1797713067,
+  "cp_loss": 251,
+  "accept_uci": [
+   "f4d2",
+   "g3g4"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190175354864#55",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "white",
+  "move_tag": "28.Bxg5",
+  "played_uci": "f4g5",
+  "best": "Rfc1",
+  "best_uci": "f1c1",
+  "fen_before": "2r3k1/8/p3p2p/4Pnp1/P2p1BK1/1r4P1/5P1P/R4R2 w - - 0 28",
+  "eval_before": "-0.76",
+  "eval_after": "-2.99",
+  "opp_name": "musico1257",
+  "opening": "C62 Ruy Lopez Opening Old Steinitz Defense",
+  "url": "https://www.chess.com/game/live/190175354864",
+  "ply": 55,
+  "clk_before": 90.5,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Rfc1",
+   "Rcb8",
+   "Bd2",
+   "Rb2",
+   "Rd1",
+   "R8b3"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Pause 3 seconds: look for the most purposeful Rook move to improve coordination or stop the opponent's threat.",
+   "why_bad": "Bxg5 allowed a dangerous opponent check and swung the game (-0.76 → -2.99) with plenty of time (1:22 left).",
+   "best_idea": "Rfc1 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "f1c1",
+    "c8b8",
+    "f4d2",
+    "b3b2",
+    "c1d1",
+    "b8b3"
+   ]
+  },
+  "end_time": 1797713067,
+  "cp_loss": 223,
+  "accept_uci": [
+   "f1c1",
+   "a1c1",
+   "f4d2"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190175354864#63",
+  "severity": "Blunder",
+  "phase": "Endgame",
+  "color": "white",
+  "move_tag": "32.Rfd1",
+  "played_uci": "f1d1",
+  "best": "f3",
+  "best_uci": "f2f3",
+  "fen_before": "6r1/5k2/p3p2n/4P3/P2p1K1P/1r4P1/5P2/R4R2 w - - 3 32",
+  "eval_before": "-3.29",
+  "eval_after": "-M1",
+  "opp_name": "musico1257",
+  "opening": "C62 Ruy Lopez Opening Old Steinitz Defense",
+  "url": "https://www.chess.com/game/live/190175354864",
+  "ply": 63,
+  "clk_before": 78.0,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "f3",
+   "Nf5",
+   "Rfb1",
+   "Rxb1",
+   "Rxb1",
+   "Rd8"
+  ],
+  "coach": {
+   "motif": "Walked Into Mate",
+   "hint_idea": "Your King is in danger — stop everything and look for a defensive move or forcing check to shut down the mating net.",
+   "why_bad": "Rfd1 walked into a forced checkmate (-3.29 → -M1) after moving in just 2.0s with 1:16 still on the clock.",
+   "best_idea": "f3 defends the mating threat and keeps you in the game.",
+   "pv_uci": [
+    "f2f3",
+    "h6f5",
+    "f1b1",
+    "b3b1",
+    "a1b1",
+    "g8d8"
+   ]
+  },
+  "end_time": 1797713067,
+  "cp_loss": 1171,
+  "accept_uci": [
+   "f2f3"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190127200328#26",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "13...Bxb1",
+  "played_uci": "f5b1",
+  "best": "Bd3",
+  "best_uci": "f5d3",
+  "fen_before": "r4rk1/p3bppp/1qp1p2n/3pPb2/1PpP1P2/P1P3NP/6P1/RNBQ1RK1 b - - 2 13",
+  "eval_before": "+2.48",
+  "eval_after": "-0.09",
+  "opp_name": "Flojd81",
+  "opening": "B12 Caro Kann Defense Advance Botvinnik Carls",
+  "url": "https://www.chess.com/game/live/190127200328",
+  "ply": 26,
+  "clk_before": 160.0,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Bd3",
+   "Rf3",
+   "a5",
+   "Bb2",
+   "axb4",
+   "cxb4"
+  ],
+  "coach": {
+   "motif": "Hung Bishop",
+   "hint_idea": "One of your pieces is loose or under threat — check all attacked pieces before moving your Bishop.",
+   "why_bad": "Bxb1 left your Bishop on b1 vulnerable (+2.48 → -0.09) after moving in just 2.7s with 2:37 still on the clock.",
+   "best_idea": "Bd3 keeps your pieces protected instead of leaving your Bishop on b1 vulnerable.",
+   "pv_uci": [
+    "f5d3",
+    "f1f3",
+    "a7a5",
+    "c1b2",
+    "a5b4",
+    "c3b4"
+   ]
+  },
+  "end_time": 1797680664,
+  "cp_loss": 257,
+  "accept_uci": [
+   "f5d3"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190127200328#44",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "22...Ra3",
+  "played_uci": "a8a3",
+  "best": "Bxg3",
+  "best_uci": "h4g3",
+  "fen_before": "rr4k1/2q2p1p/4p1p1/2PpPn2/1Pp2P1b/2P3NP/5BP1/1R2QR1K b - - 0 22",
+  "eval_before": "-0.51",
+  "eval_after": "-3.06",
+  "opp_name": "Flojd81",
+  "opening": "B12 Caro Kann Defense Advance Botvinnik Carls",
+  "url": "https://www.chess.com/game/live/190127200328",
+  "ply": 44,
+  "clk_before": 115.5,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Bxg3",
+   "Bxg3",
+   "Ra2",
+   "Bf2",
+   "Qc6",
+   "Ra1"
+  ],
+  "coach": {
+   "motif": "Missed Free Knight",
+   "hint_idea": "Scan all captures before playing a quiet move — can your Bishop win an opponent's Knight?",
+   "why_bad": "Ra3 dropped ~2.5 pawns (-0.51 → -3.06) with plenty of time (1:51 left).",
+   "best_idea": "Bxg3 wins the Knight on g3 directly.",
+   "pv_uci": [
+    "h4g3",
+    "f2g3",
+    "a8a2",
+    "g3f2",
+    "c7c6",
+    "b1a1"
+   ]
+  },
+  "end_time": 1797680664,
+  "cp_loss": 255,
+  "accept_uci": [
+   "h4g3"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190125858562#34",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "17...cxd4",
+  "played_uci": "c5d4",
+  "best": "Rad8",
+  "best_uci": "a8d8",
+  "fen_before": "r3r1k1/5ppp/p4q2/2pp1b2/1b1P4/2N2NQ1/PP3PPP/R4RK1 b - - 1 17",
+  "eval_before": "+0.72",
+  "eval_after": "-1.82",
+  "opp_name": "ivyela",
+  "opening": "B13 Caro Kann Defense Panov Modern Carlsbad",
+  "url": "https://www.chess.com/game/live/190125858562",
+  "ply": 34,
+  "clk_before": 142.6,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Rad8",
+   "Qf4",
+   "c4",
+   "Rfe1",
+   "Re6",
+   "Ne5"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Pause 3 seconds: look for the most purposeful Rook move to improve coordination or stop the opponent's threat.",
+   "why_bad": "cxd4 allowed a dangerous opponent check and swung the game (+0.72 → -1.82) with plenty of time (2:18 left).",
+   "best_idea": "Rad8 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "a8d8",
+    "g3f4",
+    "c5c4",
+    "f1e1",
+    "e8e6",
+    "f3e5"
+   ]
+  },
+  "end_time": 1797679735,
+  "cp_loss": 254,
+  "accept_uci": [
+   "a8d8",
+   "e8d8"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190125858562#106",
+  "severity": "Blunder",
+  "phase": "Endgame",
+  "color": "black",
+  "move_tag": "53...Kc1",
+  "played_uci": "d2c1",
+  "best": "Re1#",
+  "best_uci": "e2e1",
+  "fen_before": "8/8/8/8/8/4Np2/3krP2/3N1K2 b - - 7 53",
+  "eval_before": "M1",
+  "eval_after": "-0.25",
+  "opp_name": "ivyela",
+  "opening": "B13 Caro Kann Defense Panov Modern Carlsbad",
+  "url": "https://www.chess.com/game/live/190125858562",
+  "ply": 106,
+  "clk_before": 34.9,
+  "clk_bucket": "low_clock",
+  "pv_san": [
+   "Re1#"
+  ],
+  "coach": {
+   "motif": "Missed Checkmate",
+   "hint_idea": "There is a forced checkmate on the board! Start by scanning every forcing check with your Rook.",
+   "why_bad": "Kc1 let a forced checkmate slip away (M1 → -0.25) under time trouble (0:21 left).",
+   "best_idea": "Re1# launches a forced mating attack — always check forcing checks first.",
+   "pv_uci": [
+    "e2e1"
+   ]
+  },
+  "end_time": 1797679735,
+  "cp_loss": 1525,
+  "accept_uci": [
+   "e2e1"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190084569982#29",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "white",
+  "move_tag": "15.d6",
+  "played_uci": "d5d6",
+  "best": "Nxb5",
+  "best_uci": "c3b5",
+  "fen_before": "r4rk1/pN3pbp/1q3pp1/1b1Pp3/8/2N2Q2/PPP2PPP/R3K2R w KQ - 1 15",
+  "eval_before": "-1.15",
+  "eval_after": "-3.90",
+  "opp_name": "fehlgriff66",
+  "opening": "B51 Sicilian Defense Canal Attack",
+  "url": "https://www.chess.com/game/live/190084569982",
+  "ply": 29,
+  "clk_before": 136.4,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Nxb5",
+   "Qxb5",
+   "Qb3",
+   "Qa6",
+   "Nc5",
+   "Qa5+"
+  ],
+  "coach": {
+   "motif": "Missed Free Bishop",
+   "hint_idea": "Scan all captures before playing a quiet move — can your Knight win an opponent's Bishop?",
+   "why_bad": "d6 allowed a dangerous opponent check and swung the game (-1.15 → -3.90) with plenty of time (2:10 left).",
+   "best_idea": "Nxb5 wins the Bishop on b5 directly.",
+   "pv_uci": [
+    "c3b5",
+    "b6b5",
+    "f3b3",
+    "b5a6",
+    "b7c5",
+    "a6a5"
+   ]
+  },
+  "end_time": 1797635697,
+  "cp_loss": 275,
+  "accept_uci": [
+   "c3b5"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190084569982#31",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "white",
+  "move_tag": "16.Qd3",
+  "played_uci": "f3d3",
+  "best": "Nd5",
+  "best_uci": "c3d5",
+  "fen_before": "r4rk1/pN3pbp/1qbP1pp1/4p3/8/2N2Q2/PPP2PPP/R3K2R w KQ - 1 16",
+  "eval_before": "-2.06",
+  "eval_after": "-5.19",
+  "opp_name": "fehlgriff66",
+  "opening": "B51 Sicilian Defense Canal Attack",
+  "url": "https://www.chess.com/game/live/190084569982",
+  "ply": 31,
+  "clk_before": 129.8,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Nd5",
+   "Bxb7",
+   "Nxb6",
+   "Bxf3",
+   "Nxa8",
+   "Bxg2"
+  ],
+  "coach": {
+   "motif": "Hung Knight",
+   "hint_idea": "Check undefended pieces before committing! Look for a safer Knight move that keeps everything protected.",
+   "why_bad": "Qd3 left your Knight on b7 vulnerable (-2.06 → -5.19) with plenty of time (1:55 left).",
+   "best_idea": "Nd5 keeps your pieces protected instead of leaving your Knight on b7 vulnerable.",
+   "pv_uci": [
+    "c3d5",
+    "c6b7",
+    "d5b6",
+    "b7f3",
+    "b6a8",
+    "f3g2"
+   ]
+  },
+  "end_time": 1797635697,
+  "cp_loss": 313,
+  "accept_uci": [
+   "c3d5"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190083982140#42",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "21...g3",
+  "played_uci": "g4g3",
+  "best": "Bf6",
+  "best_uci": "e7f6",
+  "fen_before": "3r1r2/pp2bpk1/2p3p1/4N3/4n1pP/PP2P3/3PKP2/R1B4R b - - 1 21",
+  "eval_before": "+2.80",
+  "eval_after": "+0.70",
+  "opp_name": "Marvinthedog",
+  "opening": "A00 Van t Kruijs Opening",
+  "url": "https://www.chess.com/game/live/190083982140",
+  "ply": 42,
+  "clk_before": 108.6,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Bf6",
+   "d4",
+   "Bxe5",
+   "dxe5",
+   "f5",
+   "e6"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Pause 3 seconds: look for the most purposeful Bishop move to improve coordination or stop the opponent's threat.",
+   "why_bad": "g3 dropped ~2.1 pawns (+2.80 → +0.70) with plenty of time (1:42 left).",
+   "best_idea": "Bf6 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "e7f6",
+    "d2d4",
+    "f6e5",
+    "d4e5",
+    "f7f5",
+    "e5e6"
+   ]
+  },
+  "end_time": 1797635024,
+  "cp_loss": 210,
+  "accept_uci": [
+   "e7f6"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190083806404#7",
+  "severity": "Mistake",
+  "phase": "Opening",
+  "color": "white",
+  "move_tag": "4.d4",
+  "played_uci": "d2d4",
+  "best": "exf6",
+  "best_uci": "e5f6",
+  "fen_before": "rnbqkb1r/pp2pppp/2p2n2/3pP3/8/5N2/PPPP1PPP/RNBQKB1R w KQkq - 1 4",
+  "eval_before": "+3.93",
+  "eval_after": "+0.95",
+  "opp_name": "Ramuba",
+  "opening": "B10 Caro Kann Defense",
+  "url": "https://www.chess.com/game/live/190083806404",
+  "ply": 7,
+  "clk_before": 179.0,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "exf6",
+   "exf6",
+   "Be2",
+   "Bd6",
+   "O-O",
+   "Nd7"
+  ],
+  "coach": {
+   "motif": "Missed Free Knight",
+   "hint_idea": "Scan all captures before playing a quiet move — can your Pawn win an opponent's Knight?",
+   "why_bad": "d4 allowed a dangerous opponent check and swung the game (+3.93 → +0.95) after moving in just 0.3s with 2:59 still on the clock.",
+   "best_idea": "exf6 wins the Knight on f6 directly.",
+   "pv_uci": [
+    "e5f6",
+    "e7f6",
+    "f1e2",
+    "f8d6",
+    "e1g1",
+    "b8d7"
+   ]
+  },
+  "end_time": 1797634830,
+  "cp_loss": 298,
+  "accept_uci": [
+   "e5f6"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190083806404#53",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "white",
+  "move_tag": "27.f3",
+  "played_uci": "f2f3",
+  "best": "Nxe4",
+  "best_uci": "c3e4",
+  "fen_before": "3r4/p3bkpp/1p6/8/4b3/1KN1B3/PP3PPP/7R w - - 6 27",
+  "eval_before": "+5.81",
+  "eval_after": "+0.08",
+  "opp_name": "Ramuba",
+  "opening": "B10 Caro Kann Defense",
+  "url": "https://www.chess.com/game/live/190083806404",
+  "ply": 53,
+  "clk_before": 101.4,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Nxe4",
+   "Re8",
+   "Nc3",
+   "Bf6",
+   "Rd1",
+   "Bxc3"
+  ],
+  "coach": {
+   "motif": "Missed Free Bishop",
+   "hint_idea": "Scan all captures before playing a quiet move — can your Knight win an opponent's Bishop?",
+   "why_bad": "f3 allowed a dangerous opponent check and swung the game (+5.81 → +0.08) with plenty of time (1:35 left).",
+   "best_idea": "Nxe4 wins the Bishop on e4 directly.",
+   "pv_uci": [
+    "c3e4",
+    "d8e8",
+    "e4c3",
+    "e7f6",
+    "h1d1",
+    "f6c3"
+   ]
+  },
+  "end_time": 1797634830,
+  "cp_loss": 573,
+  "accept_uci": [
+   "c3e4"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190056208038#71",
+  "severity": "Mistake",
+  "phase": "Endgame",
+  "color": "white",
+  "move_tag": "36.Ne3",
+  "played_uci": "g4e3",
+  "best": "e5",
+  "best_uci": "e4e5",
+  "fen_before": "3R4/1r3pk1/8/1p3Pp1/p3PbNp/5K1P/PPP5/8 w - - 0 36",
+  "eval_before": "+2.74",
+  "eval_after": "+0.00",
+  "opp_name": "WhiskyCow",
+  "opening": "C62 Ruy Lopez Opening Old Steinitz Defense",
+  "url": "https://www.chess.com/game/live/190056208038",
+  "ply": 71,
+  "clk_before": 72.8,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "e5",
+   "Rc7",
+   "Ke4",
+   "Rc4+",
+   "Kd3",
+   "Rc5"
+  ],
+  "coach": {
+   "motif": "Endgame Precision",
+   "hint_idea": "Count pawn races carefully — look for a critical pawn push or pawn break.",
+   "why_bad": "Ne3 allowed a dangerous opponent check and swung the game (+2.74 → +0.00) after moving in just 0.6s with 1:12 still on the clock.",
+   "best_idea": "e5 maintains endgame control (eval stays +2.74).",
+   "pv_uci": [
+    "e4e5",
+    "b7c7",
+    "f3e4",
+    "c7c4",
+    "e4d3",
+    "c4c5"
+   ]
+  },
+  "end_time": 1797614641,
+  "cp_loss": 274,
+  "accept_uci": [
+   "e4e5"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190056208038#87",
+  "severity": "Blunder",
+  "phase": "Endgame",
+  "color": "white",
+  "move_tag": "44.Ra5",
+  "played_uci": "a3a5",
+  "best": "Kxg5",
+  "best_uci": "g4g5",
+  "fen_before": "8/5pk1/8/5Pp1/2P1P1Kp/R3N1bP/P7/2r5 w - - 5 44",
+  "eval_before": "+4.35",
+  "eval_after": "+0.96",
+  "opp_name": "WhiskyCow",
+  "opening": "C62 Ruy Lopez Opening Old Steinitz Defense",
+  "url": "https://www.chess.com/game/live/190056208038",
+  "ply": 87,
+  "clk_before": 43.5,
+  "clk_bucket": "low_clock",
+  "pv_san": [
+   "Kxg5",
+   "f6+",
+   "Kh5",
+   "Bf2",
+   "Ng4",
+   "Bd4"
+  ],
+  "coach": {
+   "motif": "Endgame Precision",
+   "hint_idea": "In endgames, the King is a fighting piece — look for an active King step toward the center or key pawns.",
+   "why_bad": "Ra5 dropped ~3.4 pawns (+4.35 → +0.96).",
+   "best_idea": "Kxg5 maintains endgame control (eval stays +4.35).",
+   "pv_uci": [
+    "g4g5",
+    "f7f6",
+    "g5h5",
+    "g3f2",
+    "e3g4",
+    "f2d4"
+   ]
+  },
+  "end_time": 1797614641,
+  "cp_loss": 339,
+  "accept_uci": [
+   "g4g5",
+   "g4h5"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190056208038#89",
+  "severity": "Blunder",
+  "phase": "Endgame",
+  "color": "white",
+  "move_tag": "45.Kf3",
+  "played_uci": "g4f3",
+  "best": "Nd5",
+  "best_uci": "e3d5",
+  "fen_before": "8/5pk1/8/R4Pp1/2P1PbKp/4N2P/P7/2r5 w - - 7 45",
+  "eval_before": "+2.58",
+  "eval_after": "-3.72",
+  "opp_name": "WhiskyCow",
+  "opening": "C62 Ruy Lopez Opening Old Steinitz Defense",
+  "url": "https://www.chess.com/game/live/190056208038",
+  "ply": 89,
+  "clk_before": 39.2,
+  "clk_bucket": "low_clock",
+  "pv_san": [
+   "Nd5",
+   "Bd2",
+   "Rb5",
+   "Rg1+",
+   "Kh5",
+   "g4"
+  ],
+  "coach": {
+   "motif": "Missed Defensive Save",
+   "hint_idea": "Your Knight is under threat — rescue it to an active square or counter-attack.",
+   "why_bad": "Kf3 allowed a dangerous opponent check and swung the game (+2.58 → -3.72).",
+   "best_idea": "Nd5 rescues the Knight while staying active.",
+   "pv_uci": [
+    "e3d5",
+    "f4d2",
+    "a5b5",
+    "c1g1",
+    "g4h5",
+    "g5g4"
+   ]
+  },
+  "end_time": 1797614641,
+  "cp_loss": 630,
+  "accept_uci": [
+   "e3d5"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190056208038#101",
+  "severity": "Blunder",
+  "phase": "Endgame",
+  "color": "white",
+  "move_tag": "51.Kg3",
+  "played_uci": "h4g3",
+  "best": "Kh5",
+  "best_uci": "h4h5",
+  "fen_before": "8/6k1/5p2/R4P2/2P1r2K/7P/P7/8 w - - 0 51",
+  "eval_before": "+5.17",
+  "eval_after": "+1.65",
+  "opp_name": "WhiskyCow",
+  "opening": "C62 Ruy Lopez Opening Old Steinitz Defense",
+  "url": "https://www.chess.com/game/live/190056208038",
+  "ply": 101,
+  "clk_before": 31.8,
+  "clk_bucket": "low_clock",
+  "pv_san": [
+   "Kh5",
+   "Re7",
+   "c5",
+   "Kh7",
+   "c6",
+   "Rg7"
+  ],
+  "coach": {
+   "motif": "Endgame Precision",
+   "hint_idea": "In endgames, the King is a fighting piece — look for an active King step toward the center or key pawns.",
+   "why_bad": "Kg3 allowed a dangerous opponent check and swung the game (+5.17 → +1.65).",
+   "best_idea": "Kh5 maintains endgame control (eval stays +5.17).",
+   "pv_uci": [
+    "h4h5",
+    "e4e7",
+    "c4c5",
+    "g7h7",
+    "c5c6",
+    "e7g7"
+   ]
+  },
+  "end_time": 1797614641,
+  "cp_loss": 352,
+  "accept_uci": [
+   "h4h5"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/190029969226#29",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "white",
+  "move_tag": "15.h4",
+  "played_uci": "h2h4",
+  "best": "Nd6",
+  "best_uci": "b5d6",
+  "fen_before": "r1b2rk1/pp1pqpbp/6pn/1Np1P3/2BpQ1P1/3P4/PPP2P1P/R1B1R1K1 w - - 1 15",
+  "eval_before": "+3.24",
+  "eval_after": "+0.11",
+  "opp_name": "Nanard_56",
+  "opening": "C61 Ruy Lopez Opening Birds Defense",
+  "url": "https://www.chess.com/game/live/190029969226",
+  "ply": 29,
+  "clk_before": 121.4,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Nd6",
+   "Kh8",
+   "f3",
+   "f5",
+   "exf6",
+   "Qxf6"
+  ],
+  "coach": {
+   "motif": "Hung Pawn",
+   "hint_idea": "Check undefended pieces before committing! Look for a safer Knight move that keeps everything protected.",
+   "why_bad": "h4 left your Pawn on h4 vulnerable (+3.24 → +0.11) with plenty of time (1:48 left).",
+   "best_idea": "Nd6 keeps your pieces protected instead of leaving your Pawn on h4 vulnerable.",
+   "pv_uci": [
+    "b5d6",
+    "g8h8",
+    "f2f3",
+    "f7f5",
+    "e5f6",
+    "e7f6"
+   ]
+  },
+  "end_time": 1797598041,
+  "cp_loss": 313,
+  "accept_uci": [
+   "b5d6",
+   "f2f3",
+   "h2h3"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/189977966784#24",
+  "severity": "Mistake",
+  "phase": "Opening",
+  "color": "black",
+  "move_tag": "12...d4",
+  "played_uci": "d5d4",
+  "best": "O-O",
+  "best_uci": "e8g8",
+  "fen_before": "r2qk2r/1p3pbp/2n2np1/p2pp3/P7/1BNP1P1P/1PP1QP2/R1B1K1R1 b Qkq - 0 12",
+  "eval_before": "+1.90",
+  "eval_after": "-0.23",
+  "opp_name": "sliverek",
+  "opening": "B10 Caro Kann Defense",
+  "url": "https://www.chess.com/game/live/189977966784",
+  "ply": 24,
+  "clk_before": 168.9,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "O-O",
+   "Nb5",
+   "Re8",
+   "Qf1",
+   "Nh5",
+   "c3"
+  ],
+  "coach": {
+   "motif": "King Safety",
+   "hint_idea": "Your King is still in the center — prioritize castling before starting side attacks.",
+   "why_bad": "d4 allowed a dangerous opponent check and swung the game (+1.90 → -0.23) after moving in just 1.0s with 2:48 still on the clock.",
+   "best_idea": "O-O gets your King to safety and connects your rooks.",
+   "pv_uci": [
+    "e8g8",
+    "c3b5",
+    "f8e8",
+    "e2f1",
+    "f6h5",
+    "c2c3"
+   ]
+  },
+  "end_time": 1797545407,
+  "cp_loss": 213,
+  "accept_uci": [
+   "e8g8"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/189977966784#28",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "14...Qc7",
+  "played_uci": "d8c7",
+  "best": "h6",
+  "best_uci": "h7h6",
+  "fen_before": "r2q1rk1/1p3pbp/2n2np1/pN2p1B1/P2p4/1B1P1P1P/1PP1QP2/R3K1R1 b Q - 3 14",
+  "eval_before": "+0.86",
+  "eval_after": "-7.57",
+  "opp_name": "sliverek",
+  "opening": "B10 Caro Kann Defense",
+  "url": "https://www.chess.com/game/live/189977966784",
+  "ply": 28,
+  "clk_before": 162.4,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "h6",
+   "Bd2",
+   "Kh7",
+   "O-O-O",
+   "Nd7",
+   "Bc4"
+  ],
+  "coach": {
+   "motif": "Hung Queen",
+   "hint_idea": "Check undefended pieces before committing! Look for a safer Pawn move that keeps everything protected.",
+   "why_bad": "Qc7 left your Queen on c7 vulnerable (+0.86 → -7.57) with plenty of time (2:34 left).",
+   "best_idea": "h6 keeps your pieces protected instead of leaving your Queen on c7 vulnerable.",
+   "pv_uci": [
+    "h7h6",
+    "g5d2",
+    "g8h7",
+    "e1c1",
+    "f6d7",
+    "b3c4"
+   ]
+  },
+  "end_time": 1797545407,
+  "cp_loss": 843,
+  "accept_uci": [
+   "h7h6"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/189977966784#62",
+  "severity": "Blunder",
+  "phase": "Endgame",
+  "color": "black",
+  "move_tag": "31...Rxf3",
+  "played_uci": "f8f3",
+  "best": "Bxf2",
+  "best_uci": "h4f2",
+  "fen_before": "5r2/6kp/2N3p1/p2n4/P6b/1BPP1P2/2K2P2/6R1 b - - 0 31",
+  "eval_before": "-1.03",
+  "eval_after": "-5.14",
+  "opp_name": "sliverek",
+  "opening": "B10 Caro Kann Defense",
+  "url": "https://www.chess.com/game/live/189977966784",
+  "ply": 62,
+  "clk_before": 43.6,
+  "clk_bucket": "low_clock",
+  "pv_san": [
+   "Bxf2",
+   "Rh1",
+   "Ne3+",
+   "Kd2",
+   "Rxf3",
+   "Nd4"
+  ],
+  "coach": {
+   "motif": "Hung Knight",
+   "hint_idea": "Before leaving your Knight loose, check captures first — there is a strong capture available.",
+   "why_bad": "Rxf3 left your Knight on d5 vulnerable (-1.03 → -5.14).",
+   "best_idea": "Bxf2 keeps your pieces protected instead of leaving your Knight on d5 vulnerable.",
+   "pv_uci": [
+    "h4f2",
+    "g1h1",
+    "d5e3",
+    "c2d2",
+    "f8f3",
+    "c6d4"
+   ]
+  },
+  "end_time": 1797545407,
+  "cp_loss": 411,
+  "accept_uci": [
+   "h4f2"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/189977966784#84",
+  "severity": "Blunder",
+  "phase": "Endgame",
+  "color": "black",
+  "move_tag": "42...Bxd6",
+  "played_uci": "e7d6",
+  "best": "Bxg5",
+  "best_uci": "e7g5",
+  "fen_before": "8/4b1kp/2KN2p1/2PB2R1/3r4/3P4/8/8 b - - 3 42",
+  "eval_before": "+1.30",
+  "eval_after": "-6.78",
+  "opp_name": "sliverek",
+  "opening": "B10 Caro Kann Defense",
+  "url": "https://www.chess.com/game/live/189977966784",
+  "ply": 84,
+  "clk_before": 6.5,
+  "clk_bucket": "time_trouble",
+  "pv_san": [
+   "Bxg5",
+   "Ne8+",
+   "Kf8",
+   "Nc7",
+   "Ke7",
+   "Be4"
+  ],
+  "coach": {
+   "motif": "Hung Bishop",
+   "hint_idea": "Before leaving your Bishop loose, check captures first — there is a strong capture available.",
+   "why_bad": "Bxd6 left your Bishop on d6 vulnerable (+1.30 → -6.78) under time trouble (0:05 left).",
+   "best_idea": "Bxg5 keeps your pieces protected instead of leaving your Bishop on d6 vulnerable.",
+   "pv_uci": [
+    "e7g5",
+    "d6e8",
+    "g7f8",
+    "e8c7",
+    "f8e7",
+    "d5e4"
+   ]
+  },
+  "end_time": 1797545407,
+  "cp_loss": 808,
+  "accept_uci": [
+   "e7g5"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/189912711980#34",
+  "severity": "Blunder",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "17...Nxc5",
+  "played_uci": "e4c5",
+  "best": "Qxc5",
+  "best_uci": "b5c5",
+  "fen_before": "r3k2r/5p1p/p1p1p1pB/1qPp4/4n1Q1/1P5P/P1P2PP1/R4RK1 b kq - 1 17",
+  "eval_before": "+0.10",
+  "eval_after": "-3.98",
+  "opp_name": "Last-Fischer",
+  "opening": "B13 Caro Kann Defense Exchange Variation",
+  "url": "https://www.chess.com/game/live/189912711980",
+  "ply": 34,
+  "clk_before": 146.8,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Qxc5",
+   "c4",
+   "f5",
+   "Qf4",
+   "Qd6",
+   "Qc1"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Check forcing captures first — your Queen has an important capture to improve your position.",
+   "why_bad": "Nxc5 allowed a dangerous opponent check and swung the game (+0.10 → -3.98) with plenty of time (2:20 left).",
+   "best_idea": "Qxc5 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "b5c5",
+    "c2c4",
+    "f7f5",
+    "g4f4",
+    "c5d6",
+    "f4c1"
+   ]
+  },
+  "end_time": 1797501739,
+  "cp_loss": 408,
+  "accept_uci": [
+   "b5c5"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/189912711980#36",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "18...f5",
+  "played_uci": "f7f5",
+  "best": "Rg8",
+  "best_uci": "h8g8",
+  "fen_before": "r3k2r/5p1p/p1p1p1pB/1qnp4/5Q2/1P5P/P1P2PP1/R4RK1 b kq - 1 18",
+  "eval_before": "-1.05",
+  "eval_after": "-3.68",
+  "opp_name": "Last-Fischer",
+  "opening": "B13 Caro Kann Defense Exchange Variation",
+  "url": "https://www.chess.com/game/live/189912711980",
+  "ply": 36,
+  "clk_before": 140.5,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Rg8",
+   "Rfe1",
+   "Qb8",
+   "Qd4",
+   "Nd7",
+   "c4"
+  ],
+  "coach": {
+   "motif": "Middlegame Tactic",
+   "hint_idea": "Pause 3 seconds: look for the most purposeful Rook move to improve coordination or stop the opponent's threat.",
+   "why_bad": "f5 allowed a dangerous opponent check and swung the game (-1.05 → -3.68) with plenty of time (2:16 left).",
+   "best_idea": "Rg8 keeps the best coordination and avoids giving counterplay.",
+   "pv_uci": [
+    "h8g8",
+    "f1e1",
+    "b5b8",
+    "f4d4",
+    "c5d7",
+    "c2c4"
+   ]
+  },
+  "end_time": 1797501739,
+  "cp_loss": 263,
+  "accept_uci": [
+   "h8g8",
+   "c5e4"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/189912711980#86",
+  "severity": "Blunder",
+  "phase": "Endgame",
+  "color": "black",
+  "move_tag": "43...Kb4",
+  "played_uci": "c5b4",
+  "best": "Kd6",
+  "best_uci": "c5d6",
+  "fen_before": "4r3/8/p3P1pp/2k5/P6P/5K2/4R1P1/8 b - - 0 43",
+  "eval_before": "-0.23",
+  "eval_after": "-5.31",
+  "opp_name": "Last-Fischer",
+  "opening": "B13 Caro Kann Defense Exchange Variation",
+  "url": "https://www.chess.com/game/live/189912711980",
+  "ply": 86,
+  "clk_before": 42.4,
+  "clk_bucket": "low_clock",
+  "pv_san": [
+   "Kd6",
+   "Kf4",
+   "Rxe6",
+   "Rxe6+",
+   "Kxe6",
+   "g4"
+  ],
+  "coach": {
+   "motif": "Endgame Precision",
+   "hint_idea": "In endgames, the King is a fighting piece — look for an active King step toward the center or key pawns.",
+   "why_bad": "Kb4 allowed a dangerous opponent check and swung the game (-0.23 → -5.31).",
+   "best_idea": "Kd6 maintains endgame control (eval stays -0.23).",
+   "pv_uci": [
+    "c5d6",
+    "f3f4",
+    "e8e6",
+    "e2e6",
+    "d6e6",
+    "g2g4"
+   ]
+  },
+  "end_time": 1797501739,
+  "cp_loss": 508,
+  "accept_uci": [
+   "c5d6"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/189912711980#92",
+  "severity": "Blunder",
+  "phase": "Endgame",
+  "color": "black",
+  "move_tag": "46...Kc4",
+  "played_uci": "d5c4",
+  "best": "Rxe6",
+  "best_uci": "e8e6",
+  "fen_before": "4r3/8/p3P1pp/3k4/P5KP/8/6P1/4R3 b - - 6 46",
+  "eval_before": "-0.16",
+  "eval_after": "-5.12",
+  "opp_name": "Last-Fischer",
+  "opening": "B13 Caro Kann Defense Exchange Variation",
+  "url": "https://www.chess.com/game/live/189912711980",
+  "ply": 92,
+  "clk_before": 34.6,
+  "clk_bucket": "low_clock",
+  "pv_san": [
+   "Rxe6",
+   "Rxe6",
+   "Kxe6",
+   "Kf4",
+   "Kd5",
+   "a5"
+  ],
+  "coach": {
+   "motif": "Endgame Precision",
+   "hint_idea": "Endgame activity matters most: look for an active Rook move that restricts the opponent.",
+   "why_bad": "Kc4 allowed a dangerous opponent check and swung the game (-0.16 → -5.12).",
+   "best_idea": "Rxe6 maintains endgame control (eval stays -0.16).",
+   "pv_uci": [
+    "e8e6",
+    "e1e6",
+    "d5e6",
+    "g4f4",
+    "e6d5",
+    "a4a5"
+   ]
+  },
+  "end_time": 1797501739,
+  "cp_loss": 496,
+  "accept_uci": [
+   "e8e6"
+  ]
+ },
+ {
+  "id": "https://www.chess.com/game/live/189912403282#36",
+  "severity": "Mistake",
+  "phase": "Middlegame",
+  "color": "black",
+  "move_tag": "18...Bxh3",
+  "played_uci": "g4h3",
+  "best": "Bh5",
+  "best_uci": "g4h5",
+  "fen_before": "r4rk1/4Qppp/p1p1p3/3pq1N1/6b1/2P1B2P/PP3PP1/R4RK1 b - - 0 18",
+  "eval_before": "-3.38",
+  "eval_after": "-6.25",
+  "opp_name": "Abiltayss",
+  "opening": "B12 Caro Kann Defense Advance Botvinnik Carls",
+  "url": "https://www.chess.com/game/live/189912403282",
+  "ply": 36,
+  "clk_before": 110.4,
+  "clk_bucket": "full_clock",
+  "pv_san": [
+   "Bh5",
+   "Qb4",
+   "h6",
+   "Qh4",
+   "Be2",
+   "Nf3"
+  ],
+  "coach": {
+   "motif": "Hung Bishop",
+   "hint_idea": "One of your pieces is loose or under threat — check all attacked pieces before moving your Bishop.",
+   "why_bad": "Bxh3 left your Bishop on h3 vulnerable (-3.38 → -6.25) with plenty of time (1:45 left).",
+   "best_idea": "Bh5 keeps your pieces protected instead of leaving your Bishop on h3 vulnerable.",
+   "pv_uci": [
+    "g4h5",
+    "e7b4",
+    "h7h6",
+    "b4h4",
+    "h5e2",
+    "g5f3"
+   ]
+  },
+  "end_time": 1797501331,
+  "cp_loss": 287,
+  "accept_uci": [
+   "g4h5"
+  ]
+ }
+]

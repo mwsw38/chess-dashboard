@@ -182,6 +182,7 @@ __STANDALONE_THEME__
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-[var(--muted-foreground)]" id="simStatus">Click a piece to play your alternative line.</span>
             <div class="flex items-center gap-1.5">
+              <button id="btnSimHint" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-bold cursor-pointer">Hint</button>
               <button id="btnSimUndo" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-bold cursor-pointer">Undo</button>
               <button id="btnSimExit" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-bold cursor-pointer">Exit Sim</button>
             </div>
@@ -282,9 +283,9 @@ __STANDALONE_THEME__
 
           <!-- Inline Cross-Device Sync Box -->
           <div id="pzSyncBox" class="hidden p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
-            <div class="text-[var(--muted-foreground)]">Paste sync code from your phone or MacBook to merge mastered drills:</div>
+            <div class="text-[var(--muted-foreground)]">Paste sync code from your phone or MacBook to merge your drill progress:</div>
             <div class="flex gap-1.5">
-              <input id="pzSyncInput" type="text" placeholder="SFM1:..." class="flex-1 min-w-0 px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-mono text-xs" />
+              <input id="pzSyncInput" type="text" placeholder="SFM2:..." class="flex-1 min-w-0 px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-mono text-xs" />
               <button id="pzApplySync" class="px-3 py-1 rounded font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Merge</button>
             </div>
             <div id="pzSyncStatus" class="text-[var(--muted-foreground)]"></div>
@@ -433,6 +434,19 @@ function unpackCoach(arr) {
   };
 }
 
+function unpackPuzzle(p) {
+  return {
+    id: p[0], severity: p[1] === "B" ? "Blunder" : "Mistake", phase: p[2],
+    color: p[3] === "w" ? "white" : "black", move_tag: p[4], played_uci: p[5],
+    best: p[6], best_uci: p[7], fen_before: p[8], eval_before: p[9], eval_after: p[10],
+    opp_name: p[11], opening: p[12], url: p[13], ply: p[14],
+    clk_before: p[15], clk_bucket: p[16], pv_san: p[17] ? p[17].split(" ") : [],
+    coach: unpackCoach(p[18]), accept: p[19] ? p[19].split(" ") : [p[7]], packed: p,
+  };
+}
+// Compares from/to squares only, since the board always promotes to a queen.
+const isAccepted = (uci, accept) => accept.some(a => a.slice(0, 4) === uci.slice(0, 4));
+
 const DATA = {
   username: PACKED.username,
   generated_vienna: PACKED.generated_vienna,
@@ -450,17 +464,10 @@ const DATA = {
       uci: p[0], san: p[1], eval_w_cp: p[2], eval_w_lbl: fmtCp(p[2]),
       best_uci: p[3], best_san: p[4], cls: p[5] || "", mine: p[6] === 1,
       clk: p[7], spent: p[8], pv_san: p[9] ? p[9].split(" ") : [],
-      coach: unpackCoach(p[10]),
+      coach: unpackCoach(p[10]), accept: p[11] ? p[11].split(" ") : [p[3]],
     }))
   })),
-  puzzles: (PACKED.puzzles || []).map(p => ({
-    id: p[0], severity: p[1] === "B" ? "Blunder" : "Mistake", phase: p[2],
-    color: p[3] === "w" ? "white" : "black", move_tag: p[4], played_uci: p[5],
-    best: p[6], best_uci: p[7], fen_before: p[8], eval_before: p[9], eval_after: p[10],
-    opp_name: p[11], opening: p[12], url: p[13], ply: p[14],
-    clk_before: p[15], clk_bucket: p[16], pv_san: p[17] ? p[17].split(" ") : [],
-    coach: unpackCoach(p[18]),
-  }))
+  puzzles: (PACKED.puzzles || []).map(unpackPuzzle)
 };
 
 // =========================================================================
@@ -798,7 +805,7 @@ function renderBoard(container, state, opts) {
 function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 document.getElementById("hdrTitle").textContent = `${DATA.username} · Chess Coach`;
 document.getElementById("hdrBadge").textContent = `Stockfish d${DATA.sf_depth}`;
-document.getElementById("hdrSub").textContent = `Updated ${DATA.generated_vienna} · ${DATA.games.length} Stockfish games · ${DATA.puzzles.length} blunder drills`;
+document.getElementById("hdrSub").textContent = `Updated ${DATA.generated_vienna} · ${DATA.games.length} Stockfish games · ${DATA.puzzles.length} drills`;
 
 function todayKey() {
   const d = new Date();
@@ -806,10 +813,17 @@ function todayKey() {
 }
 const SESSION_KEY = `chess_session_v3_${DATA.username}_${todayKey()}`;
 function loadSession() {
+  const list = v => (Array.isArray(v) ? v : []);
   try {
     const raw = JSON.parse(localStorage.getItem(SESSION_KEY) || "{}");
-    return { drills: raw.drills || 0, moments: raw.moments || 0, simMoves: raw.simMoves || 0 };
-  } catch { return { drills: 0, moments: 0, simMoves: 0 }; }
+    return { solved: list(raw.solved), fixed: list(raw.fixed), simMoves: raw.simMoves || 0 };
+  } catch { return { solved: [], fixed: [], simMoves: 0 }; }
+}
+// Daily goals count each drill or key moment once.
+function creditOnce(kind, id) {
+  if (dailySession[kind].includes(id)) return;
+  dailySession[kind].push(id);
+  saveSession();
 }
 let dailySession = loadSession();
 function saveSession() {
@@ -841,15 +855,13 @@ function renderCoachPlan() {
   document.getElementById("coachHeadline").textContent = plan.headline || "Focus on your top tactical & endgame turning points";
 
   // 3-Step Daily Guided Workout
-  const s1Done = dailySession.drills >= 3;
-  const s2Done = dailySession.moments >= 2;
+  const s1Done = dailySession.solved.length >= 3;
+  const s2Done = dailySession.fixed.length >= 2;
   const s3Done = dailySession.simMoves >= 3;
   const doneCount = (s1Done ? 1 : 0) + (s2Done ? 1 : 0) + (s3Done ? 1 : 0);
   document.getElementById("sessionScoreLbl").textContent = doneCount === 3 ? "3 / 3 Complete ★" : `${doneCount} / 3 Done`;
   document.getElementById("sessionProgressBar").style.width = `${Math.round((doneCount / 3) * 100)}%`;
 
-  const topPhasePriority = (plan.priorities || []).find(p => p.action_type === "drills_phase");
-  const drillTarget = topPhasePriority ? topPhasePriority.action_target : "due";
   const fg = plan.featured_game;
   const km0 = (plan.key_moments || [])[0];
 
@@ -857,19 +869,17 @@ function renderCoachPlan() {
     {
       num: "Step 1",
       done: s1Done,
-      title: `Solve 3 Priority Drills (${Math.min(3, dailySession.drills)}/3)`,
-      desc: drillTarget !== "due"
-        ? `Warm up on your #1 leak (${drillTarget}) using Idea Hints before revealing answers.`
-        : "Warm up on 3 due blunders from your real games before playing rated blitz.",
+      title: `Solve 3 Drills (${Math.min(3, dailySession.solved.length)}/3)`,
+      desc: "Reviews that are due come first, then new mistakes from your own games. Solving after a reveal doesn't count.",
       btn: s1Done ? "Drill More →" : "Start Drills →",
       id: "wkStep1",
     },
     {
       num: "Step 2",
       done: s2Done,
-      title: `Coach Walkthrough (${Math.min(2, dailySession.moments)}/2 moments)`,
+      title: `Coach Walkthrough (${Math.min(2, dailySession.fixed.length)}/2 moments)`,
       desc: fg
-        ? `Walk through your ${fg.accuracy}% game vs ${fg.opp_name} (${fg.key_moments_n} key moments) and retry your mistakes.`
+        ? `Walk through your ${fg.accuracy}% game vs ${fg.opp_name} (${fg.key_moments_n} key moments) and find the better move yourself.`
         : "Step through the 2–4 turning points of your latest Stockfish game.",
       btn: s2Done ? "Review Another →" : "Start Walkthrough →",
       id: "wkStep2",
@@ -902,7 +912,9 @@ function renderCoachPlan() {
 
   document.getElementById("wkStep1").onclick = () => {
     setTab("drills");
-    setPzFilter(drillTarget);
+    setPzFilter("due");
+    const due = filteredPuzzleIndices();
+    if (due.length) loadPuzzle(due[0]);
   };
   document.getElementById("wkStep2").onclick = () => {
     const gi = fg ? DATA.games.findIndex(g => g.url === fg.url) : 0;
@@ -1184,12 +1196,14 @@ document.querySelectorAll(".op-filter").forEach(b => b.addEventListener("click",
 let curGameIdx = 0, curPly = 0, replayStates = [], replayFlipped = false, showBestArrow = true;
 let simMode = null, simHistory = [], simLastMove = null, simSelected = null, simHumanColor = "w";
 let simLiveEvalCp = null, simLiveEvalLbl = null, simLiveBestArrow = null;
+let simShowHint = false;   // bot games hide the engine's move until asked
+let simFromDrill = null;   // set when the position comes from a drill whose game is no longer listed
+let simTurnId = 0;         // bumped whenever the position changes, so a late bot reply is discarded
 
 // Coach Walkthrough & Inline Retry Challenge state
 let retryTargetPly = null; // 1-indexed ply of the blunder being retried (board stands at retryTargetPly - 1)
 let retrySelected = null, retryHintLevel = 0, retryFeedbackHtml = "", retrySolved = false;
 let pvTimer = null, pvState = null, pvLastMove = null;
-const reviewedMomentsSet = new Set();
 
 function keyMomentPlies(g) {
   if (!g) return [];
@@ -1241,15 +1255,6 @@ function exitRetryQuiz() {
   retryTargetPly = null; retrySelected = null; retryHintLevel = 0; retryFeedbackHtml = ""; retrySolved = false;
 }
 
-function markMomentReviewed(gameUrl, plyNum) {
-  const key = `${gameUrl}#${plyNum}`;
-  if (!reviewedMomentsSet.has(key)) {
-    reviewedMomentsSet.add(key);
-    dailySession.moments = Math.max(dailySession.moments, reviewedMomentsSet.size);
-    saveSession();
-  }
-}
-
 function startRetryQuiz(targetPly) {
   exitSim();
   stopReviewPvLine();
@@ -1262,7 +1267,6 @@ function startRetryQuiz(targetPly) {
   retryHintLevel = 0;
   retrySolved = false;
   retryFeedbackHtml = "";
-  markMomentReviewed(g.url, targetPly);
   renderReplayBoard();
   renderMoveList(g);
 }
@@ -1306,6 +1310,7 @@ function loadGame(idx, jumpPly = 0) {
   stopReviewPvLine();
   exitRetryQuiz();
   curGameIdx = idx; document.getElementById("gameSelect").value = String(idx);
+  simTurnId++; simFromDrill = null;
   const g = DATA.games[idx]; simMode = null; simSelected = null; simLiveEvalCp = null; simLiveEvalLbl = null; simLiveBestArrow = null;
   document.getElementById("simBanner").classList.add("hidden");
   replayFlipped = g.color === "black"; replayStates = [parseFEN(START_FEN)]; let st = replayStates[0];
@@ -1358,9 +1363,11 @@ function onRetrySquareClick(sq) {
     const match = generateLegalMoves(st).find(m => m.uci === uci || m.uci === uci + "q");
     if (match) {
       const cNote = targetPl.coach || {};
-      if (match.uci === targetPl.best_uci || match.uci.slice(0, 4) === (targetPl.best_uci || "").slice(0, 4)) {
+      if (isAccepted(match.uci, targetPl.accept)) {
+        if (retryHintLevel < 2) creditOnce("fixed", `${g.url}#${retryTargetPly}`);
+        const exact = isAccepted(match.uci, [targetPl.best_uci]);
         retrySolved = true; retrySelected = null; retryHintLevel = 3;
-        retryFeedbackHtml = `<span class="font-black" style="color:#81b64c">★ Nailed it! (${esc(targetPl.best_san)})</span> ${esc(cNote.best_idea || "That's Stockfish's top move!")}`;
+        retryFeedbackHtml = `<span class="font-black" style="color:#81b64c">★ ${exact ? `Nailed it! (${esc(targetPl.best_san)})` : `Correct! Just as good as ${esc(targetPl.best_san)}.`}</span> ${esc(cNote.best_idea || "That's Stockfish's top move!")}`;
         renderReplayBoard();
       } else if (match.uci.slice(0, 4) === targetPl.uci.slice(0, 4)) {
         retrySelected = null;
@@ -1368,7 +1375,7 @@ function onRetrySquareClick(sq) {
         renderReplayBoard();
       } else {
         retrySelected = null;
-        retryFeedbackHtml = `<span class="font-bold" style="color:#e6912c">Not Stockfish's #1</span> (tried <code>${esc(match.uci)}</code>). Try again or click <strong>1. Idea Hint</strong>.`;
+        retryFeedbackHtml = `<span class="font-bold" style="color:#e6912c">Not strong enough</span> (tried <code>${esc(match.uci)}</code>). Try again or click <strong>1. Idea Hint</strong>.`;
         renderReplayBoard();
       }
       return;
@@ -1384,10 +1391,11 @@ function renderReplayBoard() {
   const state = pvState ? pvState : (simMode ? simHistory[simHistory.length - 1] : replayStates[curPly]);
   const pl = curPly > 0 ? plies[curPly - 1] : null, nextPl = curPly < plies.length ? plies[curPly] : null;
   const topSide = replayFlipped ? "w" : "b", botSide = replayFlipped ? "b" : "w", meSide = g.color === "white" ? "w" : "b";
-  const fmtPlayer = side => side === meSide ? `${DATA.username} (${g.my_rating})` : `${g.opp_name} (${g.opp_rating})`;
+  const fmtPlayer = side => simMode && simFromDrill ? (side === simHumanColor ? DATA.username : "Bot") : side === meSide ? `${DATA.username} (${g.my_rating})` : `${g.opp_name} (${g.opp_rating})`;
   document.getElementById("topPlayerLbl").textContent = (topSide === "w" ? "⬜ " : "⬛ ") + fmtPlayer(topSide);
   document.getElementById("botPlayerLbl").textContent = (botSide === "w" ? "⬜ " : "⬛ ") + fmtPlayer(botSide);
-  const topClk = latestClockForSide(plies, curPly, topSide), botClk = latestClockForSide(plies, curPly, botSide);
+  const noClk = simMode && simFromDrill;
+  const topClk = noClk ? null : latestClockForSide(plies, curPly, topSide), botClk = noClk ? null : latestClockForSide(plies, curPly, botSide);
   document.getElementById("topClockLbl").textContent = "⏱ " + fmtClk(topClk);
   document.getElementById("botClockLbl").textContent = "⏱ " + fmtClk(botClk);
   document.getElementById("botClockLbl").style.color = (botClk !== null && botClk < 30) ? "#fa412d" : "";
@@ -1423,7 +1431,7 @@ function renderReplayBoard() {
   } else if (!simMode) {
     if (pl && pl.mine && pl.cls) { const ci = CLS_INFO[pl.cls]; badgeSq = pl.uci.slice(2, 4); badgeSym = ci.sym; badgeColor = ci.color; if (pl.cls === "B" || pl.cls === "M") badSq = pl.uci.slice(2, 4); }
     if (showBestArrow && nextPl && nextPl.mine && nextPl.best_uci) arrow = nextPl.best_uci;
-  } else if (showBestArrow && simLiveBestArrow) {
+  } else if (simLiveBestArrow && (simMode === "free" ? showBestArrow : simShowHint)) {
     arrow = simLiveBestArrow;
   }
 
@@ -1442,7 +1450,7 @@ function renderReplayBoard() {
     if (!legal.length) {
       comm.innerHTML = inCheck(state.board, state.turn) ? `<strong style="color:#81b64c">Checkmate!</strong> ${state.turn === "w" ? "Black" : "White"} wins.` : `<strong>Stalemate!</strong> Draw.`;
     } else {
-      const liveTxt = simLiveEvalLbl !== null ? ` · Live Eval: <code>${esc(simLiveEvalLbl)}</code>${simLiveBestArrow ? ` · Best: <code style="color:#81b64c">${esc(simLiveBestArrow)}</code>` : ""}` : "";
+      const liveTxt = simLiveEvalLbl !== null ? ` · Live Eval: <code>${esc(simLiveEvalLbl)}</code>${simLiveBestArrow && (simMode === "free" || simShowHint) ? ` · Best: <code style="color:#81b64c">${esc(simLiveBestArrow)}</code>` : ""}` : "";
       comm.innerHTML = `<strong>${state.turn === "w" ? "White" : "Black"} to move</strong> (${simMode === "bot" ? "vs Bot" : "Free Sandbox"})${liveTxt}`;
     }
   } else if (retryTargetPly) {
@@ -1512,7 +1520,7 @@ async function refreshLiveSimEval() {
   const st = simHistory[simHistory.length - 1];
   if (!generateLegalMoves(st).length) return;
   const res = await queryStockfishWasm(st, "max", 11);
-  if (res && simMode) {
+  if (res && simMode && simHistory[simHistory.length - 1] === st) {
     simLiveEvalCp = res.eval_w_cp;
     simLiveEvalLbl = res.eval_w_lbl;
     simLiveBestArrow = (simMode === "free" || st.turn === simHumanColor) ? res.bestmove : null;
@@ -1520,10 +1528,13 @@ async function refreshLiveSimEval() {
   }
 }
 
-async function startSim(mode) {
+async function startSim(mode, drill = null) {
   stopReviewPvLine();
   exitRetryQuiz();
-  const base = replayStates[curPly];
+  simTurnId++; simShowHint = false; simFromDrill = drill;
+  const base = drill ? parseFEN(drill.fen_before) : replayStates[curPly];
+  if (drill) replayFlipped = drill.color === "black";
+  document.getElementById("btnSimHint").classList.toggle("hidden", mode !== "bot");
   simMode = mode; simHistory = [cloneState(base)]; simLastMove = null; simSelected = null; simHumanColor = base.turn;
   simLiveEvalCp = null; simLiveEvalLbl = null; simLiveBestArrow = null;
   document.getElementById("simBanner").classList.remove("hidden");
@@ -1541,6 +1552,9 @@ async function startSim(mode) {
 
 function exitSim() {
   if (!simMode) return;
+  simTurnId++;
+  if (simFromDrill && DATA.games[curGameIdx]) replayFlipped = DATA.games[curGameIdx].color === "black";
+  simFromDrill = null;
   simMode = null; simSelected = null; simLiveEvalCp = null; simLiveEvalLbl = null; simLiveBestArrow = null;
   document.getElementById("simBanner").classList.add("hidden");
   renderReplayBoard();
@@ -1555,7 +1569,8 @@ async function onSimSquareClick(sq) {
     const match = generateLegalMoves(st).find(m => m.uci === uci || m.uci === uci + "q");
     if (match) {
       const ns = applyMoveRaw(st, match);
-      simHistory.push(ns); simLastMove = match.uci; simSelected = null; simLiveBestArrow = null;
+      simHistory.push(ns); simLastMove = match.uci; simSelected = null; simLiveBestArrow = null; simShowHint = false;
+      const turnId = ++simTurnId;
       dailySession.simMoves = (dailySession.simMoves || 0) + 1;
       saveSession();
       renderReplayBoard();
@@ -1565,7 +1580,7 @@ async function onSimSquareClick(sq) {
         document.getElementById("simStatus").textContent = SF.status === "ready" ? `Stockfish (${elo}) thinking...` : "Bot thinking...";
         if (SF.status === "ready") {
           const res = await queryStockfishWasm(ns, elo, elo === "max" ? 12 : 10);
-          if (simMode !== "bot") return;
+          if (turnId !== simTurnId) return;
           if (res && res.bestmove) {
             const applied = applyUCI(ns, res.bestmove);
             if (applied) {
@@ -1581,7 +1596,7 @@ async function onSimSquareClick(sq) {
           }
         }
         setTimeout(() => {
-          if (simMode !== "bot") return;
+          if (turnId !== simTurnId) return;
           const cur = simHistory[simHistory.length - 1], botMv = pickBotMoveFallback(cur);
           if (botMv) { simHistory.push(applyMoveRaw(cur, botMv)); simLastMove = botMv.uci; document.getElementById("simStatus").textContent = `Bot played ${botMv.uci}. Your move!`; renderReplayBoard(); }
         }, 120);
@@ -1607,10 +1622,17 @@ document.getElementById("btnArrow").onclick = () => { showBestArrow = !showBestA
 document.getElementById("btnNextBlunder").onclick = () => { exitSim(); exitRetryQuiz(); stopReviewPvLine(); const plies = DATA.games[curGameIdx].plies || []; let found = plies.findIndex((p, i) => i + 1 > curPly && p.mine && (p.cls === "B" || p.cls === "M")); if (found < 0) found = plies.findIndex(p => p.mine && (p.cls === "B" || p.cls === "M")); if (found >= 0) { curPly = found + 1; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); } };
 document.getElementById("btnSimBot").onclick = () => startSim("bot");
 document.getElementById("btnSimFree").onclick = () => startSim("free");
-document.getElementById("btnSimExit").onclick = exitSim;
+document.getElementById("btnSimExit").onclick = () => { const fromDrill = simFromDrill; exitSim(); if (fromDrill) setTab("drills"); };
+document.getElementById("btnSimHint").onclick = () => {
+  simShowHint = true;
+  if (!simLiveBestArrow) document.getElementById("simStatus").textContent = SF.status === "ready" ? "Working out a hint..." : "Hints need Stockfish, which isn't loaded.";
+  renderReplayBoard();
+};
 document.getElementById("btnSimUndo").onclick = () => {
   if (simHistory.length > 1) {
+    simTurnId++; simShowHint = false;
     simHistory.pop();
+    document.getElementById("simStatus").textContent = "Move taken back. Your turn.";
     if (simMode === "bot" && simHistory.length > 1 && simHistory[simHistory.length - 1].turn !== simHumanColor) simHistory.pop();
     simLastMove = null; simSelected = null; simLiveBestArrow = null; renderReplayBoard(); refreshLiveSimEval();
   }
@@ -1620,20 +1642,74 @@ document.addEventListener("keydown", (e) => { if (document.getElementById("tab-r
 // =========================================================================
 // TAB 3: GUIDED BLUNDER DRILLS + 3-LEVEL HINTS + PV PLAYBACK + SYNC CODE
 // =========================================================================
-const STORE_KEY = `chess_mastery_v2_${DATA.username}`;
-function loadMastery() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || "{}"); } catch { return {}; } }
-function saveMastery(m) { try { localStorage.setItem(STORE_KEY, JSON.stringify(m)); } catch {} }
-function encodeSyncCode(m) { return "SFM1:" + btoa(unescape(encodeURIComponent(JSON.stringify(m)))); }
+// Spaced repetition. A card is { box, due, last }; box = clean solves in a row, on days it was due.
+const REVIEW_DAYS = [1, 3, 7, 21];          // wait after the 1st, 2nd, 3rd and 4th clean solve
+const MASTERED_BOX = REVIEW_DAYS.length + 1; // the solve after the 21-day wait retires the drill
+const STORE_KEY = `chess_cards_v3_${DATA.username}`;
+const OLD_STORE_KEY = `chess_mastery_v2_${DATA.username}`;
+const KEPT_KEY = `chess_kept_drills_v1_${DATA.username}`;
+
+function dayFromToday(days) {
+  const d = new Date(); d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+// Old scores (0-2) could be earned within seconds, so they carry over but are due again today.
+function cardsFromOldScores(old) {
+  const out = {};
+  for (const [id, v] of Object.entries(old || {})) if (Number(v) > 0) out[id] = { box: Math.min(2, Number(v)), due: todayKey(), last: "" };
+  return out;
+}
+function cleanCards(raw) {
+  const out = {}, day = /^\d{4}-\d{2}-\d{2}$/;
+  for (const [id, c] of Object.entries(raw || {})) {
+    if (!c || !Number.isInteger(c.box) || c.box < 0 || c.box > MASTERED_BOX) continue;
+    out[id] = { box: c.box, due: day.test(c.due) ? c.due : todayKey(), last: day.test(c.last) ? c.last : "" };
+  }
+  return out;
+}
+function readStore(key) { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; } }
+function loadCards() { const saved = readStore(STORE_KEY); return saved ? cleanCards(saved) : cardsFromOldScores(readStore(OLD_STORE_KEY)); }
+function saveCards() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(cards));
+    // Keep a copy of started drills, so they survive once the page only lists newer ones.
+    localStorage.setItem(KEPT_KEY, JSON.stringify(DATA.puzzles.filter(p => cards[p.id] && !isMastered(p)).map(p => p.packed)));
+  } catch {}
+}
+function encodeSyncCode(c) { return "SFM2:" + btoa(unescape(encodeURIComponent(JSON.stringify(c)))); }
 function decodeSyncCode(str) {
-  const clean = String(str || "").trim();
-  if (!clean.startsWith("SFM1:")) throw new Error("Code must start with SFM1:");
+  const clean = String(str || "").trim(), version = clean.slice(0, 5);
+  if (version !== "SFM1:" && version !== "SFM2:") throw new Error("Code must start with SFM2:");
   const parsed = JSON.parse(decodeURIComponent(escape(atob(clean.slice(5)))));
   if (!parsed || typeof parsed !== "object") throw new Error("Invalid data");
-  return parsed;
+  return version === "SFM1:" ? cardsFromOldScores(parsed) : cleanCards(parsed);
 }
 
-let mastery = loadMastery(), pzFilter = "due", pzIdx = 0, pzState = null, pzSelected = null, pzHintSq = null, pzShowArrow = false, pzUsedHelp = false;
-let pzBadSq = null, pzLastMove = null, pzPvTimer = null;
+let cards = loadCards(), pzFilter = "due", pzIdx = 0, pzState = null, pzSelected = null, pzHintSq = null, pzShowArrow = false;
+let pzHelp = "none"; // none | idea | reveal
+let pzSolved = false, pzBadSq = null, pzLastMove = null, pzPvTimer = null;
+
+{
+  const listed = new Set(DATA.puzzles.map(p => p.id)), kept = readStore(KEPT_KEY);
+  for (const p of Array.isArray(kept) ? kept : []) if (Array.isArray(p) && !listed.has(p[0])) DATA.puzzles.push(unpackPuzzle(p));
+}
+
+function isMastered(p) { const c = cards[p.id]; return !!c && c.box >= MASTERED_BOX; }
+function isDue(p) { const c = cards[p.id]; return !c || (!isMastered(p) && c.due <= todayKey()); }
+function cardStatus(p) {
+  const c = cards[p.id];
+  if (!c) return "New";
+  if (isMastered(p)) return "Mastered";
+  return c.due <= todayKey() ? "Review due" : `Next review ${c.due}`;
+}
+// Records a result only when the drill is due, so repeating it on the same day changes nothing.
+function gradeDrill(p, result) {
+  if (!isDue(p)) return;
+  const box = (cards[p.id] || { box: 0 }).box;
+  if (result === "clean") cards[p.id] = { box: box + 1, due: dayFromToday(REVIEW_DAYS[box] || 0), last: todayKey() };
+  else cards[p.id] = { box: result === "idea" ? box : 0, due: dayFromToday(1), last: todayKey() };
+  saveCards();
+}
 
 function stopPuzzlePvLine() {
   if (pzPvTimer) { clearInterval(pzPvTimer); pzPvTimer = null; }
@@ -1642,15 +1718,19 @@ function stopPuzzlePvLine() {
 }
 
 function filteredPuzzleIndices() {
-  const out = [];
-  DATA.puzzles.forEach((p, i) => {
-    const st = mastery[p.id] || 0;
-    if (pzFilter === "all") out.push(i);
-    else if (pzFilter === "due" && st < 2) out.push(i);
-    else if (pzFilter === "mastered" && st >= 2) out.push(i);
-    else if ((pzFilter === "Opening" || pzFilter === "Middlegame" || pzFilter === "Endgame") && p.phase === pzFilter) out.push(i);
-  });
-  return out.length ? out : DATA.puzzles.map((_, i) => i);
+  const all = DATA.puzzles.map((_, i) => i), P = i => DATA.puzzles[i];
+  // Due reviews first (oldest first), then new drills (newest game first), then the rest.
+  const rank = i => (!isDue(P(i)) ? 2 : cards[P(i).id] ? 0 : 1);
+  const dueOf = i => (cards[P(i).id] || { due: "" }).due;
+  all.sort((a, b) => rank(a) - rank(b) || (dueOf(a) < dueOf(b) ? -1 : dueOf(a) > dueOf(b) ? 1 : a - b));
+  if (pzFilter === "due") return all.filter(i => isDue(P(i)));
+  if (pzFilter === "mastered") return all.filter(i => isMastered(P(i)));
+  return pzFilter === "all" ? all : all.filter(i => P(i).phase === pzFilter);
+}
+function stepPuzzle(dir) {
+  const list = filteredPuzzleIndices(), pos = list.indexOf(pzIdx);
+  if (!list.length) { renderPuzzleList(); return; }
+  loadPuzzle(list[pos < 0 ? (dir > 0 ? 0 : list.length - 1) : (pos + dir + list.length) % list.length]);
 }
 
 function setPzFilter(f) {
@@ -1663,19 +1743,21 @@ function setPzFilter(f) {
   const list = filteredPuzzleIndices(); if (!list.includes(pzIdx) && list.length) loadPuzzle(list[0]); else renderPuzzleList();
 }
 document.querySelectorAll(".pz-filter").forEach(b => b.addEventListener("click", () => setPzFilter(b.getAttribute("data-pz-filter"))));
-function masteredCount() { return DATA.puzzles.filter(p => (mastery[p.id] || 0) >= 2).length; }
+function renderPuzzleStatus() {
+  const pz = DATA.puzzles[pzIdx];
+  document.getElementById("pzCounter").textContent = `${pz.phase} · ${cardStatus(pz)}`;
+  document.getElementById("pzMasteryBadge").textContent = `${DATA.puzzles.filter(p => cards[p.id] && isDue(p)).length} reviews due · ${DATA.puzzles.filter(p => !cards[p.id]).length} new · ${DATA.puzzles.filter(isMastered).length} mastered`;
+}
 
 function loadPuzzle(idx) {
   stopPuzzlePvLine();
   if (!DATA.puzzles.length) return;
   pzIdx = (idx + DATA.puzzles.length) % DATA.puzzles.length;
   const pz = DATA.puzzles[pzIdx], cNote = pz.coach || {};
-  pzState = parseFEN(pz.fen_before); pzSelected = null; pzHintSq = null; pzShowArrow = false; pzUsedHelp = false; pzBadSq = null; pzLastMove = null;
-  const streak = mastery[pz.id] || 0;
+  pzState = parseFEN(pz.fen_before); pzSelected = null; pzHintSq = null; pzShowArrow = false; pzHelp = "none"; pzSolved = false; pzBadSq = null; pzLastMove = null;
   const clkTxt = pz.clk_before !== null && pz.clk_before !== undefined ? ` · Clock: <strong>${fmtClk(pz.clk_before)}</strong>${pz.clk_bucket === "time_trouble" ? ' <span style="color:#fa412d">(Time Trouble &lt;30s)</span>' : ""}` : "";
-  document.getElementById("pzCounter").textContent = `Drill ${pzIdx + 1}/${DATA.puzzles.length} · ${pz.phase} · Streak ${Math.min(2, streak)}/2`;
+  renderPuzzleStatus();
   document.getElementById("pzMotifBadge").textContent = cNote.motif || pz.phase;
-  document.getElementById("pzMasteryBadge").textContent = `Mastered: ${masteredCount()}/${DATA.puzzles.length}`;
   document.getElementById("pzHeadline").textContent = `${pz.color === "white" ? "White" : "Black"} to move — Fix ${pz.move_tag} vs ${pz.opp_name}`;
   document.getElementById("pzContext").innerHTML = `${esc(pz.opening)} · Game move: <code class="font-bold" style="color:#fa412d">${esc(pz.move_tag)}</code> (<code>${esc(pz.eval_before)} → ${esc(pz.eval_after)}</code>)${clkTxt}`;
   document.getElementById("pzFeedback").innerHTML = `Scan <strong>Checks → Captures → Undefended pieces</strong>, then play your move on the board. Stuck? Try <strong>1. Idea Hint</strong> first!`;
@@ -1686,12 +1768,13 @@ function loadPuzzle(idx) {
 function renderPuzzleList() {
   const idxs = filteredPuzzleIndices();
   document.getElementById("pzList").innerHTML = idxs.map(i => {
-    const p = DATA.puzzles[i], streak = mastery[p.id] || 0, motif = (p.coach && p.coach.motif) || p.phase;
-    const icon = streak >= 2 ? "✅" : (streak === 1 ? "🟡" : (p.severity === "Blunder" ? "🔴" : "🟠"));
+    const p = DATA.puzzles[i], motif = (p.coach && p.coach.motif) || p.phase;
+    const icon = isMastered(p) ? "✅" : (cards[p.id] ? (isDue(p) ? "🔁" : "🟡") : (p.severity === "Blunder" ? "🔴" : "🟠"));
     const act = i === pzIdx ? "bg-[var(--secondary)] border-[var(--primary)]" : "bg-[var(--background)] border-[var(--border)]";
     const clk = p.clk_before !== null && p.clk_before !== undefined ? `⏱${fmtClk(p.clk_before)}` : "";
     return `<button data-pzi="${i}" class="w-full text-left px-2.5 py-1.5 rounded-lg border ${act} flex items-center justify-between gap-2 cursor-pointer"><span class="truncate">${icon} <strong>${esc(p.move_tag)}</strong> · ${esc(motif)} <span class="text-[var(--muted-foreground)]">(${p.phase})</span></span><span class="font-mono text-[var(--muted-foreground)] shrink-0">${clk}</span></button>`;
   }).join("");
+  if (!idxs.length) document.getElementById("pzList").textContent = pzFilter === "due" ? "Nothing due today. Come back tomorrow, or pick another filter to practise." : "No drills here yet.";
   document.getElementById("pzList").querySelectorAll("[data-pzi]").forEach(b => b.addEventListener("click", () => loadPuzzle(parseInt(b.getAttribute("data-pzi"), 10))));
 }
 
@@ -1707,28 +1790,32 @@ function renderPuzzleBoard() {
 
 function onPuzzleClick(sq) {
   stopPuzzlePvLine();
+  if (pzSolved) return;
   const pz = DATA.puzzles[pzIdx], cNote = pz.coach || {}, [r, c] = sqToRC(sq), p = pzState.board[r][c];
   if (pzSelected) {
     const uci = pzSelected + sq, match = generateLegalMoves(pzState).find(m => m.uci === uci || m.uci === uci + "q");
     if (match) {
       const fb = document.getElementById("pzFeedback");
-      if (match.uci === pz.best_uci || match.uci.slice(0, 4) === pz.best_uci.slice(0, 4)) {
-        pzState = applyMoveRaw(pzState, match); pzLastMove = match.uci; pzSelected = null; pzShowArrow = false; pzBadSq = null;
-        if (!pzUsedHelp) { mastery[pz.id] = Math.min(2, (mastery[pz.id] || 0) + 1); saveMastery(mastery); }
-        dailySession.drills = (dailySession.drills || 0) + 1;
-        saveSession();
-        const st = mastery[pz.id] || 0, pv = (pz.pv_san || []).slice(0, 5).join(" ");
-        fb.innerHTML = `<div class="font-black" style="color:#81b64c">★ Best Move (${esc(pz.best)})!</div><div>${esc(cNote.best_idea || "")} ${pv ? `<code class="text-[var(--muted-foreground)]">${esc(pv)}</code>` : ""}</div><div class="text-[var(--muted-foreground)]">${pzUsedHelp ? "Solved with help (clean solve advances streak)." : (st >= 2 ? "<strong>Mastered!</strong> Removed from Due queue." : `Progress: <strong>${st}/2</strong> clean solves.`)}</div>`;
-        document.getElementById("pzMasteryBadge").textContent = `Mastered: ${masteredCount()}/${DATA.puzzles.length}`;
-        document.getElementById("pzCounter").textContent = `Drill ${pzIdx + 1}/${DATA.puzzles.length} · ${pz.phase} · Streak ${Math.min(2, st)}/2`;
-        renderPuzzleList(); renderPuzzleBoard();
+      if (isAccepted(match.uci, pz.accept)) {
+        const wasDue = isDue(pz), exact = isAccepted(match.uci, [pz.best_uci]);
+        pzState = applyMoveRaw(pzState, match); pzLastMove = match.uci; pzSelected = null; pzShowArrow = false; pzBadSq = null; pzHintSq = null; pzSolved = true;
+        gradeDrill(pz, pzHelp === "idea" ? "idea" : "clean");
+        if (pzHelp !== "reveal") creditOnce("solved", pz.id);
+        const pv = (pz.pv_san || []).slice(0, 5).join(" ");
+        const outcome = pzHelp === "reveal" ? "Solved after seeing the answer, so it doesn't count today."
+          : !wasDue ? "Extra practice. The review date stays the same."
+          : isMastered(pz) ? "Mastered! You solved it after a 21-day gap."
+          : pzHelp === "idea" ? "Solved with a hint, so it comes back tomorrow."
+          : `Next review: ${cards[pz.id].due}.`;
+        fb.innerHTML = `<div class="font-black" style="color:#81b64c">★ ${exact ? `Best Move (${esc(pz.best)})!` : `Correct! Just as good as ${esc(pz.best)}.`}</div><div>${esc(cNote.best_idea || "")} ${pv ? `<code class="text-[var(--muted-foreground)]">${esc(pv)}</code>` : ""}</div><div class="text-[var(--muted-foreground)]">${esc(outcome)}</div>`;
+        renderPuzzleStatus(); renderPuzzleList(); renderPuzzleBoard();
       } else if (match.uci.slice(0, 4) === pz.played_uci.slice(0, 4)) {
-        pzSelected = null; pzBadSq = match.uci.slice(2, 4); mastery[pz.id] = 0; saveMastery(mastery);
-        fb.innerHTML = `<div class="font-black" style="color:#fa412d">?? Exact blunder from your game (${esc(pz.move_tag)})!</div><div>${esc(cNote.why_bad || "Streak reset to 0/2.")} Try again or click <strong>1. Idea Hint</strong>.</div>`;
+        pzSelected = null; pzBadSq = match.uci.slice(2, 4); gradeDrill(pz, "failed"); renderPuzzleStatus();
+        fb.innerHTML = `<div class="font-black" style="color:#fa412d">?? Exact blunder from your game (${esc(pz.move_tag)})!</div><div>${esc(cNote.why_bad || "")} Try again or click <strong>1. Idea Hint</strong>.</div>`;
         renderPuzzleList(); renderPuzzleBoard();
       } else {
-        pzSelected = null;
-        fb.innerHTML = `<span class="font-bold" style="color:#e6912c">Not Stockfish's top move</span> (tried <code>${esc(match.uci)}</code>). Try again or click <strong>1. Idea Hint</strong>.`;
+        pzSelected = null; gradeDrill(pz, "failed"); renderPuzzleStatus(); renderPuzzleList();
+        fb.innerHTML = `<span class="font-bold" style="color:#e6912c">Not strong enough</span> (tried <code>${esc(match.uci)}</code>). Try again or click <strong>1. Idea Hint</strong>.`;
         renderPuzzleBoard();
       }
       return;
@@ -1737,19 +1824,26 @@ function onPuzzleClick(sq) {
   pzSelected = (p && pieceColor(p) === pzState.turn) ? sq : null; renderPuzzleBoard();
 }
 
+// Being shown the piece or the move counts as not knowing it (unless the drill is already solved).
+function revealUsed(pz) {
+  if (pzSolved) return;
+  pzHelp = "reveal"; gradeDrill(pz, "failed"); renderPuzzleStatus(); renderPuzzleList();
+}
 document.getElementById("pzHintIdea").onclick = () => {
-  const pz = DATA.puzzles[pzIdx], cNote = (pz && pz.coach) || {}; if (!pz) return;
+  const pz = DATA.puzzles[pzIdx], cNote = (pz && pz.coach) || {}; if (!pz || pzSolved) return;
+  if (pzHelp === "none") pzHelp = "idea";
   document.getElementById("pzFeedback").innerHTML = `<strong style="color:#81b64c">1. Idea Hint:</strong> ${esc(cNote.hint_idea || "Look for forcing checks, captures, or undefended pieces.")}`;
 };
 document.getElementById("pzHint").onclick = () => {
-  const pz = DATA.puzzles[pzIdx]; if (!pz) return;
-  pzUsedHelp = true; pzHintSq = pz.best_uci.slice(0, 2);
+  const pz = DATA.puzzles[pzIdx]; if (!pz || pzSolved) return;
+  revealUsed(pz); pzHintSq = pz.best_uci.slice(0, 2);
   document.getElementById("pzFeedback").innerHTML = `<strong style="color:#26c2a3">2. Piece Hint:</strong> Move the piece on <strong>${pzHintSq}</strong>.`;
   renderPuzzleBoard();
 };
 document.getElementById("pzShowBest").onclick = () => {
   const pz = DATA.puzzles[pzIdx], cNote = (pz && pz.coach) || {}; if (!pz) return;
-  pzUsedHelp = true; pzShowArrow = true;
+  if (pzSolved) return;
+  revealUsed(pz); pzShowArrow = true;
   const pv = (pz.pv_san || []).slice(0, 5).join(" ");
   document.getElementById("pzFeedback").innerHTML = `<div><strong style="color:#81b64c">3. Solution: ${esc(pz.best)}</strong> — ${esc(cNote.best_idea || "")}</div>${pv ? `<div class="font-mono text-[var(--muted-foreground)]">Line: ${esc(pv)}</div>` : ""}`;
   renderPuzzleBoard();
@@ -1758,7 +1852,7 @@ document.getElementById("pzWatchLine").onclick = () => {
   stopPuzzlePvLine();
   const pz = DATA.puzzles[pzIdx], cNote = (pz && pz.coach) || {}; if (!pz) return;
   const ucis = (cNote.pv_uci && cNote.pv_uci.length) ? cNote.pv_uci : [pz.best_uci];
-  pzUsedHelp = true; pzSelected = null; pzShowArrow = false; pzBadSq = null;
+  revealUsed(pz); pzSelected = null; pzShowArrow = false; pzBadSq = null;
   let st = parseFEN(pz.fen_before), step = 0;
   document.getElementById("pzPvBanner").classList.remove("hidden");
   const adv = () => {
@@ -1788,12 +1882,12 @@ document.getElementById("pzWhyBad").onclick = () => {
   renderPuzzleBoard();
 };
 document.getElementById("pzRetry").onclick = () => loadPuzzle(pzIdx);
-document.getElementById("pzPrev").onclick = () => { const list = filteredPuzzleIndices(), pos = list.indexOf(pzIdx); loadPuzzle(list[(pos - 1 + list.length) % list.length]); };
-document.getElementById("pzNext").onclick = () => { const list = filteredPuzzleIndices(), pos = list.indexOf(pzIdx); loadPuzzle(list[(pos + 1) % list.length]); };
-document.getElementById("pzResetAll").onclick = () => { mastery = {}; saveMastery(mastery); loadPuzzle(pzIdx); };
+document.getElementById("pzPrev").onclick = () => stepPuzzle(-1);
+document.getElementById("pzNext").onclick = () => stepPuzzle(1);
+document.getElementById("pzResetAll").onclick = () => { cards = {}; saveCards(); loadPuzzle(pzIdx); };
 
 document.getElementById("pzCopySync").onclick = async () => {
-  const code = encodeSyncCode(mastery);
+  const code = encodeSyncCode(cards);
   const btn = document.getElementById("pzCopySync");
   try { await navigator.clipboard.writeText(code); btn.textContent = "Copied ✓"; }
   catch { document.getElementById("pzSyncBox").classList.remove("hidden"); document.getElementById("pzSyncInput").value = code; btn.textContent = "Shown below"; }
@@ -1809,11 +1903,11 @@ document.getElementById("pzApplySync").onclick = () => {
   try {
     const incoming = decodeSyncCode(raw);
     let merged = 0;
-    for (const [k, v] of Object.entries(incoming)) {
-      const nv = Math.min(2, Math.max(0, Number(v) || 0));
-      if (nv > (mastery[k] || 0)) { mastery[k] = nv; merged++; }
+    for (const [id, c] of Object.entries(incoming)) {
+      const mine = cards[id];
+      if (!mine || c.last > mine.last || (c.last === mine.last && c.box > mine.box)) { cards[id] = c; merged++; }
     }
-    saveMastery(mastery);
+    saveCards();
     stEl.innerHTML = `<span style="color:#81b64c" class="font-bold">Merged ${merged} updated drill(s)!</span>`;
     loadPuzzle(pzIdx);
   } catch (err) {
@@ -1825,18 +1919,7 @@ document.getElementById("pzSimHere").onclick = () => {
   const pz = DATA.puzzles[pzIdx]; if (!pz) return;
   const gi = DATA.games.findIndex(g => g.url === pz.url); setTab("review");
   if (gi >= 0) { loadGame(gi, Math.max(0, (pz.ply || 1) - 1)); startSim("bot"); }
-  else {
-    simMode = "bot"; const st = parseFEN(pz.fen_before);
-    simHistory = [st]; simLastMove = null; simSelected = null; simHumanColor = st.turn; replayFlipped = pz.color === "black";
-    document.getElementById("simBanner").classList.remove("hidden");
-    document.getElementById("simModeTitle").textContent = `Playing vs Bot from ${pz.move_tag} vs ${pz.opp_name}`;
-    document.getElementById("simStatus").textContent = "Convert the position!";
-    initStockfishWasm().then(ok => {
-      document.getElementById("simEnginePill").innerHTML = ok ? `<span style="color:#81b64c" class="font-bold">● Stockfish 19 WASM</span>` : `<span class="text-[var(--muted-foreground)]">● Built-in JS Bot</span>`;
-      if (ok) refreshLiveSimEval();
-    });
-    renderReplayBoard();
-  }
+  else startSim("bot", pz);
 };
 
 // Boot directly on Guided Coach Plan!
@@ -1844,7 +1927,7 @@ renderCoachPlan();
 setPeriod("weekly");
 initReviewTab();
 setPzFilter("due");
-loadPuzzle(0);
+if (DATA.puzzles.length) loadPuzzle(filteredPuzzleIndices()[0] || 0);
 setTab("coach");
 </script>
 </body>

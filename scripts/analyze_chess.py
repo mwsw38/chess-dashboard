@@ -534,6 +534,95 @@ def _analyze_single_game_stockfish(
     }
 
 
+# ---------------------------------------------------------------------------
+# Drill Bank (permanent, verified blunder drills)
+# ---------------------------------------------------------------------------
+
+DRILL_VERIFY_DEPTH = 16
+DRILL_ACCEPT_WP = 3.0  # a move this close (win %) to the best one counts as correct
+DRILL_MIN_WP_DROP = 12.0  # the game move must have cost at least this much
+DRILL_MAX_ACCEPTED = 3  # more good moves than this means there is nothing to find
+DRILL_FIELDS = (
+    "id", "severity", "phase", "color", "move_tag", "played_uci", "best", "best_uci", "fen_before",
+    "eval_before", "eval_after", "opp_name", "opening", "url", "ply", "clk_before", "clk_bucket",
+    "pv_san", "coach", "end_time", "cp_loss", "accept_uci",
+)
+
+
+def verify_drill_event(engine: Any, event: dict[str, Any], depth: int = DRILL_VERIFY_DEPTH) -> None:
+    """Add every near-best move (`accept_uci`) and whether the position is worth drilling (`drillable`)."""
+    import chess
+    import chess.engine
+
+    board = chess.Board(event["fen_before"])
+    me_white = board.turn == chess.WHITE
+    limit = chess.engine.Limit(depth=depth)
+    lines = [
+        (info["pv"][0].uci(), _score_to_cp_and_label(info["score"], me_white)[0])
+        for info in engine.analyse(board, limit, multipv=5)
+        if info.get("pv")
+    ]
+    if not lines:
+        return
+    played = engine.analyse(board, limit, root_moves=[chess.Move.from_uci(event["played_uci"])])
+    played_cp = _score_to_cp_and_label(played["score"], me_white)[0]
+    best_cp = max(cp for _, cp in lines)
+    drop = win_prob(best_cp) - win_prob(played_cp)
+
+    accept = [uci for uci, cp in lines if win_prob(best_cp) - win_prob(cp) <= DRILL_ACCEPT_WP]
+    best_known = event["best_uci"] in accept
+    if best_known:
+        accept.remove(event["best_uci"])
+    # The stored best move carries the coach text and line, so it always stays correct.
+    accept.insert(0, event["best_uci"])
+    event["accept_uci"] = [uci for uci in accept if uci != event["played_uci"]]
+    already_lost = best_cp <= -500
+    still_winning = played_cp >= 400
+    event["drillable"] = bool(
+        best_known
+        and drop >= DRILL_MIN_WP_DROP
+        and len(accept) <= DRILL_MAX_ACCEPTED
+        and not already_lost
+        and not still_winning
+    )
+
+
+def verify_new_drills(games: list[dict[str, Any]], stockfish_path: str) -> None:
+    """Verify events that have not been checked yet, including ones cached by earlier runs."""
+    import chess.engine
+
+    todo = [
+        e for g in games for e in g.get("events", [])
+        if e.get("fen_before") and e.get("best_uci") and "drillable" not in e
+    ]
+    if not todo:
+        return
+    engine = chess.engine.SimpleEngine.popen_uci(stockfish_path)
+    try:
+        engine.configure({"Threads": 2, "Hash": 128})
+        for event in todo:
+            verify_drill_event(engine, event)
+    finally:
+        engine.quit()
+
+
+def merge_drill_bank(*sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Combine drill lists by id (later sources win), newest game first. Nothing is ever dropped."""
+    bank: dict[str, dict[str, Any]] = {}
+    for source in sources:
+        for drill in source:
+            bank[drill["id"]] = {k: drill.get(k) for k in DRILL_FIELDS}
+    return sorted(bank.values(), key=lambda d: (-(d.get("end_time") or 0), d.get("ply") or 0))
+
+
+def load_drill_seed() -> list[dict[str, Any]]:
+    """Drills recovered from dashboards published before the bank existed."""
+    path = Path(__file__).resolve().parent.parent / "data" / "drill-seed.json"
+    if not path.exists():
+        return []
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def run_stockfish_batch(
     games: list[dict[str, Any]],
     stockfish_path: str,
@@ -1174,8 +1263,8 @@ def _build_coach_plan(
             ))
 
     # 2. Color / Opening Leak
-    w_sc = base.get("white_score_pct", 50.0)
-    b_sc = base.get("black_score_pct", 50.0)
+    w_sc = base["white_score_pct"] if base.get("white_score_pct") is not None else 50.0
+    b_sc = base["black_score_pct"] if base.get("black_score_pct") is not None else 50.0
     openings = base.get("openings") or rolling_all.get("openings") or []
     weaker_col = "Black" if b_sc < w_sc else "White"
     worst_op = (
@@ -1485,11 +1574,14 @@ def build_dashboard_payload(
     sf_depth: int,
     existing_json: Path | None = None,
     raw_all_games: list[dict[str, Any]] | None = None,
+    stockfish_path: str | None = None,
 ) -> dict[str, Any]:
+    prev_bank: list[dict[str, Any]] = []
     merged_by_url: dict[str, dict[str, Any]] = {}
     if existing_json and existing_json.exists():
         try:
             prev = json.loads(existing_json.read_text(encoding="utf-8"))
+            prev_bank = prev.get("drill_bank", [])
             for g in prev.get("analyzed_games", []):
                 if g.get("url") and "accuracy" in g:
                     merged_by_url[g["url"]] = g
@@ -1497,8 +1589,14 @@ def build_dashboard_payload(
             pass
     for r in sf_results:
         merged_by_url[r["url"]] = r
-    analyzed_games = sorted(merged_by_url.values(), key=lambda x: x.get("end_time", 0), reverse=True)[:15]
-    _enrich_games_with_coach_notes(analyzed_games)
+    all_analyzed = sorted(merged_by_url.values(), key=lambda x: x.get("end_time", 0), reverse=True)
+    if stockfish_path:
+        verify_new_drills(all_analyzed, stockfish_path)
+    _enrich_games_with_coach_notes(all_analyzed)
+    # Bank drills before trimming, so a day with more than 15 games loses none.
+    new_drills = [e for g in all_analyzed for e in g.get("events", []) if e.get("drillable")]
+    drill_bank = merge_drill_bank(load_drill_seed(), prev_bank, new_drills)
+    analyzed_games = all_analyzed[:15]
 
     now_ts = int(datetime.now(timezone.utc).timestamp())
     cutoff_24h = now_ts - 86400
@@ -1558,7 +1656,7 @@ def build_dashboard_payload(
     daily_pack["all"]["est_min_today"] = d_mins
     rolling_pack = _tc_pack(all_games, analyzed_games, "60-Day Rolling")
 
-    all_events = [e for r in analyzed_games for e in r.get("events", []) if e.get("fen_before") and e.get("best_uci")]
+    all_events = [e for r in analyzed_games for e in r.get("events", []) if e.get("drillable")]
     all_events.sort(key=lambda e: (e["severity"] != "Blunder", -e.get("cp_loss", 0)))
     top_puzzles = all_events[:25]
     opening_fms = _extract_opening_first_mistakes(analyzed_games)
@@ -1579,6 +1677,7 @@ def build_dashboard_payload(
         },
         "analyzed_games": analyzed_games,
         "puzzles": top_puzzles,
+        "drill_bank": drill_bank,
     }
 
 
@@ -1594,11 +1693,12 @@ def _pack_coach(c: dict[str, Any] | None) -> list[str] | None:
     ]
 
 
-def pack_payload_for_html(payload: dict[str, Any], max_games: int = 12, max_puzzles: int = 20) -> dict[str, Any]:
+def pack_payload_for_html(payload: dict[str, Any], max_games: int = 12, max_puzzles: int = 300) -> dict[str, Any]:
     cls_code = {"Best": "S", "Excellent": "E", "Good": "G", "Inaccuracy": "I", "Mistake": "M", "Blunder": "B", "": ""}
     packed_games = []
     for g in payload.get("analyzed_games", [])[:max_games]:
         plies = []
+        accept_by_ply = {e["ply"]: e.get("accept_uci") for e in g.get("events", [])}
         for p in g.get("plies", []):
             is_crit = p.get("cls") in ("Blunder", "Mistake", "Inaccuracy") and p.get("mine")
             pv = " ".join(p.get("pv_san") or []) if is_crit else ""
@@ -1616,6 +1716,7 @@ def pack_payload_for_html(payload: dict[str, Any], max_games: int = 12, max_puzz
             ]
             if is_crit and p.get("coach"):
                 row.append(_pack_coach(p.get("coach")))
+                row.append(" ".join(accept_by_ply.get(p["ply"]) or []))
             plies.append(row)
         packed_games.append({
             "u": g["url"],
@@ -1636,7 +1737,8 @@ def pack_payload_for_html(payload: dict[str, Any], max_games: int = 12, max_puzz
         })
 
     packed_puzzles = []
-    for p in payload.get("puzzles", [])[:max_puzzles]:
+    # Newest drills only, to bound page size. The page keeps its own copy of any drill already started.
+    for p in payload.get("drill_bank", [])[:max_puzzles]:
         packed_puzzles.append([
             p.get("id") or f"{p['url']}#{p['ply']}",
             p["severity"][0],
@@ -1657,6 +1759,7 @@ def pack_payload_for_html(payload: dict[str, Any], max_games: int = 12, max_puzz
             p.get("clk_bucket", "unknown"),
             " ".join((p.get("pv_san") or [])[:5]),
             _pack_coach(p.get("coach")),
+            " ".join(p.get("accept_uci") or []),
         ])
 
     return {
@@ -1677,7 +1780,7 @@ def render_trainer_html(
     output_html: Path,
     standalone_theme: bool = True,
     max_games: int = 12,
-    max_puzzles: int = 20,
+    max_puzzles: int = 300,
 ) -> None:
     tpl_path = Path(__file__).parent / "chess_trainer_template.html"
     if not tpl_path.exists():
@@ -1739,6 +1842,7 @@ def main(argv: list[str] | None = None) -> int:
 
     new_games = [g for g in games if g["url"] not in seen_set]
     sf_results: list[dict[str, Any]] = []
+    sf_bin: str | None = None
 
     if args.stockfish:
         try:
@@ -1794,6 +1898,7 @@ def main(argv: list[str] | None = None) -> int:
         sf_depth=args.depth,
         existing_json=args.json_out,
         raw_all_games=raw,
+        stockfish_path=sf_bin,
     )
 
     if args.output:
