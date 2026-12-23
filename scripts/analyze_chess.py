@@ -1693,19 +1693,32 @@ def _pack_coach(c: dict[str, Any] | None) -> list[str] | None:
     ]
 
 
+def evals_after_each_ply(g: dict[str, Any]) -> list[int]:
+    """White-POV evals per ply. Stockfish only runs on the player's own moves, so the stored
+    eval of an opponent move is a stale copy; recover it from the loss of the player's reply."""
+    plies = g.get("plies", [])
+    evals = [p["eval_w_cp"] for p in plies]
+    sign = 1 if g["color"] == "white" else -1
+    for i, p in enumerate(plies):
+        if i and p["mine"] and p.get("cls") and not plies[i - 1]["mine"]:
+            evals[i - 1] = max(-1500, min(1500, evals[i] + sign * (p.get("cp_loss") or 0)))
+    return evals
+
+
 def pack_payload_for_html(payload: dict[str, Any], max_games: int = 12, max_puzzles: int = 300) -> dict[str, Any]:
     cls_code = {"Best": "S", "Excellent": "E", "Good": "G", "Inaccuracy": "I", "Mistake": "M", "Blunder": "B", "": ""}
     packed_games = []
     for g in payload.get("analyzed_games", [])[:max_games]:
         plies = []
         accept_by_ply = {e["ply"]: e.get("accept_uci") for e in g.get("events", [])}
-        for p in g.get("plies", []):
+        evals = evals_after_each_ply(g)
+        for p, eval_w_cp in zip(g.get("plies", []), evals):
             is_crit = p.get("cls") in ("Blunder", "Mistake", "Inaccuracy") and p.get("mine")
             pv = " ".join(p.get("pv_san") or []) if is_crit else ""
             row = [
                 p["uci"],
                 p["san"],
-                p["eval_w_cp"],
+                eval_w_cp,
                 p["best_uci"] if p["mine"] else "",
                 p["best_san"] if p["mine"] else "",
                 cls_code.get(p.get("cls", ""), ""),
@@ -1778,7 +1791,6 @@ def pack_payload_for_html(payload: dict[str, Any], max_games: int = 12, max_puzz
 def render_trainer_html(
     payload: dict[str, Any],
     output_html: Path,
-    standalone_theme: bool = True,
     max_games: int = 12,
     max_puzzles: int = 300,
 ) -> None:
@@ -1788,20 +1800,7 @@ def render_trainer_html(
     tpl = tpl_path.read_text(encoding="utf-8")
     packed = pack_payload_for_html(payload, max_games=max_games, max_puzzles=max_puzzles)
     safe_json = json.dumps(packed, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
-    theme_block = ""
-    if standalone_theme:
-        # Authentic Chess.com dark charcoal + signature green palette for browser / GitHub Pages
-        theme_block = (
-            "<style>:root{"
-            "--background:#302e2b;--content:#262421;--card:#262421;--sidebar:#21201d;"
-            "--border:#3d3b37;--card-border:#3d3b37;--foreground:#f5f5f4;"
-            "--muted-foreground:#a8a29e;--primary:#81b64c;--primary-foreground:#16240c;"
-            "--secondary:#3c3934;--secondary-foreground:#e7e5e4;--accent:#81b64c;--link:#95cc5e;"
-            "--success:#81b64c;--warning:#e6912c;--error:#fa412d;"
-            "--chart-1:#81b64c;--chart-2:#26c2a3;--chart-3:#e6912c;--chart-4:#fa412d;"
-            "}</style>"
-        )
-    html_out = tpl.replace("__STANDALONE_THEME__", theme_block).replace("__CHESS_DATA_JSON__", safe_json)
+    html_out = tpl.replace("__CHESS_DATA_JSON__", safe_json)
     output_html.parent.mkdir(parents=True, exist_ok=True)
     output_html.write_text(html_out, encoding="utf-8")
 
@@ -1919,7 +1918,7 @@ def main(argv: list[str] | None = None) -> int:
         args.json_out.parent.mkdir(parents=True, exist_ok=True)
         args.json_out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if args.html_out:
-        render_trainer_html(payload, args.html_out, standalone_theme=True)
+        render_trainer_html(payload, args.html_out)
 
     if args.output or args.json_out or args.html_out:
         print(f"OK: rolling={len(games)} new_sf={len(sf_results)} -> {args.output or args.html_out}")

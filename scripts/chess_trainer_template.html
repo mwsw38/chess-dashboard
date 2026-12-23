@@ -3,403 +3,273 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Chess Insights &amp; Game Review</title>
-<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
-__STANDALONE_THEME__
+<meta name="theme-color" content="#0d3b40" />
+<title>go_lose_fast: chess trainer</title>
+<link rel="preload" href="assets/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin />
 <style>
-  /* Authentic Chess.com tournament green & cream board */
-  .sq-light { background-color: #eeeed2; }
-  .sq-dark  { background-color: #769656; }
-  .sq-last  { background-image: linear-gradient(rgba(246, 246, 105, 0.58), rgba(246, 246, 105, 0.58)); }
-  .sq-sel   { box-shadow: inset 0 0 0 3px #f6f669; }
-  .sq-hint  { box-shadow: inset 0 0 0 3px #26c2a3; }
-  .sq-bad   { background-image: linear-gradient(rgba(250, 65, 45, 0.52), rgba(250, 65, 45, 0.52)); }
-  .sq-check { background-image: radial-gradient(circle, rgba(250,65,45,0.9) 0%, rgba(250,65,45,0.18) 72%); }
-  .board-wrap { aspect-ratio: 1 / 1; position: relative; user-select: none; -webkit-user-select: none; }
-  .piece-svg { width: 88%; height: 88%; pointer-events: none; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,0.32)); }
-  .eval-fill { transition: height 0.22s ease; }
+@font-face { font-family: "Familjen Grotesk"; src: url("assets/familjen-grotesk.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+:root {
+  color-scheme: dark;
+  --bg: #0d3b40; --deep: #082b2f; --up: #165057; --up2: #1f636b; --ink: #f3fbf7; --soft: #a5cbc8;
+  --hot: #ff6f52; --on-hot: #2b0a03; --good: #ffd166; --on-good: #1c1500; --win: #6fd6c3; --on-win: #06302a;
+  --sq-l: #d9efe6; --sq-d: #3f9290; --pc-w: #fff; --pc-b: #0a2427;
+  --board: clamp(320px, min(572px, 46vw, 100vh - 150px), 572px); --gut: 36px;
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 500 16px/1.45 "Familjen Grotesk", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(30px, 3.2vw, 46px); line-height: 1.04; letter-spacing: -.03em; text-wrap: balance; overflow-wrap: anywhere; }
+h2 { font-size: 21px; letter-spacing: -.01em; line-height: 1.2; }
+h3 { font-size: 18px; line-height: 1.25; }
+strong { font-weight: 700; color: var(--ink); }
+code { font: inherit; font-weight: 700; color: var(--ink); }
+.soft { color: var(--soft); } .lede { color: var(--soft); font-size: 18px; margin-top: 10px; } small, .sm { font-size: 14px; }
+.t-win { color: var(--win); } .t-hot { color: var(--hot); } .t-good { color: var(--good); }
+.hidden { display: none !important; }
+button, select, input { font: inherit; color: inherit; }
+button, .btn { display: inline-block; border: 0; border-radius: 12px; padding: 10px 15px; background: var(--up); color: var(--ink); font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; transition: background .15s, transform .15s; }
+button:hover, .btn:hover { background: var(--up2); }
+button:active { transform: translateY(2px); }
+button.go { background: var(--hot); color: var(--on-hot); } button.go:hover { background: #ff8a72; }
+button[aria-pressed="true"] { background: var(--good); color: var(--on-good); }
+:focus-visible { outline: 3px solid var(--good); outline-offset: 2px; }
+select, input { background: var(--bg); border: 2px solid var(--up2); border-radius: 10px; padding: 7px 10px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .between { justify-content: space-between; }
+.stack > * + * { margin-top: 12px; }
+
+/* Header */
+header { display: flex; align-items: center; gap: 32px; padding: 18px var(--gut); }
+.brand { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+nav { display: flex; gap: 6px; flex: 1; }
+nav button { background: none; color: var(--soft); border-radius: 0; padding: 6px 10px; border-bottom: 4px solid transparent; }
+nav button:hover { background: none; color: var(--ink); }
+nav button[aria-selected="true"] { color: var(--ink); border-color: var(--hot); }
+.rate { display: flex; align-items: center; gap: 12px; font-size: 26px; font-weight: 700; padding: 0; background: none; } .rate:hover { background: none; }
+
+/* Board + side panel */
+.play { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 44px; padding: 4px var(--gut) 40px; align-items: start; }
+.board-col { width: var(--board); }
+.board { position: relative; width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; box-shadow: 0 14px 0 var(--deep); user-select: none; -webkit-user-select: none; }
+.grid8 { display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); width: 100%; height: 100%; }
+.sq { position: relative; display: grid; place-items: center; }
+.sq-light { background: var(--sq-l); --co: #2f7472; } .sq-dark { background: var(--sq-d); --co: #e9f7f1; }
+.piece-svg { width: 86%; height: 86%; pointer-events: none; display: block; }
+.own { cursor: grab; touch-action: none; }
+.sq-last { background-image: linear-gradient(#ffd16680, #ffd16680); }
+.sq-sel { background: var(--good); } .sq-sel .piece-svg { opacity: .85; } .dragging .sq-sel .piece-svg { opacity: .25; }
+.sq-hint { box-shadow: inset 0 0 0 5px var(--good); animation: pulse 1s ease-in-out infinite alternate; }
+.sq-bad { box-shadow: inset 0 0 0 5px var(--hot); }
+.sq-win { background: var(--win); animation: pop .4s ease-out; }
+.sq-check { background-image: radial-gradient(circle, #ff6f52 20%, transparent 75%); }
+.sq-dot::after { content: ""; position: absolute; width: 28%; aspect-ratio: 1; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 3px var(--pc-b); pointer-events: none; }
+.sq-cap { box-shadow: inset 0 0 0 5px var(--good); }
+.sq-over { background: var(--good) !important; }
+.co { position: absolute; font-size: 11px; font-weight: 700; color: var(--co); pointer-events: none; line-height: 1; } .co.r { top: 4px; left: 4px; } .co.f { bottom: 5px; right: 7px; }
+.badge { position: absolute; top: 2px; right: 2px; min-width: 24px; height: 24px; padding: 0 4px; border-radius: 12px; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--pc-b); box-shadow: 0 0 0 2px var(--pc-b); pointer-events: none; }
+.arrow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lift { position: fixed; z-index: 50; pointer-events: none; filter: drop-shadow(0 16px 8px #0007); transform: translate(-50%, -62%) rotate(-7deg); } .lift .piece-svg { width: 100%; height: 100%; }
+.mini { border-radius: 10px; box-shadow: none; } .mini .co { display: none; } .mini .sq-bad { box-shadow: inset 0 0 0 3px var(--hot); }
+@keyframes pulse { to { box-shadow: inset 0 0 0 9px var(--good); } }
+@keyframes pop { 40% { background: var(--good); transform: scale(1.06); } }
+
+/* Choices: a button with its consequence underneath */
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 20px; }
+.choices button { text-align: left; padding: 13px 15px; } .choices small { display: block; font-weight: 500; color: var(--soft); line-height: 1.3; } .choices .go small { color: inherit; }
+.say { background: var(--deep); border-radius: 16px; padding: 15px 18px; margin-top: 16px; border-left: 6px solid var(--up2); }
+.say:empty { display: none; } .say.ok { border-color: var(--win); } .say.bad { border-color: var(--hot); } .say.hint { border-color: var(--good); }
+.say > * + * { margin-top: 5px; } .say b { font-size: 18px; }
+.tools { margin-top: 14px; } .tools button, .tools .btn { padding: 7px 12px; font-size: 15px; background: none; box-shadow: inset 0 0 0 2px var(--up2); } .tools button:hover, .tools .btn:hover { background: var(--up); } .tools button[aria-pressed="true"] { background: var(--good); box-shadow: none; }
+.panel { background: var(--deep); border-radius: 18px; padding: 18px 20px; margin-top: 22px; }
+
+/* Today's set */
+.path { display: flex; align-items: center; margin: 16px 0 12px; padding: 0 4px; } .path i { flex: 1; height: 5px; background: var(--up); transition: background .4s; } .path i.k { background: var(--good); }
+.nd { width: 50px; height: 50px; padding: 0; border-radius: 50%; display: grid; place-items: center; flex: none; } .nd .piece-svg { width: 34px; height: 34px; }
+.nd.k { background: var(--good); } .nd.k:hover { background: #ffdf94; } .nd.now { background: var(--hot); box-shadow: 0 0 0 5px var(--deep), 0 0 0 8px var(--hot); }
+.lab { display: grid; grid-template-columns: 3fr 1.4fr 1.4fr; gap: 8px; } .lab button { background: none; padding: 0; text-align: left; font-size: 15px; line-height: 1.25; } .lab button:hover { color: var(--good); } .lab button:nth-child(2) { text-align: center; } .lab button:last-child { text-align: right; } .lab small { display: block; color: var(--soft); font-weight: 500; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 8px; } .week div { display: flex; flex-direction: column; justify-content: flex-end; text-align: center; height: 96px; font-size: 14px; color: var(--soft); } .week u { border-radius: 6px; background: var(--up); min-height: 4px; } .week .t u { background: var(--hot); }
+
+/* Swing ribbons */
+.band { background: var(--deep); padding: 26px var(--gut) 32px; }
+.games { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 12px; margin-top: 14px; }
+.game { position: relative; background: var(--bg); border-radius: 14px; overflow: hidden; transition: transform .15s; } .game:hover { transform: translateY(-3px); } .game.cur { outline: 4px solid var(--good); }
+.game .open { position: absolute; inset: 0; width: 100%; background: none; border-radius: 14px; } .game .open:active { transform: none; } .game .open:focus-visible { outline-offset: -4px; }
+.game .top { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px 0; font-weight: 700; } .game .top span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .game small { padding: 0 12px; color: var(--soft); }
+.swing { position: relative; height: 62px; } .swing svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bd { position: absolute; width: 26px; height: 26px; margin: -13px; padding: 0; background: none; border-radius: 50%; } .bd::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 2px var(--deep); transition: inset .12s; } .bd:hover { background: none; } .bd:hover::after { inset: 3px; } .bd:active { transform: none; }
+.bigswing { height: 210px; border-radius: 18px; background: var(--deep); overflow: hidden; cursor: ew-resize; touch-action: pan-y; } .bigwrap { grid-column: 1 / -1; }
+.cursor { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--ink); pointer-events: none; }
+
+/* Game review */
+.pl { display: flex; justify-content: space-between; font-weight: 700; padding: 0 2px 8px; } .pl.b { padding: 24px 2px 0; }
+.evalrow { display: flex; gap: 8px; } .evalbar { width: 14px; border-radius: 7px; overflow: hidden; background: var(--pc-b); position: relative; flex: none; } .evalbar div { position: absolute; left: 0; right: 0; background: #fff; transition: height .22s; }
+.moves { display: flex; flex-wrap: wrap; gap: 6px; max-height: 168px; overflow-y: auto; margin-top: 16px; padding: 4px; scrollbar-color: var(--up2) transparent; } .moves button { padding: 6px 10px; border-radius: 9px; background: var(--deep); font-size: 15px; } .moves button:hover { background: var(--up); } .moves .B { background: var(--hot); color: var(--on-hot); } .moves .M { background: var(--good); color: var(--on-good); } .moves .c { outline: 3px solid var(--ink); outline-offset: 0; } .moves .B i, .moves .M i { color: inherit; } .moves i { font-style: normal; color: var(--soft); font-weight: 500; margin-right: 3px; }
+
+/* Drill list */
+.pzlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 6px; max-height: 292px; overflow-y: auto; margin-top: 14px; padding: 4px; scrollbar-color: var(--up2) transparent; } .pzlist button { display: flex; justify-content: space-between; gap: 8px; text-align: left; padding: 8px 12px; background: var(--bg); } .pzlist button:hover { background: var(--up); } .pzlist button[aria-current="true"] { background: var(--good); color: var(--on-good); } .pzlist small { color: var(--soft); font-weight: 500; align-self: center; white-space: nowrap; } .pzlist [aria-current="true"] small { color: inherit; }
+
+/* Below the fold */
+.wrap { padding: 32px var(--gut); width: 100%; } .cols3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 36px; margin-top: 18px; } .cols2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px; }
+.leak { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; } .leak ul { margin: 0; padding-left: 18px; color: var(--soft); flex: 1; } .leak li + li { margin-top: 5px; } .leak li::marker { color: var(--good); }
+.fix { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; align-items: start; text-align: left; background: none; padding: 0; font-weight: 500; } .fix:hover { background: none; } .fix:hover h3 { color: var(--good); } .fix p { color: var(--soft); margin-top: 4px; }
+.foot { margin-top: auto; padding: 18px var(--gut) 24px; color: var(--soft); font-size: 14px; }
+
+/* Stats */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 28px; margin: 28px 0 40px; } .kpis b { display: block; font-size: 46px; line-height: 1.1; letter-spacing: -.03em; }
+.bars > div + div { margin-top: 14px; } .bars .bh { display: flex; justify-content: space-between; gap: 10px; } .bars .bt { height: 12px; border-radius: 6px; background: var(--deep); overflow: hidden; margin-top: 5px; } .bars .bt i { display: block; height: 100%; border-radius: 6px; }
+.chart svg { display: block; width: 100%; height: auto; } .chart text { font: 500 14px "Familjen Grotesk", sans-serif; fill: var(--soft); }
+.vol { display: grid; grid-template-columns: repeat(14, 1fr); gap: 5px; } .vol div { display: flex; flex-direction: column; justify-content: flex-end; text-align: center; height: 150px; font-size: 14px; color: var(--soft); } .vol i { background: var(--win); border-radius: 5px; } .vol i.bul { background: var(--good); margin-bottom: 2px; } .key::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; background: var(--c); margin-right: 5px; }
+.list > * { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 11px 0; border-top: 2px solid var(--up); }
+
+[data-tab="coach"] .only-drills, [data-tab="drills"] .only-today { display: none; }
+@media (max-width: 860px) {
+  :root { --gut: 16px; --board: 100%; }
+  body { padding-bottom: 66px; }
+  header { padding: 14px var(--gut); justify-content: space-between; }
+  .rate svg { display: none; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--deep); z-index: 40; justify-content: space-around; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+  .play { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 0 0 28px; }
+  .play > .side { padding: 0 var(--gut); }
+  .board { border-radius: 0; box-shadow: 0 8px 0 var(--deep); }
+  .pl { padding: 0 var(--gut) 6px; } .pl.b { padding: 16px var(--gut) 0; } .evalrow { gap: 0; } .evalbar { width: 10px; border-radius: 0; }
+  .choices { grid-template-columns: 1fr 1fr; } .lede { font-size: 17px; }
+  .bigswing { height: 130px; } .bigwrap { order: 1; padding: 0 var(--gut); } #tab-review .side { order: 2; }
+  .cols3, .cols2 { gap: 32px; } .cols2 { grid-template-columns: minmax(0, 1fr); } .mini { border-radius: 8px; box-shadow: none; }
+  .games { grid-template-columns: 1fr 1fr; } .game small { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
-<div class="max-w-6xl mx-auto px-3 sm:px-5 py-4 space-y-4">
+<body data-tab="coach">
+<header>
+  <div class="brand" id="hdrTitle">go_lose_fast</div>
+  <nav role="tablist">
+    <button data-tab="coach" class="tab-btn" role="tab">Today</button>
+    <button data-tab="review" class="tab-btn" role="tab">Games</button>
+    <button data-tab="drills" class="tab-btn" role="tab">Drills</button>
+    <button data-tab="report" class="tab-btn" role="tab">Stats</button>
+  </nav>
+  <button class="rate" id="hdrRate" aria-label="Your rating, open stats"><svg id="hdrSpark" width="150" height="40" aria-hidden="true"></svg><span id="hdrRating"></span></button>
+</header>
 
-  <!-- Top Bar (Chess.com style) -->
-  <header class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <div class="w-9 h-9 rounded-lg flex items-center justify-center font-black text-base shrink-0" style="background:#81b64c;color:#16240c;">♞</div>
-      <div class="min-w-0">
-        <div class="flex items-center gap-2 flex-wrap">
-          <h1 class="text-base sm:text-lg font-extrabold tracking-tight" id="hdrTitle">go_lose_fast</h1>
-          <span class="text-xs font-mono px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]" id="hdrBadge">Stockfish</span>
-        </div>
-        <p class="text-xs text-[var(--muted-foreground)] truncate" id="hdrSub"></p>
-      </div>
+<!-- Drill player: shared by Today and Drills -->
+<section id="player" class="play">
+  <div class="board-col"><div id="puzzleBoard" class="board"></div></div>
+  <div class="side">
+    <h1 id="pzHeadline"></h1>
+    <p class="lede" id="pzContext"></p>
+    <div id="pzFeedback" class="say" aria-live="polite"></div>
+    <div class="choices" id="pzHints">
+      <button id="pzHintIdea">Give me an idea<small id="pzCostIdea"></small></button>
+      <button id="pzHint">Which piece?<small id="pzCostPiece"></small></button>
+      <button id="pzShowBest">Show me<small id="pzCostShow"></small></button>
+      <button id="pzSimHere" class="go">Play it out<small>against the bot</small></button>
     </div>
-    <nav class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap" role="tablist">
-      <button data-tab="coach" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer">Coach Plan</button>
-      <button data-tab="review" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer">Game Review</button>
-      <button data-tab="drills" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer">Blunder Drills</button>
-      <button data-tab="report" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer">Deep Stats</button>
-    </nav>
-  </header>
-
-  <!-- =================================================================== -->
-  <!-- TAB 1 (DEFAULT): GUIDED COACH PLAN — START HERE                     -->
-  <!-- =================================================================== -->
-  <section id="tab-coach" class="space-y-4">
-    <!-- Hero: Today's 5-Minute Guided Workout -->
-    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="space-y-1 max-w-2xl">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md" style="background:rgba(129,182,76,0.18);color:#81b64c;">Start Here · 5-Min Guided Session</span>
-            <span class="text-xs font-mono text-[var(--muted-foreground)]" id="coachQuickMeta"></span>
-          </div>
-          <h2 class="text-base sm:text-xl font-black tracking-tight" id="coachHeadline">Your #1 Focus This Week</h2>
-          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">Skip the data overload — follow these 3 quick steps in order. Each step checks off automatically as you complete it.</p>
-        </div>
-        <div class="shrink-0 text-right space-y-1">
-          <div class="text-xs font-bold text-[var(--muted-foreground)]">Today's Progress</div>
-          <div class="text-lg font-black tabular-nums" style="color:#81b64c;" id="sessionScoreLbl">0 / 3 Done</div>
-          <div class="w-32 h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
-            <div id="sessionProgressBar" class="h-full rounded-full transition-all duration-300" style="width:0%;background:#81b64c;"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 3-Step Interactive Daily Workout -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="dailyWorkoutSteps"></div>
+    <div class="choices hidden" id="pzAfter">
+      <button id="pzGoNext" class="go">Next drill<small id="pzLeft"></small></button>
+      <button id="pzGoSim">Play it out<small>against the bot</small></button>
+    </div>
+    <div class="row tools">
+      <button id="pzPrev">Previous</button><button id="pzNext">Skip</button>
+      <button id="pzRetry">Reset board</button>
+      <button id="pzWatchLine">Watch the best line</button>
+      <button id="pzWhyBad">Replay my move</button>
+      <a id="pzExtLink" class="btn" href="#" target="_blank" rel="noopener">On chess.com</a>
     </div>
 
-    <!-- Top 3 Focus Areas (What to Look For on the Board) -->
-    <div class="space-y-2.5">
-      <div class="flex items-center justify-between gap-2 flex-wrap">
-        <div>
-          <h3 class="text-sm font-extrabold">What to Focus On Right Now (Top 3 Leaks)</h3>
-          <p class="text-xs text-[var(--muted-foreground)]">Ranked by actual Elo impact from your recent Stockfish reviews — ignore everything else until these improve.</p>
-        </div>
-      </div>
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3" id="coachPriorities"></div>
+    <div class="panel only-today">
+      <div class="row between"><h2>Today’s set</h2><span class="soft" id="sessionScoreLbl"></span></div>
+      <div class="path" id="dailyPath"></div>
+      <div class="lab"><button id="wkStep1"></button><button id="wkStep2"></button><button id="wkStep3"></button></div>
+      <div class="row between" style="margin-top:22px"><h3>Reviews coming up</h3><span class="soft sm" id="newDrillsLbl"></span></div>
+      <div id="reviewWeek"></div>
     </div>
 
-    <!-- Top 3 Most Educational Moments (Jump Straight to Interactive Board) -->
-    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
-      <div class="flex items-center justify-between gap-2 flex-wrap">
-        <div>
-          <h3 class="text-sm font-extrabold">3 Turning Points Worth Fixing Today</h3>
-          <p class="text-xs text-[var(--muted-foreground)]">Your highest-learning moments (with time on the clock) — try finding the better move yourself before seeing Stockfish's line.</p>
-        </div>
-        <button id="coachOpenStatsBtn" class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-[var(--foreground)] cursor-pointer">View All Charts &amp; Stats →</button>
+    <div class="panel only-drills">
+      <div class="row between"><h2>Your drills</h2><span class="soft" id="pzMasteryBadge"></span></div>
+      <div class="row" style="margin-top:12px">
+        <button data-pz-filter="due" class="pz-filter">Due</button><button data-pz-filter="Opening" class="pz-filter">Opening</button><button data-pz-filter="Middlegame" class="pz-filter">Middlegame</button><button data-pz-filter="Endgame" class="pz-filter">Endgame</button><button data-pz-filter="mastered" class="pz-filter">Mastered</button><button data-pz-filter="all" class="pz-filter">All</button>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="coachKeyMoments"></div>
-    </div>
-  </section>
-
-  <!-- =================================================================== -->
-  <!-- TAB 2: INTERACTIVE GAME REVIEW & LIVE STOCKFISH WASM SIMULATOR      -->
-  <!-- =================================================================== -->
-  <section id="tab-review" class="hidden space-y-3">
-    <div class="flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5">
-      <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
-        <label for="gameSelect" class="text-xs font-bold text-[var(--muted-foreground)]">Game:</label>
-        <select id="gameSelect" class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs font-medium max-w-full flex-1 min-w-[200px]"></select>
-      </div>
-      <div class="flex flex-wrap items-center gap-1.5">
-        <button id="btnWalkthrough" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border cursor-pointer" style="background:#81b64c;color:#16240c;border-color:#81b64c;">Coach Walkthrough</button>
-        <button id="btnFlip" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">Flip</button>
-        <button id="btnArrow" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">Best Arrow: ON</button>
-        <a id="gameExternalLink" href="#" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] text-[var(--link)] border border-[var(--border)] no-underline">Chess.com ↗</a>
+      <div id="pzList" class="pzlist"></div>
+      <div class="row tools"><button id="pzCopySync">Copy sync code</button><button id="pzToggleImport">Import from another device</button><button id="pzResetAll">Reset progress</button></div>
+      <div id="pzSyncBox" class="hidden stack" style="margin-top:14px">
+        <label for="pzSyncInput">Paste the code you copied on your other device. Progress is merged, nothing is lost.</label>
+        <div class="row"><input id="pzSyncInput" type="text" placeholder="SFM2:..." style="flex:1" /><button id="pzApplySync" class="go">Merge</button></div>
+        <div id="pzSyncStatus" class="soft"></div>
       </div>
     </div>
+  </div>
+</section>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-      <div class="lg:col-span-7 space-y-2 min-w-0">
-        <div class="max-w-[540px] space-y-1.5">
-          <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs">
-            <span class="font-bold truncate" id="topPlayerLbl">Opponent</span>
-            <span class="font-mono font-bold px-2 py-0.5 rounded bg-[var(--secondary)]" id="topClockLbl">--:--</span>
-          </div>
+<section id="tab-coach">
+  <div class="band"><h2>Your last games, as they swung</h2><p class="soft">Above the line you were better, below it worse. Each dot is a blunder: tap one to jump there.</p><div class="games" id="coachGames"></div></div>
+  <div class="wrap"><h2>Three turning points worth fixing</h2><div class="cols3" id="coachKeyMoments"></div></div>
+  <div class="wrap" style="padding-top:8px"><h2>What’s costing you the most right now</h2><div class="cols3" id="coachPriorities"></div></div>
+</section>
+<section id="tab-drills" class="hidden"></section>
 
-          <div class="flex gap-2 items-stretch">
-            <div class="w-6 sm:w-7 rounded-md overflow-hidden border border-[var(--border)] bg-zinc-900 relative flex flex-col justify-end shrink-0" title="Stockfish Evaluation (White POV)">
-              <div id="evalWhiteBar" class="eval-fill bg-stone-100 w-full" style="height:50%"></div>
-              <span id="evalBarLabel" class="absolute inset-x-0 top-1 text-center text-[10px] font-mono font-bold text-stone-100 drop-shadow">0.0</span>
-            </div>
-            <div id="replayBoard" class="board-wrap flex-1 rounded-md overflow-hidden border border-[var(--border)] shadow-lg"></div>
-          </div>
-
-          <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs">
-            <span class="font-bold truncate" id="botPlayerLbl">go_lose_fast</span>
-            <span class="font-mono font-bold px-2 py-0.5 rounded bg-[var(--secondary)]" id="botClockLbl">--:--</span>
-          </div>
-
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-1">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-bold">Advantage Graph</span>
-              <span class="text-[var(--muted-foreground)]">Click any move · <span style="color:#fa412d">●</span> ?? · <span style="color:#e6912c">●</span> ?</span>
-            </div>
-            <div id="evalGraph" class="w-full overflow-x-auto"></div>
-          </div>
-        </div>
+<section id="tab-review" class="hidden">
+  <div class="play">
+    <div class="board-col">
+      <div class="pl"><span id="topPlayerLbl"></span><span id="topClockLbl"></span></div>
+      <div class="evalrow">
+        <div class="evalbar" title="Stockfish evaluation"><div id="evalWhiteBar"></div></div>
+        <div id="replayBoard" class="board"></div>
       </div>
-
-      <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3 min-w-0">
-        <div id="reviewHeader" class="space-y-2 border-b border-[var(--border)] pb-3"></div>
-
-        <!-- Turning Point Stepper (skip boring moves, jump key moments) -->
-        <div id="momentStepper" class="flex items-center justify-between gap-2 p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
-          <button id="btnPrevMoment" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-bold cursor-pointer">◀ Prev Key</button>
-          <span class="font-bold text-center truncate" id="momentCounter">Key Moments</span>
-          <button id="btnNextMoment" class="px-2 py-1 rounded font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Next Key ▶</button>
-        </div>
-
-        <!-- Interactive Coach Explanation & Inline Retry Challenge Card -->
-        <div id="moveCommentary" class="text-xs p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] leading-relaxed space-y-2"></div>
-
-        <!-- PV Line Playback Banner -->
-        <div id="pvBanner" class="hidden flex items-center justify-between gap-2 p-2 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-xs">
-          <span id="pvStatus" class="font-mono truncate">Playing Stockfish line...</span>
-          <button id="btnPvStop" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-bold cursor-pointer shrink-0">Back to Move</button>
-        </div>
-
-        <!-- Simulation Banner + Stockfish WASM Engine Status & Elo Selector -->
-        <div id="simBanner" class="hidden space-y-2 p-2.5 rounded-lg bg-[var(--secondary)] border border-[var(--primary)] text-xs">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="font-bold" style="color:#81b64c" id="simModeTitle">Simulation Active</span>
-              <span class="text-[var(--muted-foreground)] ml-1.5" id="simEnginePill">Engine: loading...</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <label for="simElo" class="text-[var(--muted-foreground)] font-semibold">Bot Elo:</label>
-              <select id="simElo" class="bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] rounded px-1.5 py-0.5 text-xs font-mono">
-                <option value="1400">1400</option>
-                <option value="1600" selected>1600</option>
-                <option value="1800">1800</option>
-                <option value="max">Max SF19</option>
-              </select>
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-[var(--muted-foreground)]" id="simStatus">Click a piece to play your alternative line.</span>
-            <div class="flex items-center gap-1.5">
-              <button id="btnSimHint" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-bold cursor-pointer">Hint</button>
-              <button id="btnSimUndo" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-bold cursor-pointer">Undo</button>
-              <button id="btnSimExit" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-bold cursor-pointer">Exit Sim</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button id="btnStart" class="px-2.5 py-1.5 rounded-md text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">|◀</button>
-            <button id="btnPrev" class="flex-1 py-1.5 rounded-md text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">◀ Prev</button>
-            <button id="btnNext" class="flex-1 py-1.5 rounded-md text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Next ▶</button>
-            <button id="btnEnd" class="px-2.5 py-1.5 rounded-md text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">▶|</button>
-          </div>
-          <div class="grid grid-cols-3 gap-1.5">
-            <button id="btnNextBlunder" class="py-1.5 px-2 rounded-lg text-xs font-bold text-white cursor-pointer" style="background:#fa412d;">Next ?? / ?</button>
-            <button id="btnSimBot" class="py-1.5 px-2 rounded-lg text-xs font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Play vs Bot</button>
-            <button id="btnSimFree" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Sandbox</button>
-          </div>
-        </div>
-
-        <div class="space-y-1">
-          <div class="text-xs font-bold text-[var(--muted-foreground)]">Move List (click to jump)</div>
-          <div id="moveList" class="grid grid-cols-2 gap-1 text-xs font-mono max-h-[240px] overflow-y-auto pr-1"></div>
-        </div>
-      </div>
+      <div class="pl b"><span id="botPlayerLbl"></span><span id="botClockLbl"></span></div>
     </div>
-  </section>
-
-  <!-- =================================================================== -->
-  <!-- TAB 3: GUIDED BLUNDER DRILLS + 3-LEVEL HINTS + CROSS-DEVICE SYNC    -->
-  <!-- =================================================================== -->
-  <section id="tab-drills" class="hidden space-y-4">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-      <div class="lg:col-span-7 min-w-0 space-y-2">
-        <div class="max-w-[520px] space-y-2">
-          <div id="puzzleBoard" class="board-wrap w-full rounded-md overflow-hidden border border-[var(--border)] shadow-lg"></div>
-          <div id="pzPvBanner" class="hidden flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs">
-            <span id="pzPvStatus" class="font-mono truncate">Playing best line...</span>
-            <button id="pzPvStop" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-bold cursor-pointer shrink-0">Reset Position</button>
-          </div>
+    <div class="side">
+      <h1 id="rvTitle"></h1>
+      <p class="lede" id="reviewHeader"></p>
+      <div id="moveCommentary" class="say" aria-live="polite"></div>
+      <div id="simBanner" class="hidden panel stack">
+        <div class="row between"><h2 id="simModeTitle"></h2><span class="soft sm" id="simEnginePill"></span></div>
+        <p id="simStatus" class="soft" aria-live="polite"></p>
+        <div class="row">
+          <label for="simElo">Strength</label>
+          <select id="simElo"><option value="1400">1400</option><option value="1600" selected>1600</option><option value="1800">1800</option><option value="max">Full Stockfish</option></select>
+          <button id="btnSimHint">Hint</button><button id="btnSimUndo">Take back</button><button id="btnSimExit" class="go">Stop playing</button>
         </div>
       </div>
-
-      <div class="lg:col-span-5 space-y-3 min-w-0">
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-xs font-extrabold uppercase tracking-wider" style="color:#81b64c;" id="pzCounter">Drill 1 / 1</span>
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[var(--secondary)] border border-[var(--border)]" id="pzMotifBadge">Tactic</span>
-            </div>
-            <span class="text-xs font-mono px-2 py-0.5 rounded-md bg-[var(--secondary)] border border-[var(--border)]" id="pzMasteryBadge">Mastered: 0</span>
-          </div>
-
-          <h2 class="text-sm sm:text-base font-extrabold leading-snug" id="pzHeadline"></h2>
-          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed" id="pzContext"></p>
-
-          <div id="pzFeedback" class="p-3 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] leading-relaxed space-y-1.5">
-            Find Stockfish's best move. Solve a blunder cleanly <strong>2×</strong> to mark it Mastered.
-          </div>
-
-          <!-- 3-Level Progressive Coaching Controls -->
-          <div class="grid grid-cols-3 gap-1.5">
-            <button id="pzHintIdea" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">1. Idea Hint</button>
-            <button id="pzHint" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">2. Piece Hint</button>
-            <button id="pzShowBest" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">3. Solution</button>
-          </div>
-
-          <div class="flex flex-wrap gap-1.5">
-            <button id="pzWatchLine" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">▶ Watch Best Line</button>
-            <button id="pzWhyBad" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Why My Move Failed</button>
-            <button id="pzRetry" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Reset</button>
-            <button id="pzSimHere" class="px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Play Out vs Bot</button>
-          </div>
-
-          <div class="flex items-center justify-between pt-2 border-t border-[var(--border)]">
-            <button id="pzPrev" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">← Prev</button>
-            <a id="pzExtLink" href="#" target="_blank" rel="noopener" class="text-xs text-[var(--link)] no-underline font-bold">Chess.com ↗</a>
-            <button id="pzNext" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Next →</button>
-          </div>
-        </div>
-
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div class="flex flex-wrap gap-1 text-xs">
-              <button data-pz-filter="due" class="pz-filter px-2 py-1 rounded-md border font-bold cursor-pointer">Due</button>
-              <button data-pz-filter="Opening" class="pz-filter px-2 py-1 rounded-md border font-bold cursor-pointer">Opening</button>
-              <button data-pz-filter="Middlegame" class="pz-filter px-2 py-1 rounded-md border font-bold cursor-pointer">Middlegame</button>
-              <button data-pz-filter="Endgame" class="pz-filter px-2 py-1 rounded-md border font-bold cursor-pointer">Endgame</button>
-              <button data-pz-filter="mastered" class="pz-filter px-2 py-1 rounded-md border font-bold cursor-pointer">Mastered</button>
-              <button data-pz-filter="all" class="pz-filter px-2 py-1 rounded-md border font-bold cursor-pointer">All</button>
-            </div>
-            <div class="flex items-center gap-1.5 text-xs">
-              <button id="pzCopySync" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-semibold cursor-pointer">Copy Sync</button>
-              <button id="pzToggleImport" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-semibold cursor-pointer">Import</button>
-              <button id="pzResetAll" class="text-[var(--muted-foreground)] hover:underline cursor-pointer bg-transparent border-0">Reset</button>
-            </div>
-          </div>
-
-          <!-- Inline Cross-Device Sync Box -->
-          <div id="pzSyncBox" class="hidden p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
-            <div class="text-[var(--muted-foreground)]">Paste sync code from your phone or MacBook to merge your drill progress:</div>
-            <div class="flex gap-1.5">
-              <input id="pzSyncInput" type="text" placeholder="SFM2:..." class="flex-1 min-w-0 px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-mono text-xs" />
-              <button id="pzApplySync" class="px-3 py-1 rounded font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Merge</button>
-            </div>
-            <div id="pzSyncStatus" class="text-[var(--muted-foreground)]"></div>
-          </div>
-
-          <div id="pzList" class="space-y-1 max-h-[220px] overflow-y-auto pr-1 text-xs"></div>
-        </div>
+      <div id="pvBanner" class="hidden row between say hint"><span id="pvStatus"></span><button id="btnPvStop">Back to the game</button></div>
+      <div class="choices" id="rvActions"></div>
+      <div class="row tools">
+        <button id="btnStart" aria-label="First move">«</button><button id="btnPrev" aria-label="Previous move">‹</button><button id="btnNext" aria-label="Next move">›</button><button id="btnEnd" aria-label="Last move">»</button>
+        <button id="btnPrevMoment">Previous mistake</button><button id="btnNextMoment">Next mistake</button>
+        <button id="btnFlip">Flip board</button><button id="btnArrow" aria-pressed="false">Show best moves</button>
+        <a id="gameExternalLink" class="btn" href="#" target="_blank" rel="noopener">On chess.com</a>
       </div>
+      <div id="moveList" class="moves"></div>
     </div>
-  </section>
+    <div class="bigwrap"><div id="evalGraph" class="swing bigswing"></div></div>
+  </div>
+  <div class="band"><h2>Pick another game</h2><div class="games" id="reviewGames"></div></div>
+</section>
 
-  <!-- =================================================================== -->
-  <!-- TAB 4: DEEP STATS & CHARTS (DAILY / WEEKLY / 60-DAY)                -->
-  <!-- =================================================================== -->
-  <section id="tab-report" class="hidden space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5">
-      <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap">
-        <button data-period="daily" class="period-btn px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer">Daily</button>
-        <button data-period="weekly" class="period-btn px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer">Weekly (7d)</button>
-        <button data-period="rolling" class="period-btn px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer">60-Day</button>
-      </div>
-      <div class="flex items-center gap-1.5 text-xs" id="tcFilterRow">
-        <button data-tc="all" class="tc-btn px-2.5 py-1 rounded-md border font-semibold cursor-pointer">All</button>
-        <button data-tc="blitz" class="tc-btn px-2.5 py-1 rounded-md border font-semibold cursor-pointer">Blitz</button>
-        <button data-tc="rapid" class="tc-btn px-2.5 py-1 rounded-md border font-semibold cursor-pointer">Rapid</button>
-      </div>
-    </div>
+<section id="tab-report" class="hidden wrap" style="padding-top:12px">
+  <div class="row between">
+    <div class="row"><button data-period="daily" class="period-btn">Today</button><button data-period="weekly" class="period-btn">7 days</button><button data-period="rolling" class="period-btn">60 days</button></div>
+    <div class="row"><button data-tc="all" class="tc-btn">All</button><button data-tc="blitz" class="tc-btn">Blitz</button><button data-tc="rapid" class="tc-btn">Rapid</button></div>
+  </div>
+  <h1 id="statsHeadline" style="margin-top:28px"></h1>
+  <p id="statsTakeawayBanner" class="lede"></p>
+  <div class="kpis" id="kpiGrid"></div>
+  <div class="cols2">
+    <div><div class="row between"><h2>Rating</h2><span id="ratingHover" class="soft"></span></div><div id="ratingChart" class="chart" style="margin-top:12px"></div></div>
+    <div><div class="row between"><h2>Accuracy by phase</h2><span id="sfSampleLbl" class="soft sm"></span></div><div id="phaseBars" class="bars" style="margin-top:14px"></div></div>
+  </div>
+  <div class="cols2" style="margin-top:44px">
+    <div><h2>Games in the last 14 days</h2><p class="soft"><span class="key" style="--c:var(--win)">Blitz and rapid</span> &nbsp; <span class="key" style="--c:var(--good)">Bullet</span></p><div id="volumeChart" class="vol"></div><p id="volumeNote" class="soft" style="margin-top:10px"></p></div>
+    <div><h2>Blunders by clock left</h2><div id="clockPanel" class="bars" style="margin-top:14px"></div></div>
+    <div><h2>Score by game in a sitting</h2><div id="fatigueBars" class="bars" style="margin-top:14px"></div><p id="tiltLine" class="soft" style="margin-top:14px"></p></div>
+    <div><h2>Score by time of day</h2><div id="todBars" class="bars" style="margin-top:14px"></div><p id="lossMechLine" class="soft" style="margin-top:14px"></p></div>
+  </div>
+  <div class="cols2" style="margin-top:44px">
+    <div id="firstMistakeWrap"><h2>Where your openings go wrong</h2><p class="soft">The first move that cost you 1.2 pawns or more.</p><div id="firstMistakeList" class="list" style="margin-top:12px"></div></div>
+    <div><div class="row between"><h2>Openings you score worst in</h2><div class="row"><button data-op-filter="all" class="op-filter">All</button><button data-op-filter="white" class="op-filter">White</button><button data-op-filter="black" class="op-filter">Black</button></div></div><div id="openingsList" class="bars" style="margin-top:16px"></div></div>
+  </div>
+</section>
 
-    <!-- Plain-English Summary Callout for Selected Window -->
-    <div id="statsTakeawayBanner" class="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs leading-relaxed"></div>
-
-    <!-- KPI Strip (with Week-over-Week deltas) -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="kpiGrid"></div>
-
-    <!-- Main Charts Row -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2 min-w-0">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <h2 class="text-sm font-bold" id="ratingTitle">Rating Progression</h2>
-          <span class="text-xs font-mono text-[var(--muted-foreground)]" id="ratingHover">Hover or tap curve</span>
-        </div>
-        <div id="ratingChart" class="w-full overflow-x-auto"></div>
-      </div>
-
-      <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-bold">Accuracy &amp; Clock Pressure</h2>
-          <span class="text-xs text-[var(--muted-foreground)]" id="sfSampleLbl"></span>
-        </div>
-        <div id="phaseBars" class="space-y-2"></div>
-        <div class="pt-2.5 border-t border-[var(--border)] space-y-1.5" id="clockPanel"></div>
-      </div>
-    </div>
-
-    <!-- Honest Volume (Blitz + Bullet), Session Fatigue & Vienna Time-of-Day -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2 min-w-0">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <h2 class="text-sm font-bold">Honest Volume (14d)</h2>
-          <span class="text-xs text-[var(--muted-foreground)]"><span style="color:#81b64c">■</span> Blitz/Rapid · <span style="color:#a855f7">■</span> Bullet</span>
-        </div>
-        <div id="volumeChart" class="w-full overflow-x-auto"></div>
-        <p class="text-xs text-[var(--muted-foreground)]" id="volumeNote"></p>
-      </div>
-
-      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5 min-w-0">
-        <div>
-          <h2 class="text-sm font-bold">Session Fatigue</h2>
-          <p class="text-xs text-[var(--muted-foreground)]">Win rate by game # in a sitting (≤30m gap)</p>
-        </div>
-        <div id="fatigueBars" class="space-y-2"></div>
-        <div class="pt-2 border-t border-[var(--border)] text-xs" id="tiltLine"></div>
-      </div>
-
-      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5 min-w-0">
-        <div>
-          <h2 class="text-sm font-bold">Time of Day (Vienna)</h2>
-          <p class="text-xs text-[var(--muted-foreground)]">Spot when your play drops off</p>
-        </div>
-        <div id="todBars" class="space-y-2"></div>
-        <div class="pt-2 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)]" id="lossMechLine"></div>
-      </div>
-    </div>
-
-    <!-- Opening First-Mistake Audit + Opening Leaks Explorer -->
-    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
-      <div id="firstMistakeWrap" class="space-y-2 pb-3 border-b border-[var(--border)]">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div>
-            <h2 class="text-sm font-bold">Opening First-Mistake Audit (Moves 1–20)</h2>
-            <p class="text-xs text-[var(--muted-foreground)]">Earliest move where your position dropped ≥1.2 pawns — click to jump straight in</p>
-          </div>
-        </div>
-        <div id="firstMistakeList" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
-      </div>
-
-      <div class="space-y-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold">Opening Leaks Explorer</h2>
-            <p class="text-xs text-[var(--muted-foreground)]">Lowest scoring openings in selected period</p>
-          </div>
-          <div class="flex gap-1.5 text-xs">
-            <button data-op-filter="all" class="op-filter px-2.5 py-1 rounded-md border font-semibold cursor-pointer">All</button>
-            <button data-op-filter="white" class="op-filter px-2.5 py-1 rounded-md border font-semibold cursor-pointer">White</button>
-            <button data-op-filter="black" class="op-filter px-2.5 py-1 rounded-md border font-semibold cursor-pointer">Black</button>
-          </div>
-        </div>
-        <div id="openingsList" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
-      </div>
-    </div>
-  </section>
-
-</div>
+<p class="foot" id="hdrSub"></p>
 
 <script>
 const PACKED = __CHESS_DATA_JSON__;
@@ -408,12 +278,12 @@ const PACKED = __CHESS_DATA_JSON__;
 // Unpack Compact Payload
 // =========================================================================
 const CLS_INFO = {
-  S: { name: "Best",       sym: "★",  color: "#81b64c" },
-  E: { name: "Excellent",  sym: "✓",  color: "#96bc4b" },
-  G: { name: "Good",       sym: "✓",  color: "#96bc4b" },
-  I: { name: "Inaccuracy", sym: "?!", color: "#f7c631" },
-  M: { name: "Mistake",    sym: "?",  color: "#e6912c" },
-  B: { name: "Blunder",    sym: "??", color: "#fa412d" },
+  S: { name: "Best",       sym: "✓",  color: "var(--win)" },
+  E: { name: "Excellent",  sym: "✓",  color: "var(--sq-l)" },
+  G: { name: "Good",       sym: "✓",  color: "var(--sq-l)" },
+  I: { name: "Inaccuracy", sym: "?!", color: "var(--soft)" },
+  M: { name: "Mistake",    sym: "?",  color: "var(--good)" },
+  B: { name: "Blunder",    sym: "??", color: "var(--hot)" },
   "": { name: "", sym: "", color: "var(--muted-foreground)" }
 };
 const fmtCp = cp => cp >= 1450 ? "+M" : (cp <= -1450 ? "-M" : (cp >= 0 ? "+" : "") + (cp / 100).toFixed(2));
@@ -748,64 +618,148 @@ function queryStockfishWasm(state, eloSetting, depth = 11) {
 }
 
 // =========================================================================
-// Staunton SVG Pieces & Chess.com Board Renderer
+// Pieces, board, drag and drop
 // =========================================================================
+const $ = id => document.getElementById(id);
+const calmMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
 function pieceSVG(p) {
-  const w = isWhitePiece(p), fill = w ? "#ffffff" : "#1f1e1c", stroke = w ? "#22211e" : "#f5f5f4", detail = w ? "#22211e" : "#e7e5e4";
+  const w = isWhitePiece(p), fill = w ? "var(--pc-w)" : "var(--pc-b)", stroke = w ? "var(--pc-b)" : "var(--sq-l)";
   const paths = {
     p: `<path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z"/>`,
     r: `<path d="M9 39h27v-3H9v3zm3-3v-4h21v4H12zm-1-22V9h4v2h5V9h5v2h5V9h4v5l-3 3v12.5H14V17l-3-3z"/>`,
     n: `<path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/>`,
-    b: `<path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2zM15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.5"/><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" fill="none" stroke="${detail}" stroke-width="1.6"/>`,
+    b: `<path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2zM15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.5"/><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" fill="none" stroke="${stroke}" stroke-width="1.6"/>`,
     q: `<path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26zM9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/><circle cx="6" cy="12" r="2"/><circle cx="14" cy="9" r="2"/><circle cx="22.5" cy="8" r="2"/><circle cx="31" cy="9" r="2"/><circle cx="39" cy="12" r="2"/>`,
-    k: `<path d="M22.5 11.63V6M20 8h5" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/>`
+    k: `<path d="M22.5 11.63V6M20 8h5" fill="none" stroke="${w ? stroke : fill}" stroke-width="2.2" stroke-linecap="round"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/>`
   };
   return `<svg viewBox="0 0 45 45" class="piece-svg" fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round">${paths[p.toLowerCase()] || ""}</svg>`;
 }
 
-function renderBoard(container, state, opts) {
-  const { flipped = false, selected = null, legalTargets = [], lastMove = null, arrow = null, hintSq = null, badSq = null, badgeSq = null, badgeSym = "", badgeColor = "", onSquareClick = null } = opts;
+function renderBoard(container, state, opts = {}) {
+  const { flipped = false, selected = null, legalTargets = [], lastMove = null, arrow = null, hintSq = null, badSq = null, winSq = null, badgeSq = null, badgeSym = "", badgeColor = "", onSquareClick = null } = opts;
   const kingInCheck = inCheck(state.board, state.turn) ? findKing(state.board, state.turn) : null;
-  let html = `<div class="grid grid-cols-8 grid-rows-8 w-full h-full">`;
+  let html = `<div class="grid8">`;
   for (let vr = 0; vr < 8; vr++) for (let vc = 0; vc < 8; vc++) {
-    const r = flipped ? 7 - vr : vr, c = flipped ? 7 - vc : vc, sq = rcToSq(r, c), isLight = (r + c) % 2 === 0, piece = state.board[r][c];
-    let cls = isLight ? "sq-light" : "sq-dark";
+    const r = flipped ? 7 - vr : vr, c = flipped ? 7 - vc : vc, sq = rcToSq(r, c), piece = state.board[r][c];
+    let cls = "sq " + ((r + c) % 2 === 0 ? "sq-light" : "sq-dark");
     if (lastMove && (lastMove.slice(0,2) === sq || lastMove.slice(2,4) === sq)) cls += " sq-last";
+    if (kingInCheck && kingInCheck[0] === r && kingInCheck[1] === c) cls += " sq-check";
     if (selected === sq) cls += " sq-sel";
     if (hintSq === sq) cls += " sq-hint";
     if (badSq === sq) cls += " sq-bad";
-    if (kingInCheck && kingInCheck[0] === r && kingInCheck[1] === c) cls += " sq-check";
-    const isTarget = legalTargets.includes(sq);
-    const coordCol = isLight ? "#769656" : "#eeeed2";
-    const rankLbl = vc === 0 ? `<span class="absolute top-0.5 left-1 text-[10px] font-bold pointer-events-none" style="color:${coordCol}">${8 - r}</span>` : "";
-    const fileLbl = vr === 7 ? `<span class="absolute bottom-0.5 right-1 text-[10px] font-bold pointer-events-none" style="color:${coordCol}">${FILES[c]}</span>` : "";
-    const dot = isTarget ? (piece ? `<span class="absolute inset-1 rounded-full border-[4px] border-black/25 pointer-events-none"></span>` : `<span class="w-3.5 h-3.5 rounded-full bg-black/20 pointer-events-none"></span>`) : "";
-    const badge = (badgeSq === sq && badgeSym) ? `<span class="absolute -top-0.5 -right-0.5 w-5 h-5 rounded-full text-[10px] font-black text-white flex items-center justify-center shadow pointer-events-none" style="background:${badgeColor}">${badgeSym}</span>` : "";
-    html += `<div data-sq="${sq}" class="${cls} relative flex items-center justify-center cursor-pointer">${rankLbl}${fileLbl}${piece ? pieceSVG(piece) : ""}${dot}${badge}</div>`;
+    if (winSq === sq) cls += " sq-win";
+    if (legalTargets.includes(sq)) cls += piece ? " sq-cap" : " sq-dot";
+    if (onSquareClick && piece && pieceColor(piece) === state.turn) cls += " own";
+    html += `<div data-sq="${sq}" class="${cls}">${vc === 0 ? `<span class="co r">${8 - r}</span>` : ""}${vr === 7 ? `<span class="co f">${FILES[c]}</span>` : ""}${piece ? pieceSVG(piece) : ""}${badgeSq === sq && badgeSym ? `<span class="badge" style="background:${badgeColor}">${badgeSym}</span>` : ""}</div>`;
   }
   html += `</div>`;
   if (arrow && arrow.length >= 4) {
-    const [fr, fc] = sqToRC(arrow.slice(0, 2)), [tr, tc] = sqToRC(arrow.slice(2, 4));
-    const x1 = ((flipped ? 7 - fc : fc) + 0.5) * 100, y1 = ((flipped ? 7 - fr : fr) + 0.5) * 100;
-    const x2 = ((flipped ? 7 - tc : tc) + 0.5) * 100, y2 = ((flipped ? 7 - tr : tr) + 0.5) * 100;
-    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
-    const ex = x2 - (dx / len) * 24, ey = y2 - (dy / len) * 24;
-    html += `<svg viewBox="0 0 800 800" class="absolute inset-0 w-full h-full pointer-events-none">
-      <defs><marker id="arrHead" markerWidth="4.5" markerHeight="4.5" refX="2.5" refY="2.2" orient="auto"><polygon points="0 0, 4.5 2.2, 0 4.5" fill="rgba(129,182,76,0.94)"/></marker></defs>
-      <line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="rgba(129,182,76,0.88)" stroke-width="20" stroke-linecap="round" marker-end="url(#arrHead)"/>
-    </svg>`;
+    const at = sq => { const [r, c] = sqToRC(sq); return [((flipped ? 7 - c : c) + 0.5) * 100, ((flipped ? 7 - r : r) + 0.5) * 100]; };
+    const [x1, y1] = at(arrow.slice(0, 2)), [x2, y2] = at(arrow.slice(2, 4)), len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+    const bx = x2 - ux * 48, by = y2 - uy * 48;
+    html += `<svg viewBox="0 0 800 800" class="arrow" opacity=".92"><line x1="${x1}" y1="${y1}" x2="${bx}" y2="${by}" stroke="var(--hot)" stroke-width="20" stroke-linecap="round"/><polygon points="${x2},${y2} ${bx - uy * 32},${by + ux * 32} ${bx + uy * 32},${by - ux * 32}" fill="var(--hot)"/></svg>`;
   }
+  const before = container._view;
+  container._view = { state, flipped, lastMove, onSquareClick, legalTargets, selected };
   container.innerHTML = html;
-  if (onSquareClick) container.querySelectorAll("[data-sq]").forEach(el => el.addEventListener("click", () => onSquareClick(el.getAttribute("data-sq"))));
+  // Slide the piece that just moved, unless it was dropped there by hand.
+  if (!calmMotion && !container._dropped && lastMove && before && before.lastMove !== lastMove && before.flipped === flipped) {
+    const [fr, fc] = sqToRC(lastMove.slice(0, 2)), [tr, tc] = sqToRC(lastMove.slice(2, 4));
+    const moved = before.state.board[fr][fc], el = container.querySelector(`[data-sq="${lastMove.slice(2, 4)}"] .piece-svg`);
+    if (el && moved && state.board[tr][tc] && pieceColor(moved) === pieceColor(state.board[tr][tc]) && !state.board[fr][fc]) {
+      const k = flipped ? -1 : 1, size = container.clientWidth / 8;
+      el.parentElement.style.zIndex = 3;
+      el.animate([{ transform: `translate(${(fc - tc) * k * size}px, ${(fr - tr) * k * size}px)` }, { transform: "none" }], { duration: 190, easing: "ease-out" });
+    }
+  }
+}
+function shakeBoard(el) {
+  if (!calmMotion) el.animate([0, -9, 8, -5, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 320 });
+}
+
+// Tap a piece then a square, or drag it there. Both end up in the board's onSquareClick.
+function wireBoard(el) {
+  let drag = null, skipClick = false;
+  const squareAt = (x, y) => { const t = document.elementFromPoint(x, y), s = t && t.closest("[data-sq]"); return s && el.contains(s) ? s : null; };
+  const markOver = s => { el.querySelectorAll(".sq-over").forEach(n => n.classList.remove("sq-over")); if (s && el._view.legalTargets.includes(s.dataset.sq)) s.classList.add("sq-over"); };
+  el.addEventListener("click", e => {
+    const s = e.target.closest("[data-sq]");
+    if (skipClick || !s || !el._view || !el._view.onSquareClick) return;
+    el._view.onSquareClick(s.dataset.sq);
+  });
+  el.addEventListener("pointerdown", e => {
+    const s = e.target.closest(".own");
+    if (s && e.button === 0 && !drag) drag = { id: e.pointerId, sq: s.dataset.sq, x: e.clientX, y: e.clientY, lift: null };
+  });
+  addEventListener("pointermove", e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.lift) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+      if (!el._view.onSquareClick) { drag = null; return; }
+      if (el._view.selected !== drag.sq) el._view.onSquareClick(drag.sq);
+      const [r, c] = sqToRC(drag.sq), size = el.clientWidth / 8 * 1.18;
+      drag.lift = document.createElement("div");
+      drag.lift.className = "lift"; drag.lift.style.width = drag.lift.style.height = size + "px";
+      drag.lift.innerHTML = pieceSVG(el._view.state.board[r][c]);
+      document.body.append(drag.lift); el.classList.add("dragging");
+    }
+    drag.lift.style.left = e.clientX + "px"; drag.lift.style.top = e.clientY + "px";
+    markOver(squareAt(e.clientX, e.clientY));
+  });
+  const end = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { lift } = drag; drag = null;
+    if (!lift) return;
+    lift.remove(); el.classList.remove("dragging"); markOver(null);
+    skipClick = true; setTimeout(() => { skipClick = false; }, 0);
+    const s = e.type === "pointerup" && squareAt(e.clientX, e.clientY);
+    if (!s || !el._view.onSquareClick || !el._view.legalTargets.includes(s.dataset.sq)) return;
+    el._dropped = true;
+    el._view.onSquareClick(s.dataset.sq);
+    el._dropped = false;
+  };
+  addEventListener("pointerup", end); addEventListener("pointercancel", end);
 }
 
 // =========================================================================
-// Header, Tabs & Daily 5-Minute Session Progress (localStorage)
+// Swing ribbons: the evaluation of a game from your side of the board
 // =========================================================================
-function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
-document.getElementById("hdrTitle").textContent = `${DATA.username} · Chess Coach`;
-document.getElementById("hdrBadge").textContent = `Stockfish d${DATA.sf_depth}`;
-document.getElementById("hdrSub").textContent = `Updated ${DATA.generated_vienna} · ${DATA.games.length} Stockfish games · ${DATA.puzzles.length} drills`;
+const mineCp = (g, cp) => (g.color === "black" ? -cp : cp);
+let ribbonNo = 0;
+function swingHTML(g) {
+  const pl = g.plies || [], n = Math.max(1, pl.length - 1), id = "rb" + (++ribbonNo);
+  const y = cp => 50 - Math.max(-600, Math.min(600, mineCp(g, cp))) / 600 * 44;
+  const pts = `0,50 ${pl.map((p, i) => `${(i / n * 1000).toFixed(1)},${y(p.eval_w_cp).toFixed(1)}`).join(" ")} 1000,50`;
+  const dots = pl.map((p, i) => p.mine && p.cls === "B" ? `<button class="bd" data-ply="${i + 1}" style="left:clamp(12px,${(i / n * 100).toFixed(2)}%,calc(100% - 12px));top:clamp(12px,${y(p.eval_w_cp).toFixed(1)}%,calc(100% - 12px))" aria-label="Go to blunder ${esc(p.san)}" title="${p.fullmove}${p.side === "w" ? "." : "..."}${esc(p.san)}"></button>` : "").join("");
+  return `<svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="${id}u"><rect width="1000" height="50"/></clipPath><clipPath id="${id}d"><rect y="50" width="1000" height="50"/></clipPath></defs><polygon points="${pts}" fill="var(--win)" clip-path="url(#${id}u)"/><polygon points="${pts}" fill="var(--hot)" clip-path="url(#${id}d)"/></svg>${dots}`;
+}
+const outcomeCls = o => (o === "win" ? "t-win" : o === "loss" ? "t-hot" : "soft");
+function renderGameCards(el, limit) {
+  el.innerHTML = DATA.games.slice(0, limit).map((g, i) => `<div class="game" data-gi="${i}"><button class="open" aria-label="Open game against ${esc(g.opp_name)}"></button><div class="top"><span>${esc(g.opp_name)}</span><span class="${outcomeCls(g.outcome)}">${esc(g.outcome)}</span></div><small>${g.end_time ? new Date(g.end_time * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " : ""}${g.accuracy}% accuracy</small><div class="swing">${swingHTML(g)}</div></div>`).join("") || `<p class="soft">Your games show up here after the next update.</p>`;
+  el.onclick = e => {
+    const card = e.target.closest(".game"), dot = e.target.closest(".bd");
+    if (!card) return;
+    setTab("review"); loadGame(Number(card.dataset.gi), dot ? Number(dot.dataset.ply) : 0);
+  };
+}
+
+// =========================================================================
+// Header, tabs and today's progress (localStorage)
+// =========================================================================
+$("hdrTitle").textContent = DATA.username;
+document.title = `${DATA.username}: chess trainer`;
+$("hdrSub").textContent = `Updated ${DATA.generated_vienna}. ${DATA.games.length} games checked by Stockfish at depth ${DATA.sf_depth}, ${DATA.puzzles.length} drills from your own mistakes.`;
+{
+  const all = (DATA.periods.rolling || {}).all || {}, curve = (all.rating_curve || []).map(p => p[1]);
+  $("hdrRating").textContent = ((DATA.periods.weekly || {}).all || {}).rating_latest || all.rating_latest || "";
+  if (curve.length > 1) {
+    const lo = Math.min(...curve), hi = Math.max(...curve);
+    $("hdrSpark").innerHTML = `<polyline fill="none" stroke="var(--good)" stroke-width="3" stroke-linejoin="round" points="${curve.map((v, i) => `${(i / (curve.length - 1) * 150).toFixed(1)},${(37 - (v - lo) / Math.max(1, hi - lo) * 34).toFixed(1)}`).join(" ")}"/>`;
+  }
+}
+$("hdrRate").onclick = () => setTab("report");
 
 function todayKey() {
   const d = new Date();
@@ -828,691 +782,466 @@ function creditOnce(kind, id) {
 let dailySession = loadSession();
 function saveSession() {
   try { localStorage.setItem(SESSION_KEY, JSON.stringify(dailySession)); } catch {}
-  renderCoachPlan();
+  renderDailySet();
 }
 
 function setTab(name) {
   stopReviewPvLine();
-  stopPuzzlePvLine();
-  ["coach", "review", "drills", "report"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== name));
-  document.querySelectorAll(".tab-btn").forEach(btn => {
-    const active = btn.getAttribute("data-tab") === name;
-    btn.style.background = active ? "#81b64c" : ""; btn.style.color = active ? "#16240c" : ""; btn.style.borderColor = active ? "#81b64c" : "";
-    btn.className = "tab-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer " + (active ? "" : "bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)]");
+  if (pzPvTimer) loadPuzzle(pzIdx);
+  document.body.dataset.tab = name;
+  ["coach", "review", "drills", "report"].forEach(t => $("tab-" + t).classList.toggle("hidden", t !== name));
+  $("player").classList.toggle("hidden", !DATA.puzzles.length || (name !== "coach" && name !== "drills"));
+  document.querySelectorAll(".tab-btn").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name));
+  if (name === "review") renderReplayBoard();
+  scrollTo(0, 0);
+}
+document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+function pressOnly(selector, attr, value) {
+  document.querySelectorAll(selector).forEach(b => b.setAttribute("aria-pressed", b.getAttribute(attr) === value));
+}
+
+// =========================================================================
+// TODAY
+// =========================================================================
+function renderDailySet() {
+  const drills = Math.min(3, dailySession.solved.length), fixed = Math.min(2, dailySession.fixed.length), bot = Math.min(3, dailySession.simMoves);
+  const done = [drills > 0, drills > 1, drills > 2, fixed > 1, bot > 2], n = done.filter(Boolean).length, now = done.indexOf(false);
+  $("sessionScoreLbl").textContent = n === 5 ? "All done for today" : `${n} of 5 done`;
+  $("dailyPath").innerHTML = ["p", "n", "b", "r", "q"].map((p, i) => `${i ? `<i class="${done[i - 1] && done[i] ? "k" : ""}"></i>` : ""}<button class="nd ${done[i] ? "k" : i === now ? "now" : ""}" data-step="${i < 3 ? 1 : i - 1}" aria-label="${i < 3 ? `Drill ${i + 1}` : i === 3 ? "Turning points" : "Bot game"}, ${done[i] ? "done" : "open"}">${pieceSVG(done[i] ? p : p.toUpperCase())}</button>`).join("");
+  $("wkStep1").innerHTML = `Solve 3 drills<small>${drills} of 3</small>`;
+  $("wkStep2").innerHTML = `Fix 2 turning points<small>${fixed} of 2</small>`;
+  $("wkStep3").innerHTML = `Play the bot<small>${bot} of 3 moves</small>`;
+}
+$("dailyPath").onclick = e => { const b = e.target.closest("[data-step]"); if (b) $("wkStep" + b.dataset.step).click(); };
+
+function renderReviewWeek() {
+  const open = DATA.puzzles.filter(p => cards[p.id] && !isMastered(p)), today = todayKey();
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const key = dayFromToday(i), d = new Date(); d.setDate(d.getDate() + i);
+    return { name: i ? d.toLocaleDateString("en-GB", { weekday: "short" }) : "Today", n: open.filter(p => (i ? cards[p.id].due === key : cards[p.id].due <= today)).length };
   });
+  const top = Math.max(4, ...days.map(d => d.n)), fresh = DATA.puzzles.filter(p => !cards[p.id]).length;
+  $("newDrillsLbl").textContent = `${fresh} new ${fresh === 1 ? "drill" : "drills"} waiting`;
+  $("reviewWeek").innerHTML = open.length
+    ? `<div class="week">${days.map((d, i) => `<div class="${i ? "" : "t"}"><span>${d.n || ""}</span><u style="height:${Math.round(d.n / top * 50)}px"></u>${d.name}</div>`).join("")}</div>`
+    : `<p class="soft" style="margin-top:6px">Solve a drill and it comes back after 1, 3, 7 and 21 days. Your week shows up here.</p>`;
 }
-document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => setTab(btn.getAttribute("data-tab"))));
 
-// =========================================================================
-// TAB 1 (DEFAULT): GUIDED COACH PLAN — START HERE
-// =========================================================================
+function openMoment(url, ply, id) {
+  const gi = DATA.games.findIndex(g => g.url === url);
+  if (gi >= 0) { setTab("review"); loadGame(gi); startRetryQuiz(ply); return; }
+  const pi = DATA.puzzles.findIndex(p => p.id === id);
+  setTab("drills");
+  if (pi >= 0) { setPzFilter("all"); loadPuzzle(pi); }
+}
+
+$("wkStep1").onclick = () => {
+  if (document.body.dataset.tab !== "coach") setTab("coach");
+  setPzFilter("due");
+  const due = filteredPuzzleIndices();
+  if (due.length) loadPuzzle(due[0]);
+  scrollTo({ top: 0, behavior: calmMotion ? "auto" : "smooth" });
+};
+$("wkStep2").onclick = () => {
+  const fg = (DATA.coach_plan || {}).featured_game, gi = fg ? DATA.games.findIndex(g => g.url === fg.url) : 0;
+  if (!DATA.games.length) return;
+  setTab("review"); loadGame(Math.max(0, gi)); startCoachWalkthrough();
+};
+$("wkStep3").onclick = () => {
+  if (!DATA.games.length) return;
+  const km = ((DATA.coach_plan || {}).key_moments || [])[0], gi = km ? DATA.games.findIndex(g => g.url === km.url) : -1;
+  setTab("review");
+  const ply = gi >= 0 ? km.ply : keyMomentPlies(DATA.games[0])[0];
+  loadGame(Math.max(0, gi), Math.max(0, (ply || 1) - 1));
+  startSim("bot", null, "coach");
+};
+
 function renderCoachPlan() {
-  const plan = DATA.coach_plan || {};
-  const wk = (DATA.periods && DATA.periods.weekly && DATA.periods.weekly.all) || (DATA.periods && DATA.periods.rolling && DATA.periods.rolling.all) || {};
-  const ratingTxt = wk.rating_latest ? `Rating ${wk.rating_latest}` : "";
-  const accTxt = wk.avg_accuracy !== null && wk.avg_accuracy !== undefined ? ` · ${wk.avg_accuracy}% weekly acc` : "";
-  document.getElementById("coachQuickMeta").textContent = `${ratingTxt}${accTxt}`;
-  document.getElementById("coachHeadline").textContent = plan.headline || "Focus on your top tactical & endgame turning points";
+  const plan = DATA.coach_plan || {}, priorities = plan.priorities || [], kms = plan.key_moments || [];
+  renderGameCards($("coachGames"), 6);
 
-  // 3-Step Daily Guided Workout
-  const s1Done = dailySession.solved.length >= 3;
-  const s2Done = dailySession.fixed.length >= 2;
-  const s3Done = dailySession.simMoves >= 3;
-  const doneCount = (s1Done ? 1 : 0) + (s2Done ? 1 : 0) + (s3Done ? 1 : 0);
-  document.getElementById("sessionScoreLbl").textContent = doneCount === 3 ? "3 / 3 Complete ★" : `${doneCount} / 3 Done`;
-  document.getElementById("sessionProgressBar").style.width = `${Math.round((doneCount / 3) * 100)}%`;
+  $("coachKeyMoments").innerHTML = kms.map((m, i) => `<button class="fix" data-km="${i}"><div class="board mini" id="kmBoard${i}"></div><div><h3>${esc(m.move_tag)} against ${esc(m.opp_name)}</h3><p>${esc(m.phase)}, ${esc(String(m.severity || "mistake").toLowerCase())}${m.clk_before !== null && m.clk_before !== undefined ? ` with ${fmtClk(m.clk_before)} left` : ""}. Tap to find the better move.</p></div></button>`).join("") || `<p class="soft">No turning points in your recent games.</p>`;
+  kms.forEach((m, i) => {
+    const pz = DATA.puzzles.find(p => p.id === m.id), g = DATA.games.find(x => x.url === m.url);
+    let st = pz ? parseFEN(pz.fen_before) : null;
+    if (!st && g) { st = parseFEN(START_FEN); for (const p of g.plies.slice(0, m.ply - 1)) { const r = applyUCI(st, p.uci); if (r) st = r.state; } }
+    if (st) renderBoard($("kmBoard" + i), st, { flipped: (pz || g).color === "black", badSq: (pz ? pz.played_uci : g.plies[m.ply - 1].uci).slice(2, 4) });
+  });
+  $("coachKeyMoments").onclick = e => { const b = e.target.closest("[data-km]"); if (b) { const m = kms[b.dataset.km]; openMoment(m.url, m.ply, m.id); } };
 
-  const fg = plan.featured_game;
-  const km0 = (plan.key_moments || [])[0];
-
-  const steps = [
-    {
-      num: "Step 1",
-      done: s1Done,
-      title: `Solve 3 Drills (${Math.min(3, dailySession.solved.length)}/3)`,
-      desc: "Reviews that are due come first, then new mistakes from your own games. Solving after a reveal doesn't count.",
-      btn: s1Done ? "Drill More →" : "Start Drills →",
-      id: "wkStep1",
-    },
-    {
-      num: "Step 2",
-      done: s2Done,
-      title: `Coach Walkthrough (${Math.min(2, dailySession.fixed.length)}/2 moments)`,
-      desc: fg
-        ? `Walk through your ${fg.accuracy}% game vs ${fg.opp_name} (${fg.key_moments_n} key moments) and find the better move yourself.`
-        : "Step through the 2–4 turning points of your latest Stockfish game.",
-      btn: s2Done ? "Review Another →" : "Start Walkthrough →",
-      id: "wkStep2",
-    },
-    {
-      num: "Step 3",
-      done: s3Done,
-      title: `Convert vs Stockfish 19 (${Math.min(3, dailySession.simMoves)}/3 moves)`,
-      desc: km0
-        ? `Jump right before ${km0.move_tag} vs ${km0.opp_name} and play out the better line vs Stockfish 19.`
-        : "Practice converting a key turning point from your games against Stockfish 19.",
-      btn: s3Done ? "Simulate Again →" : "Launch Simulator →",
-      id: "wkStep3",
-    },
-  ];
-
-  document.getElementById("dailyWorkoutSteps").innerHTML = steps.map(st => `
-    <div class="p-3.5 rounded-xl bg-[var(--background)] border ${st.done ? "border-[#81b64c]" : "border-[var(--border)]"} flex flex-col justify-between gap-2.5">
-      <div class="space-y-1">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-extrabold uppercase tracking-wider" style="color:${st.done ? "#81b64c" : "var(--muted-foreground)"}">${st.num}</span>
-          <span class="text-xs font-black" style="color:${st.done ? "#81b64c" : "var(--muted-foreground)"}">${st.done ? "✓ Done" : "○ Pending"}</span>
-        </div>
-        <div class="text-xs sm:text-sm font-extrabold">${esc(st.title)}</div>
-        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${esc(st.desc)}</p>
-      </div>
-      <button id="${st.id}" class="w-full py-1.5 px-3 rounded-lg text-xs font-bold cursor-pointer ${st.done ? "bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)]" : ""}" ${st.done ? "" : 'style="background:#81b64c;color:#16240c;"'}>${esc(st.btn)}</button>
-    </div>
-  `).join("");
-
-  document.getElementById("wkStep1").onclick = () => {
-    setTab("drills");
-    setPzFilter("due");
-    const due = filteredPuzzleIndices();
-    if (due.length) loadPuzzle(due[0]);
+  $("coachPriorities").innerHTML = priorities.map((pr, i) => `<div class="leak"><h3>${esc(pr.title)}</h3><p class="soft">${esc(pr.summary)}</p><ul>${(pr.what_to_look_for || []).map(b => `<li>${esc(b)}</li>`).join("")}</ul><button data-pr="${i}">${esc((pr.action_label || "Practise").replace(/\s*→$/, ""))}</button></div>`).join("") || `<p class="soft">Play a few games and your biggest leaks show up here.</p>`;
+  $("coachPriorities").onclick = e => {
+    const b = e.target.closest("[data-pr]"); if (!b) return;
+    const pr = priorities[b.dataset.pr], t = pr.action_target;
+    if (pr.action_type === "drills_phase") { setTab("drills"); setPzFilter(t || "due"); }
+    else if (pr.action_type === "jump_moment" && t && t.url && DATA.games.some(g => g.url === t.url)) openMoment(t.url, t.ply + 1);
+    else if (pr.action_type === "walkthrough_game" && DATA.games.length) { setTab("review"); loadGame(0); startCoachWalkthrough(); }
+    else setTab("report");
   };
-  document.getElementById("wkStep2").onclick = () => {
-    const gi = fg ? DATA.games.findIndex(g => g.url === fg.url) : 0;
-    setTab("review");
-    loadGame(gi >= 0 ? gi : 0);
-    startCoachWalkthrough();
-  };
-  document.getElementById("wkStep3").onclick = () => {
-    setTab("review");
-    if (km0) {
-      const gi = DATA.games.findIndex(g => g.url === km0.url);
-      if (gi >= 0) { loadGame(gi, Math.max(0, (km0.ply || 1) - 1)); startSim("bot"); return; }
-    }
-    if (DATA.games.length) {
-      loadGame(0);
-      const kms = keyMomentPlies(DATA.games[0]);
-      if (kms.length) curPly = Math.max(0, kms[0] - 1);
-      startSim("bot");
-    }
-  };
-
-  // Top 3 Focus Priorities
-  const priorities = plan.priorities || [];
-  document.getElementById("coachPriorities").innerHTML = priorities.map((pr, idx) => {
-    const sevCol = idx === 0 ? "#fa412d" : (idx === 1 ? "#e6912c" : "#81b64c");
-    const rankLbl = idx === 0 ? "#1 PRIORITY" : (idx === 1 ? "#2 FOCUS" : "#3 HABIT");
-    const bullets = (pr.what_to_look_for || []).map(b => `<li class="flex gap-1.5"><span style="color:#81b64c" class="font-bold shrink-0">•</span><span>${esc(b)}</span></li>`).join("");
-    return `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between gap-3">
-      <div class="space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded" style="background:rgba(255,255,255,0.06);color:${sevCol}">${rankLbl}</span>
-          <span class="text-[11px] font-semibold text-[var(--muted-foreground)]">${esc(pr.tag || "")}</span>
-        </div>
-        <h4 class="text-sm font-extrabold leading-snug">${esc(pr.title)}</h4>
-        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${esc(pr.summary)}</p>
-        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5">
-          <div class="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted-foreground)]">What to look for on the board</div>
-          <ul class="text-xs space-y-1 list-none p-0 m-0 leading-relaxed">${bullets}</ul>
-        </div>
-      </div>
-      <button data-pr-idx="${idx}" class="pr-action w-full py-1.5 px-3 rounded-lg text-xs font-bold bg-[var(--secondary)] hover:opacity-90 border border-[var(--border)] text-[var(--foreground)] cursor-pointer">${esc(pr.action_label || "Practice →")}</button>
-    </div>`;
-  }).join("") || `<div class="text-xs text-[var(--muted-foreground)]">Play a few Stockfish-reviewed games to unlock your Top 3 Focus Plan.</div>`;
-
-  document.querySelectorAll(".pr-action").forEach(btn => btn.addEventListener("click", () => {
-    const pr = priorities[parseInt(btn.getAttribute("data-pr-idx"), 10)];
-    if (!pr) return;
-    if (pr.action_type === "drills_phase") {
-      setTab("drills");
-      setPzFilter(pr.action_target || "due");
-    } else if (pr.action_type === "jump_moment" && pr.action_target && pr.action_target.url) {
-      const gi = DATA.games.findIndex(g => g.url === pr.action_target.url);
-      if (gi >= 0) {
-        setTab("review");
-        loadGame(gi, pr.action_target.ply || 0);
-        startRetryQuiz(pr.action_target.ply + 1);
-      } else {
-        setTab("report");
-      }
-    } else if (pr.action_type === "walkthrough_game") {
-      setTab("review");
-      loadGame(0);
-      startCoachWalkthrough();
-    } else {
-      setTab("report");
-    }
-  }));
-
-  // Top 3 Turning Points to Fix Today
-  const kms = plan.key_moments || [];
-  document.getElementById("coachKeyMoments").innerHTML = kms.map((m, idx) => {
-    const clkTxt = m.clk_before !== null && m.clk_before !== undefined ? `⏱ ${fmtClk(m.clk_before)}` : "";
-    const sevCol = m.severity === "Blunder" ? "#fa412d" : "#e6912c";
-    return `<div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] flex flex-col justify-between gap-2.5 text-xs">
-      <div class="space-y-1.5">
-        <div class="flex items-center justify-between gap-1.5 flex-wrap">
-          <span class="font-extrabold px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)]" style="color:${sevCol}">${esc(m.motif || m.phase)}</span>
-          <span class="font-mono text-[var(--muted-foreground)]">${esc(m.phase)} ${clkTxt}</span>
-        </div>
-        <div class="font-bold">Move <code style="color:${sevCol}">${esc(m.move_tag)}</code> vs ${esc(m.opp_name)}</div>
-        <p class="text-[var(--muted-foreground)] leading-relaxed">${esc(m.why_bad)}</p>
-      </div>
-      <div class="flex gap-1.5 pt-1">
-        <button data-km-fix="${idx}" class="km-fix flex-1 py-1.5 px-2.5 rounded-lg font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Try to Fix It →</button>
-        <button data-km-pz="${idx}" class="km-pz px-2.5 py-1.5 rounded-lg font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Drill</button>
-      </div>
-    </div>`;
-  }).join("") || `<div class="text-xs text-[var(--muted-foreground)]">No recent Stockfish turning points yet.</div>`;
-
-  document.querySelectorAll(".km-fix").forEach(btn => btn.addEventListener("click", () => {
-    const m = kms[parseInt(btn.getAttribute("data-km-fix"), 10)];
-    if (!m) return;
-    const gi = DATA.games.findIndex(g => g.url === m.url);
-    if (gi >= 0) {
-      setTab("review");
-      loadGame(gi, Math.max(0, (m.ply || 1) - 1));
-      startRetryQuiz(m.ply);
-    } else {
-      const pi = DATA.puzzles.findIndex(p => p.id === m.id);
-      setTab("drills");
-      loadPuzzle(pi >= 0 ? pi : 0);
-    }
-  }));
-  document.querySelectorAll(".km-pz").forEach(btn => btn.addEventListener("click", () => {
-    const m = kms[parseInt(btn.getAttribute("data-km-pz"), 10)];
-    const pi = m ? DATA.puzzles.findIndex(p => p.id === m.id) : 0;
-    setTab("drills");
-    setPzFilter("all");
-    loadPuzzle(pi >= 0 ? pi : 0);
-  }));
 }
-document.getElementById("coachOpenStatsBtn").onclick = () => setTab("report");
 
 // =========================================================================
-// TAB 4: DEEP STATS (DAILY / WEEKLY / 60-DAY REPORT + TAKEAWAY BANNER)
+// STATS
 // =========================================================================
 let curPeriod = "weekly", curTc = "all", curOpFilter = "all";
 function getActivePeriodStats() { const bucket = DATA.periods[curPeriod] || DATA.periods.rolling || {}; return bucket[curTc] || bucket.all || Object.values(bucket)[0]; }
-
 function setPeriod(p) {
-  curPeriod = p;
-  document.querySelectorAll(".period-btn").forEach(b => {
-    const act = b.getAttribute("data-period") === p;
-    b.style.background = act ? "#81b64c" : ""; b.style.color = act ? "#16240c" : ""; b.style.borderColor = act ? "#81b64c" : "";
-    b.className = "period-btn px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer " + (act ? "" : "bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]");
-  });
-  const bucket = DATA.periods[curPeriod] || {};
-  document.querySelectorAll(".tc-btn").forEach(b => { const tc = b.getAttribute("data-tc"); b.classList.toggle("hidden", tc !== "all" && !bucket[tc]); });
+  curPeriod = p; pressOnly(".period-btn", "data-period", p);
+  const bucket = DATA.periods[p] || {};
+  document.querySelectorAll(".tc-btn").forEach(b => b.classList.toggle("hidden", b.dataset.tc !== "all" && !bucket[b.dataset.tc]));
   if (curTc !== "all" && !bucket[curTc]) curTc = "all";
   setTcFilter(curTc);
 }
-function setTcFilter(tc) {
-  curTc = tc;
-  document.querySelectorAll(".tc-btn").forEach(b => {
-    const act = b.getAttribute("data-tc") === tc;
-    b.className = "tc-btn px-2.5 py-1 rounded-md border font-semibold cursor-pointer " + (act ? "bg-[var(--secondary)] text-[var(--foreground)] border-[var(--primary)]" : "bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]");
-  });
-  renderReport();
-}
-document.querySelectorAll(".period-btn").forEach(b => b.addEventListener("click", () => setPeriod(b.getAttribute("data-period"))));
-document.querySelectorAll(".tc-btn").forEach(b => b.addEventListener("click", () => setTcFilter(b.getAttribute("data-tc"))));
+function setTcFilter(tc) { curTc = tc; pressOnly(".tc-btn", "data-tc", tc); renderReport(); }
+document.querySelectorAll(".period-btn").forEach(b => b.addEventListener("click", () => setPeriod(b.dataset.period)));
+document.querySelectorAll(".tc-btn").forEach(b => b.addEventListener("click", () => setTcFilter(b.dataset.tc)));
 
-function fmtDeltaBadge(val, suffix = "", invert = false) {
-  if (val === null || val === undefined) return "";
-  const good = invert ? val <= 0 : val >= 0;
-  const col = good ? "#81b64c" : "#fa412d";
-  const sign = val > 0 ? "+" : "";
-  return `<span class="text-xs font-bold ml-1" style="color:${col}">(${sign}${val}${suffix} vs last wk)</span>`;
-}
+const scoreCol = v => (v < 45 ? "var(--hot)" : v < 52 ? "var(--good)" : "var(--win)");
+const bar = (name, right, pct, col) => `<div><div class="bh"><span>${name}</span><span class="soft">${right}</span></div><div class="bt"><i style="width:${Math.max(0, Math.min(100, pct || 0))}%;background:${col}"></i></div></div>`;
+const scoreBar = (name, b) => bar(name, b.score_pct === null ? "no games" : `<strong>${b.score_pct}%</strong> of ${b.games} ${b.games === 1 ? "game" : "games"}`, b.score_pct, scoreCol(b.score_pct));
+const signed = v => (v > 0 ? "+" : "") + v;
 
 function renderReport() {
   const s = getActivePeriodStats(); if (!s) return;
-  const deltaStr = s.rating_delta > 0 ? `+${s.rating_delta}` : `${s.rating_delta}`;
-  const deltaCol = s.rating_delta >= 0 ? "#81b64c" : "#fa412d";
-  const accVal = s.avg_accuracy !== null ? `${s.avg_accuracy}%` : "—";
-  const accSub = s.avg_acpl !== null ? `ACPL ${s.avg_acpl} · ${s.sf_games_n} Stockfish games` : "No Stockfish games in window";
-  const clk = s.clock || {}, ttBl = clk.time_trouble_blunders || 0, fullBl = clk.full_clock_blunders || 0;
-  const c30 = clk.avg_clk_at_30 !== null && clk.avg_clk_at_30 !== undefined ? fmtClk(clk.avg_clk_at_30) : "—";
-  const wow = (curPeriod === "weekly" && s.wow) ? s.wow : null;
+  const clk = s.clock || {}, wow = curPeriod === "weekly" ? s.wow : null, bp = s.blunders_by_phase || {}, pa = s.phase_acc || {};
+  const top = Object.entries(bp).sort((a, b) => b[1] - a[1])[0];
+  const low = clk.time_trouble_blunders || 0, mid = clk.low_clock_blunders || 0, full = clk.full_clock_blunders || 0, allBl = low + mid + full;
 
-  // Plain-English Takeaway Banner for Deep Stats
-  const bp = s.blunders_by_phase || { Opening: 0, Middlegame: 0, Endgame: 0 };
-  const topPhase = Object.entries(bp).sort((a, b) => b[1] - a[1])[0];
-  const phaseNote = topPhase && topPhase[1] > 0 ? `Most blunders happened in the <strong>${topPhase[0]} (${topPhase[1]})</strong>` : "No blunders logged in this window";
-  const clockNote = (fullBl + ttBl > 0)
-    ? (fullBl >= ttBl ? `and <strong>${fullBl} of ${fullBl + ttBl}</strong> happened with &gt;60s left (slow down 3s on critical moves).` : `with <strong>${ttBl}</strong> under 30s time trouble (speed up opening moves 1–12).`)
-    : "";
-  document.getElementById("statsTakeawayBanner").innerHTML = `<span class="font-black uppercase tracking-wider mr-1.5" style="color:#81b64c;">${esc(s.label)} Takeaway:</span> Score <strong>${s.score_pct}%</strong> (White <strong>${s.white_score_pct}%</strong> vs Black <strong>${s.black_score_pct}%</strong>). ${phaseNote} ${clockNote}`;
+  const gap = Math.abs((s.white_score_pct || 0) - (s.black_score_pct || 0)), better = s.white_score_pct >= s.black_score_pct ? "White" : "Black";
+  $("statsHeadline").textContent = !s.total_games ? "No games in this window" : gap >= 10 && s.white_score_pct !== null && s.black_score_pct !== null ? `You score ${s.white_score_pct}% with White, ${s.black_score_pct}% with Black` : `You scored ${s.score_pct}% over ${s.total_games} games`;
+  $("statsTakeawayBanner").innerHTML = [
+    top && top[1] ? `Most of your blunders come in the <strong>${esc(top[0].toLowerCase())}</strong> (${top[1]} of ${s.blunders_total}).` : "",
+    allBl && full >= allBl / 2 ? `<strong>${full} of ${allBl}</strong> happened with more than a minute left, so slowing down would help.` : allBl && low >= allBl / 2 ? `<strong>${low} of ${allBl}</strong> happened with under 30 seconds left, so playing the opening faster would help.` : "",
+  ].join(" ");
 
-  let recordSub = `${s.wins}W – ${s.draws}D – ${s.losses}L (${s.total_games}g)`;
-  if (wow && wow.score_delta !== null) recordSub += ` · prev wk ${wow.prev_score_pct}% (${wow.prev_games}g)`;
-  if (curPeriod === "daily" && s.bullet_today !== undefined) recordSub += ` · +${s.bullet_today} bullet (~${s.est_min_today}m)`;
+  const kpi = (val, label, sub, cls = "") => `<div><b class="${cls}">${val}</b>${label}<div class="soft sm">${sub}</div></div>`;
+  $("kpiGrid").innerHTML = [
+    kpi(s.rating_latest || "–", "Rating", `${signed(s.rating_delta || 0)} in this window, between ${s.rating_min || "–"} and ${s.rating_max || "–"}`, "t-good"),
+    kpi(s.total_games ? `${s.score_pct}%` : "–", "Score", `${s.wins} wins, ${s.draws} draws, ${s.losses} losses${wow && wow.score_delta !== null ? `, ${signed(wow.score_delta)} points on last week` : ""}`),
+    kpi(s.avg_accuracy !== null ? `${s.avg_accuracy}%` : "–", "Accuracy", s.sf_games_n ? `from ${s.sf_games_n} games checked by Stockfish` : "no checked games in this window"),
+    wow ? kpi(`${(wow.est_min_7d / 60).toFixed(1)}h`, "Time played", `${signed(wow.min_delta)} minutes on last week, ${wow.bullet_7d} bullet`) : kpi(clk.avg_clk_at_30 !== null && clk.avg_clk_at_30 !== undefined ? fmtClk(clk.avg_clk_at_30) : "–", "Clock at move 30", "on average"),
+  ].join("");
 
-  const kpis = [
-    { label: `Accuracy (${s.label})`, val: accVal, sub: accSub, accent: "#81b64c" },
-    { label: "Rating & Delta", val: `${s.rating_latest || "—"} <span class="text-sm font-bold" style="color:${deltaCol}">(${deltaStr})</span>`, sub: `Range: ${s.rating_min || "—"}–${s.rating_max || "—"}`, html: true },
-    { label: "Score & Record", val: `${s.score_pct}%${wow ? fmtDeltaBadge(wow.score_delta, "%") : ""}`, sub: recordSub, html: true },
-    { label: wow ? "7-Day Screen Time" : "Clock at Move 30", val: wow ? `${(wow.est_min_7d / 60).toFixed(1)}h` : c30, sub: wow ? `${s.total_games} blitz + ${wow.bullet_7d} bullet (${wow.min_delta >= 0 ? "+" : ""}${wow.min_delta}m WoW)` : `${ttBl} blunders <30s · ${fullBl} full-clock` },
-  ];
-  document.getElementById("kpiGrid").innerHTML = kpis.map(k => `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-xs text-[var(--muted-foreground)] font-semibold">${esc(k.label)}</div><div class="text-xl sm:text-2xl font-black mt-0.5 tabular-nums" ${k.accent ? `style="color:${k.accent}"` : ""}>${k.html ? k.val : esc(k.val)}</div><div class="text-xs text-[var(--muted-foreground)] mt-1">${esc(k.sub)}</div></div>`).join("");
-
-  // Rating Curve
-  document.getElementById("ratingTitle").textContent = `Rating Progression — ${s.label}`;
   const pts = s.rating_curve || [];
+  $("ratingHover").textContent = "";
   if (pts.length >= 2) {
-    const W = 620, H = 195, padL = 44, padR = 16, padT = 16, padB = 26, vals = pts.map(p => p[1]);
-    const minR = Math.floor((Math.min(...vals) - 10) / 10) * 10, maxR = Math.ceil((Math.max(...vals) + 10) / 10) * 10;
-    const xOf = i => padL + (i / (pts.length - 1)) * (W - padL - padR), yOf = r => padT + (1 - (r - minR) / Math.max(1, maxR - minR)) * (H - padT - padB);
-    const dLine = pts.map((p, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(p[1]).toFixed(1)}`).join(" ");
-    const dArea = dLine + ` L${xOf(pts.length - 1).toFixed(1)},${H - padB} L${padL},${H - padB} Z`;
-    const gridSvg = [minR, Math.round((minR + maxR) / 2), maxR].map(v => `<line x1="${padL}" y1="${yOf(v).toFixed(1)}" x2="${W - padR}" y2="${yOf(v).toFixed(1)}" stroke="var(--border)" stroke-dasharray="3 3"/><text x="${padL - 6}" y="${(yOf(v) + 4).toFixed(1)}" text-anchor="end" fill="var(--muted-foreground)" font-size="12">${v}</text>`).join("");
-    document.getElementById("ratingChart").innerHTML = `<svg id="rcSvg" viewBox="0 0 ${W} ${H}" class="w-full min-w-[300px] h-auto"><defs><linearGradient id="rcGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#81b64c" stop-opacity="0.34"/><stop offset="100%" stop-color="#81b64c" stop-opacity="0.02"/></linearGradient></defs>${gridSvg}<path d="${dArea}" fill="url(#rcGrad)"/><path d="${dLine}" fill="none" stroke="#81b64c" stroke-width="2.6" stroke-linejoin="round"/><text x="${padL}" y="${H - 6}" fill="var(--muted-foreground)" font-size="12">${esc(pts[0][0])}</text><text x="${W - padR}" y="${H - 6}" text-anchor="end" fill="var(--muted-foreground)" font-size="12">${esc(pts[pts.length - 1][0])}</text><circle id="rcDot" cx="${xOf(pts.length - 1)}" cy="${yOf(pts[pts.length - 1][1])}" r="4.5" fill="#81b64c" stroke="var(--card)" stroke-width="2"/></svg>`;
-    const svg = document.getElementById("rcSvg"), dot = document.getElementById("rcDot"), lbl = document.getElementById("ratingHover");
-    const upd = (cx) => { const rect = svg.getBoundingClientRect(), rel = Math.max(0, Math.min(1, ((cx - rect.left) / rect.width * W - padL) / (W - padL - padR))), idx = Math.round(rel * (pts.length - 1)), p = pts[idx]; dot.setAttribute("cx", xOf(idx).toFixed(1)); dot.setAttribute("cy", yOf(p[1]).toFixed(1)); lbl.textContent = `${p[0]} · ${p[1]}`; };
-    svg.addEventListener("mousemove", e => upd(e.clientX)); svg.addEventListener("touchmove", e => { if (e.touches[0]) upd(e.touches[0].clientX); }, { passive: true });
-  } else { document.getElementById("ratingChart").innerHTML = `<div class="text-xs text-[var(--muted-foreground)] py-8 text-center">Need at least 2 games in this period.</div>`; }
+    const W = 620, H = 230, L = 46, R = 12, T = 12, B = 28, vals = pts.map(p => p[1]);
+    const lo = Math.floor((Math.min(...vals) - 5) / 10) * 10, hi = Math.ceil((Math.max(...vals) + 5) / 10) * 10;
+    const x = i => L + i / (pts.length - 1) * (W - L - R), y = v => T + (1 - (v - lo) / Math.max(1, hi - lo)) * (H - T - B);
+    const line = pts.map((p, i) => `${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ");
+    $("ratingChart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="touch-action:pan-y">${[lo, Math.round((lo + hi) / 2), hi].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--up)" stroke-width="2"/><text x="${L - 8}" y="${y(v) + 5}" text-anchor="end">${v}</text>`).join("")}<polyline points="${line}" fill="none" stroke="var(--good)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle id="rcDot" cx="${x(pts.length - 1)}" cy="${y(vals[vals.length - 1])}" r="7" fill="var(--hot)" stroke="var(--bg)" stroke-width="3"/><text x="${L}" y="${H - 6}">${esc(pts[0][0])}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${esc(pts[pts.length - 1][0])}</text></svg>`;
+    const svg = $("ratingChart").firstChild;
+    svg.onpointermove = svg.onpointerdown = e => {
+      const box = svg.getBoundingClientRect(), i = Math.round(Math.max(0, Math.min(1, ((e.clientX - box.left) / box.width * W - L) / (W - L - R))) * (pts.length - 1));
+      $("rcDot").setAttribute("cx", x(i)); $("rcDot").setAttribute("cy", y(pts[i][1])); $("ratingHover").textContent = `${pts[i][0]}: ${pts[i][1]}`;
+    };
+  } else $("ratingChart").innerHTML = `<p class="soft">Two or more games are needed to draw this.</p>`;
 
-  // Phase Accuracy & Clock Panel
-  document.getElementById("sfSampleLbl").textContent = s.sf_games_n ? `${s.sf_games_n} Stockfish games` : "Stats only";
-  const pa = s.phase_acc || {};
-  document.getElementById("phaseBars").innerHTML = [
-    { name: "Opening", acc: pa.Opening, bl: bp.Opening || 0, col: "#81b64c" },
-    { name: "Middlegame", acc: pa.Middlegame, bl: bp.Middlegame || 0, col: "#e6912c" },
-    { name: "Endgame", acc: pa.Endgame, bl: bp.Endgame || 0, col: "#fa412d" },
-  ].map(p => `<div class="space-y-1"><div class="flex justify-between text-xs"><span class="font-bold">${p.name}</span><span class="font-mono text-[var(--muted-foreground)]">${p.acc !== undefined ? p.acc + "% acc" : "—"} · <strong style="color:${p.bl ? '#fa412d' : 'var(--foreground)'}">${p.bl} ??</strong></span></div><div class="h-2.5 rounded-full bg-[var(--secondary)] overflow-hidden"><div class="h-full rounded-full" style="width:${Math.max(6, p.acc || 0)}%;background:${p.col}"></div></div></div>`).join("");
+  $("sfSampleLbl").textContent = s.sf_games_n ? `${s.sf_games_n} checked games` : "";
+  const worst = Math.min(...["Opening", "Middlegame", "Endgame"].map(p => (pa[p] === undefined ? 101 : pa[p])));
+  $("phaseBars").innerHTML = ["Opening", "Middlegame", "Endgame"].map(p => bar(p, pa[p] === undefined ? "no data" : `<strong>${pa[p]}%</strong>, ${bp[p] || 0} ${bp[p] === 1 ? "blunder" : "blunders"}`, pa[p], pa[p] === worst ? "var(--hot)" : "var(--win)")).join("");
+  $("clockPanel").innerHTML = [["Under 30 seconds", low], ["30 to 60 seconds", mid], ["Over a minute", full]].map(([n, v]) => bar(n, `<strong>${v}</strong>`, allBl ? v / allBl * 100 : 0, "var(--hot)")).join("") + `<p class="soft" style="margin-top:14px">${clk.time_sink_errors || 0} mistakes came after a very long think.</p>`;
 
-  const lowBl = clk.low_clock_blunders || 0, sinkN = clk.time_sink_errors || 0;
-  document.getElementById("clockPanel").innerHTML = `<div class="flex justify-between text-xs"><span class="font-bold">Blunders by Clock Left</span><span class="font-mono text-[var(--muted-foreground)]">Avg M30: ${c30}</span></div><div class="grid grid-cols-3 gap-1.5 text-center text-xs"><div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"><div class="font-black text-sm" style="color:#fa412d">${ttBl}</div><div class="text-[var(--muted-foreground)]">&lt;30s</div></div><div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"><div class="font-black text-sm" style="color:#e6912c">${lowBl}</div><div class="text-[var(--muted-foreground)]">30–60s</div></div><div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"><div class="font-black text-sm" style="color:#81b64c">${fullBl}</div><div class="text-[var(--muted-foreground)]">&gt;60s</div></div></div><div class="text-xs text-[var(--muted-foreground)]">Time-sink errors (burned &gt;22% clock &amp; erred): <strong class="text-[var(--foreground)]">${sinkN}</strong></div>`;
+  const vol = DATA.daily_volume || [], most = Math.max(6, ...vol.map(d => (d.games || 0) + (d.bullet || 0))), h = n => (n ? Math.max(4, n / most * 100) : 0);
+  $("volumeChart").innerHTML = vol.map(d => { const n = (d.games || 0) + (d.bullet || 0); return `<div title="${esc(d.date)}: ${d.games || 0} blitz and rapid, ${d.bullet || 0} bullet"><span>${n || ""}</span>${d.bullet ? `<i class="bul" style="height:${h(d.bullet)}px"></i>` : ""}<i style="height:${h(d.games) || (n ? 0 : 3)}px;${n ? "" : "background:var(--up)"}"></i>${esc(d.dow.slice(0, 2))}</div>`; }).join("");
+  const wk = vol.slice(-7), sum = k => wk.reduce((a, d) => a + (d[k] || 0), 0);
+  $("volumeNote").textContent = `Last 7 days: ${sum("games")} blitz and rapid, ${sum("bullet")} bullet, about ${(sum("est_min") / 60).toFixed(1)} hours.`;
 
-  // Honest 14-Day Stacked Volume Chart (Blitz/Rapid + Bullet!)
-  const vol = DATA.daily_volume || [];
-  const maxTot = Math.max(8, ...vol.map(d => (d.games || 0) + (d.bullet || 0)));
-  const bw = 24, gap = 6, vW = vol.length * (bw + gap) + 12, vH = 120;
-  document.getElementById("volumeChart").innerHTML = `<svg viewBox="0 0 ${vW} ${vH}" class="w-full min-w-[260px] h-auto">${vol.map((d, i) => {
-    const x = 6 + i * (bw + gap), gN = d.games || 0, bN = d.bullet || 0, tot = gN + bN;
-    const hG = gN ? Math.max(4, (gN / maxTot) * 76) : 0;
-    const hB = bN ? Math.max(4, (bN / maxTot) * 76) : 0;
-    const yG = 88 - hG, yB = yG - hB;
-    return `<g>
-      <title>${d.date}: ${gN} blitz/rapid + ${bN} bullet (~${Math.round(d.est_min || 0)} min)</title>
-      ${tot === 0 ? `<rect x="${x}" y="86" width="${bw}" height="2" rx="1" fill="var(--secondary)"/>` : ""}
-      ${hG ? `<rect x="${x}" y="${yG.toFixed(1)}" width="${bw}" height="${hG.toFixed(1)}" rx="3" fill="#81b64c"/>` : ""}
-      ${hB ? `<rect x="${x}" y="${yB.toFixed(1)}" width="${bw}" height="${hB.toFixed(1)}" rx="3" fill="#a855f7"/>` : ""}
-      ${tot ? `<text x="${x + bw/2}" y="${(Math.min(yG, yB) - 4).toFixed(1)}" text-anchor="middle" fill="var(--foreground)" font-size="11" font-weight="700">${tot}</text>` : ""}
-      <text x="${x + bw/2}" y="106" text-anchor="middle" fill="var(--muted-foreground)" font-size="11">${d.dow.slice(0,2)}</text>
-    </g>`;
-  }).join("")}</svg>`;
-  const last7G = vol.slice(-7).reduce((a, d) => a + (d.games || 0), 0);
-  const last7B = vol.slice(-7).reduce((a, d) => a + (d.bullet || 0), 0);
-  const last7M = Math.round(vol.slice(-7).reduce((a, d) => a + (d.est_min || 0), 0));
-  document.getElementById("volumeNote").innerHTML = `Last 7d: <strong>${last7G} blitz/rapid</strong> + <strong style="color:#a855f7">${last7B} bullet</strong> (~<strong>${(last7M/60).toFixed(1)}h</strong> total).`;
+  $("fatigueBars").innerHTML = (s.session_fatigue || []).map(b => scoreBar(`Games ${esc(b.bucket.replace("-", " to "))}`, b)).join("");
+  const tilt = s.tilt || {}, has = v => v !== null && v !== undefined;
+  $("tiltLine").innerHTML = has(tilt.after_loss_pct) && has(tilt.after_win_pct) ? `After a loss you score <strong>${tilt.after_loss_pct}%</strong>, after a win <strong>${tilt.after_win_pct}%</strong>.` : "";
+  $("todBars").innerHTML = (s.time_of_day || []).map(b => scoreBar(esc(b.slot), b)).join("");
+  const how = Object.entries(s.loss_mechanisms || {}).map(([k, v]) => `${v} ${k}`).join(", ");
+  $("lossMechLine").textContent = how ? `How you lost: ${how}.` : "";
 
-  // Session Fatigue & Vienna TOD
-  document.getElementById("fatigueBars").innerHTML = (s.session_fatigue || []).map(b => { const sc = b.score_pct, col = sc === null ? "var(--secondary)" : (sc < 45 ? "#fa412d" : (sc < 52 ? "#e6912c" : "#81b64c")); return `<div class="space-y-1"><div class="flex justify-between text-xs"><span class="font-semibold">Games ${esc(b.bucket)}</span><span class="font-mono">${sc !== null ? sc + "%" : "—"} <span class="text-[var(--muted-foreground)]">(${b.games}g)</span></span></div><div class="h-2 rounded-full bg-[var(--secondary)] overflow-hidden"><div class="h-full rounded-full" style="width:${sc !== null ? Math.max(6, sc) : 0}%;background:${col}"></div></div></div>`; }).join("");
-  const tilt = s.tilt || {}, tiltDiff = (tilt.after_loss_pct !== null && tilt.after_win_pct !== null) ? (tilt.after_loss_pct - tilt.after_win_pct) : 0;
-  document.getElementById("tiltLine").innerHTML = tilt.after_loss_pct !== null ? `Post-loss check: <strong style="color:${tiltDiff <= -8 ? '#fa412d' : '#81b64c'}">${tilt.after_loss_pct}% after loss</strong> vs ${tilt.after_win_pct}% after win` : `<span class="text-[var(--muted-foreground)]">Not enough consecutive games in this window.</span>`;
-
-  document.getElementById("todBars").innerHTML = (s.time_of_day || []).map(b => { const sc = b.score_pct, col = sc === null ? "var(--secondary)" : (sc < 45 ? "#fa412d" : (sc < 52 ? "#e6912c" : "#81b64c")); return `<div class="space-y-1"><div class="flex justify-between text-xs"><span class="font-semibold">${esc(b.slot)}</span><span class="font-mono">${sc !== null ? sc + "%" : "—"} <span class="text-[var(--muted-foreground)]">(${b.games}g)</span></span></div><div class="h-2 rounded-full bg-[var(--secondary)] overflow-hidden"><div class="h-full rounded-full" style="width:${sc !== null ? Math.max(6, sc) : 0}%;background:${col}"></div></div></div>`; }).join("");
-  document.getElementById("lossMechLine").textContent = `Losses: ${Object.entries(s.loss_mechanisms || {}).map(([k, v]) => `${k}: ${v}`).join(" · ") || "None in window"}`;
-
-  // Opening First-Mistake Audit
-  const fms = DATA.opening_first_mistakes || [];
-  document.getElementById("firstMistakeWrap").classList.toggle("hidden", fms.length === 0);
-  document.getElementById("firstMistakeList").innerHTML = fms.slice(0, 6).map((m, i) => {
-    const col = m.cp_loss >= 300 ? "#fa412d" : (m.cp_loss >= 200 ? "#e6912c" : "#f7c631");
-    const hasGame = DATA.games.some(g => g.url === m.url);
-    return `<div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] flex items-center justify-between gap-2 text-xs">
-      <div class="min-w-0">
-        <div class="font-bold truncate"><span class="inline-block w-2.5 h-2.5 rounded-full mr-1.5 align-middle border border-[var(--border)]" style="background:${m.color === 'white' ? '#f8fafc' : '#18181b'}"></span>${esc(m.opening)}</div>
-        <div class="text-[var(--muted-foreground)] mt-0.5">Played <code class="font-bold" style="color:${col}">${esc(m.move_tag)}</code> → Best <code class="font-bold" style="color:#81b64c">${esc(m.best)}</code> (-${(m.cp_loss/100).toFixed(1)}p vs ${esc(m.opp_name)})</div>
-      </div>
-      ${hasGame ? `<button data-fm-idx="${i}" class="fm-jump px-2.5 py-1 rounded-md font-bold shrink-0 cursor-pointer" style="background:#81b64c;color:#16240c;">Inspect →</button>` : `<a href="${esc(m.url)}" target="_blank" rel="noopener" class="text-[var(--link)] font-bold shrink-0 no-underline">Game ↗</a>`}
-    </div>`;
-  }).join("");
-  document.querySelectorAll(".fm-jump").forEach(b => b.addEventListener("click", () => {
-    const m = fms[parseInt(b.getAttribute("data-fm-idx"), 10)];
-    const gi = DATA.games.findIndex(g => g.url === m.url);
-    if (gi >= 0) { setTab("review"); loadGame(gi, Math.max(0, m.ply - 1)); startRetryQuiz(m.ply); }
-  }));
-
+  const fms = (DATA.opening_first_mistakes || []).slice(0, 6);
+  $("firstMistakeWrap").classList.toggle("hidden", !fms.length);
+  $("firstMistakeList").innerHTML = fms.map((m, i) => `<div><span><strong>${esc(m.move_tag)}</strong> against ${esc(m.opp_name)}<br><span class="soft sm">${esc(m.opening)}, cost ${(m.cp_loss / 100).toFixed(1)} pawns</span></span>${DATA.games.some(g => g.url === m.url) ? `<button data-fm="${i}">Fix it</button>` : `<a class="btn" href="${esc(m.url)}" target="_blank" rel="noopener">Open</a>`}</div>`).join("");
+  $("firstMistakeList").onclick = e => { const b = e.target.closest("[data-fm]"); if (b) openMoment(fms[b.dataset.fm].url, fms[b.dataset.fm].ply); };
   renderOpenings(curOpFilter);
 }
-
 function renderOpenings(filter) {
-  curOpFilter = filter;
-  document.querySelectorAll(".op-filter").forEach(b => {
-    const act = b.getAttribute("data-op-filter") === filter;
-    b.style.background = act ? "#81b64c" : ""; b.style.color = act ? "#16240c" : ""; b.style.borderColor = act ? "#81b64c" : "";
-    b.className = "op-filter px-2.5 py-1 rounded-md border font-semibold cursor-pointer " + (act ? "" : "bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]");
-  });
-  const s = getActivePeriodStats(), list = ((s && s.openings) || []).filter(o => filter === "all" || o.color === filter).slice(0, 12);
-  document.getElementById("openingsList").innerHTML = list.map(o => { const col = o.score_pct < 35 ? "#fa412d" : (o.score_pct < 50 ? "#e6912c" : "#81b64c"); return `<div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5"><div class="flex items-center justify-between gap-2 text-xs"><span class="font-semibold truncate" title="${esc(o.opening)}"><span class="inline-block w-2.5 h-2.5 rounded-full mr-1.5 align-middle border border-[var(--border)]" style="background:${o.color === 'white' ? '#f8fafc' : '#18181b'}"></span>${esc(o.opening)}</span><span class="font-mono font-bold shrink-0" style="color:${col}">${o.score_pct}%</span></div><div class="flex items-center gap-2"><div class="flex-1 h-2 rounded-full bg-[var(--secondary)] overflow-hidden"><div class="h-full rounded-full" style="width:${Math.max(4, o.score_pct)}%;background:${col}"></div></div><span class="text-xs font-mono text-[var(--muted-foreground)] shrink-0">${o.wins}W-${o.draws}D-${o.losses}L</span></div></div>`; }).join("") || `<div class="text-xs text-[var(--muted-foreground)]">Switch to Weekly or 60-Day for repeated openings.</div>`;
+  curOpFilter = filter; pressOnly(".op-filter", "data-op-filter", filter);
+  const s = getActivePeriodStats(), list = ((s && s.openings) || []).filter(o => filter === "all" || o.color === filter).slice(0, 8);
+  $("openingsList").innerHTML = list.map(o => bar(`${esc(o.opening)} <span class="soft sm">as ${esc(o.color)}</span>`, `<strong>${o.score_pct}%</strong> of ${o.wins + o.draws + o.losses}`, o.score_pct, scoreCol(o.score_pct))).join("") || `<p class="soft">No opening came up often enough here. Try a longer window.</p>`;
 }
-document.querySelectorAll(".op-filter").forEach(b => b.addEventListener("click", () => renderOpenings(b.getAttribute("data-op-filter"))));
+document.querySelectorAll(".op-filter").forEach(b => b.addEventListener("click", () => renderOpenings(b.dataset.opFilter)));
 
 // =========================================================================
-// TAB 2: INTERACTIVE GAME REVIEW + COACH WALKTHROUGH + PV PLAYBACK + SF19
+// GAMES: review, retry your mistakes, play on against the bot
 // =========================================================================
-let curGameIdx = 0, curPly = 0, replayStates = [], replayFlipped = false, showBestArrow = true;
+let curGameIdx = 0, curPly = 0, replayStates = [], replayFlipped = false, showBestArrow = false;
+let browseSel = null;      // piece picked up while stepping through a game; moving it opens the sandbox
 let simMode = null, simHistory = [], simLastMove = null, simSelected = null, simHumanColor = "w";
 let simLiveEvalCp = null, simLiveEvalLbl = null, simLiveBestArrow = null;
 let simShowHint = false;   // bot games hide the engine's move until asked
 let simFromDrill = null;   // set when the position comes from a drill whose game is no longer listed
+let simReturnTab = null;   // where "Stop playing" goes back to
 let simTurnId = 0;         // bumped whenever the position changes, so a late bot reply is discarded
 
-// Coach Walkthrough & Inline Retry Challenge state
 let retryTargetPly = null; // 1-indexed ply of the blunder being retried (board stands at retryTargetPly - 1)
-let retrySelected = null, retryHintLevel = 0, retryFeedbackHtml = "", retrySolved = false;
+let retrySelected = null, retryHintLevel = 0, retryFeedback = null, retrySolved = false;
 let pvTimer = null, pvState = null, pvLastMove = null;
 
 function keyMomentPlies(g) {
-  if (!g) return [];
-  const out = [];
-  (g.plies || []).forEach((p, i) => {
-    if (p.mine && (p.cls === "B" || p.cls === "M")) out.push(i + 1);
-  });
-  if (!out.length) {
-    (g.plies || []).forEach((p, i) => {
-      if (p.mine && p.cls === "I") out.push(i + 1);
-    });
-  }
-  return out;
+  const find = cls => ((g && g.plies) || []).flatMap((p, i) => (p.mine && cls.includes(p.cls) ? [i + 1] : []));
+  const big = find(["B", "M"]);
+  return big.length ? big : find(["I"]);
 }
 
 function stopReviewPvLine() {
   if (pvTimer) { clearInterval(pvTimer); pvTimer = null; }
   pvState = null; pvLastMove = null;
-  const b = document.getElementById("pvBanner");
-  if (b) b.classList.add("hidden");
+  $("pvBanner").classList.add("hidden");
 }
-
 function playReviewPvLine(basePly, uciList, sanList) {
   stopReviewPvLine();
   if (!uciList || !uciList.length) return;
-  let st = cloneState(replayStates[basePly] || replayStates[0]);
-  let step = 0;
-  document.getElementById("pvBanner").classList.remove("hidden");
+  let st = cloneState(replayStates[basePly] || replayStates[0]), step = 0;
+  const names = (sanList && sanList.length ? sanList : uciList).slice(0, uciList.length);
+  $("pvBanner").classList.remove("hidden");
   const advance = () => {
-    if (step >= uciList.length) {
-      clearInterval(pvTimer); pvTimer = null;
-      document.getElementById("pvStatus").textContent = `Line done: ${(sanList || uciList).slice(0, uciList.length).join(" ")}`;
-      return;
-    }
+    if (step >= uciList.length) { clearInterval(pvTimer); pvTimer = null; return; }
     const res = applyUCI(st, uciList[step]);
     if (!res) { stopReviewPvLine(); renderReplayBoard(); return; }
-    st = res.state; pvState = st; pvLastMove = res.move.uci;
-    const lbl = (sanList && sanList[step]) ? sanList[step] : uciList[step];
-    document.getElementById("pvStatus").textContent = `Stockfish line (${step + 1}/${uciList.length}): ${lbl}`;
-    step++;
+    st = res.state; pvState = st; pvLastMove = res.move.uci; step++;
+    $("pvStatus").innerHTML = names.map((n, i) => (i === step - 1 ? `<strong>${esc(n)}</strong>` : `<span class="soft">${esc(n)}</span>`)).join(" ");
     renderReplayBoard();
   };
   advance();
-  pvTimer = setInterval(advance, 720);
+  pvTimer = setInterval(advance, 850);
 }
-document.getElementById("btnPvStop").onclick = () => { stopReviewPvLine(); renderReplayBoard(); };
+$("btnPvStop").onclick = () => { stopReviewPvLine(); renderReplayBoard(); };
 
-function exitRetryQuiz() {
-  retryTargetPly = null; retrySelected = null; retryHintLevel = 0; retryFeedbackHtml = ""; retrySolved = false;
-}
-
+function exitRetryQuiz() { retryTargetPly = null; retrySelected = null; retryHintLevel = 0; retryFeedback = null; retrySolved = false; }
 function startRetryQuiz(targetPly) {
-  exitSim();
-  stopReviewPvLine();
+  exitSim(); stopReviewPvLine(); exitRetryQuiz();
   const g = DATA.games[curGameIdx];
-  const pl = g && g.plies && g.plies[targetPly - 1];
-  if (!pl) return;
-  curPly = Math.max(0, targetPly - 1);
-  retryTargetPly = targetPly;
-  retrySelected = null;
-  retryHintLevel = 0;
-  retrySolved = false;
-  retryFeedbackHtml = "";
-  renderReplayBoard();
-  renderMoveList(g);
+  if (!g || !g.plies || !g.plies[targetPly - 1]) return;
+  curPly = Math.max(0, targetPly - 1); retryTargetPly = targetPly; browseSel = null;
+  renderReplayBoard(); renderMoveList(g);
 }
-
-function startCoachWalkthrough() {
-  const g = DATA.games[curGameIdx];
-  const kms = keyMomentPlies(g);
-  if (!kms.length) return;
-  startRetryQuiz(kms[0]);
-}
-
+function startCoachWalkthrough() { const kms = keyMomentPlies(DATA.games[curGameIdx]); if (kms.length) startRetryQuiz(kms[0]); }
 function jumpRelativeMoment(dir) {
-  const g = DATA.games[curGameIdx];
-  const kms = keyMomentPlies(g);
+  const kms = keyMomentPlies(DATA.games[curGameIdx]);
   if (!kms.length) return;
-  const refPly = retryTargetPly || curPly;
-  let idx = kms.findIndex(p => p === refPly);
-  if (idx < 0) {
-    idx = dir > 0 ? kms.findIndex(p => p > curPly) : (kms.slice().reverse().findIndex(p => p < curPly));
-    if (dir < 0 && idx >= 0) idx = kms.length - 1 - idx;
-    if (idx < 0) idx = dir > 0 ? 0 : kms.length - 1;
-  } else {
-    idx = (idx + dir + kms.length) % kms.length;
-  }
+  let idx = kms.indexOf(retryTargetPly || curPly);
+  if (idx >= 0) idx = (idx + dir + kms.length) % kms.length;
+  else if (dir > 0) idx = Math.max(0, kms.findIndex(p => p > curPly));
+  else { idx = kms.filter(p => p < curPly).length - 1; if (idx < 0) idx = kms.length - 1; }
   startRetryQuiz(kms[idx]);
+}
+function goToPly(ply) {
+  exitSim(); exitRetryQuiz(); stopReviewPvLine(); browseSel = null;
+  curPly = Math.max(0, Math.min(ply, replayStates.length - 1));
+  renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]);
 }
 
 function initReviewTab() {
-  const sel = document.getElementById("gameSelect");
-  sel.innerHTML = DATA.games.map((g, i) => {
-    const dt = g.end_time ? new Date(g.end_time * 1000).toISOString().slice(0, 10) : "";
-    const tag = g.outcome === "win" ? "WIN" : (g.outcome === "loss" ? "LOSS" : "DRAW");
-    const bl = (g.counts && g.counts.Blunder) || 0;
-    return `<option value="${i}">${dt} · ${tag} (${g.color[0].toUpperCase()}) vs ${g.opp_name} (${g.opp_rating}) · ${g.accuracy}% acc · ${bl}??</option>`;
-  }).join("");
-  sel.addEventListener("change", () => loadGame(parseInt(sel.value, 10)));
+  renderGameCards($("reviewGames"), 60);
   if (DATA.games.length) loadGame(0);
+  else $("rvTitle").textContent = "No reviewed games yet";
 }
-
 function loadGame(idx, jumpPly = 0) {
-  stopReviewPvLine();
-  exitRetryQuiz();
-  curGameIdx = idx; document.getElementById("gameSelect").value = String(idx);
-  simTurnId++; simFromDrill = null;
-  const g = DATA.games[idx]; simMode = null; simSelected = null; simLiveEvalCp = null; simLiveEvalLbl = null; simLiveBestArrow = null;
-  document.getElementById("simBanner").classList.add("hidden");
+  stopReviewPvLine(); exitRetryQuiz();
+  curGameIdx = idx; browseSel = null;
+  simTurnId++; simFromDrill = null; simReturnTab = null; simMode = null; simSelected = null; simLiveEvalCp = null; simLiveEvalLbl = null; simLiveBestArrow = null;
+  $("simBanner").classList.add("hidden");
+  const g = DATA.games[idx];
   replayFlipped = g.color === "black"; replayStates = [parseFEN(START_FEN)]; let st = replayStates[0];
   for (const pl of g.plies || []) { const res = applyUCI(st, pl.uci); st = res ? res.state : cloneState(st); replayStates.push(st); }
   curPly = Math.max(0, Math.min(jumpPly, replayStates.length - 1));
-  document.getElementById("gameExternalLink").href = g.url || "#";
-  renderReviewHeader(g); renderEvalGraph(g); renderMoveList(g); renderReplayBoard();
-}
-
-function renderReviewHeader(g) {
-  const c = g.counts || {}, resCol = g.outcome === "win" ? "#81b64c" : (g.outcome === "loss" ? "#fa412d" : "#e6912c");
-  document.getElementById("reviewHeader").innerHTML = `<div class="flex items-center justify-between gap-2"><div class="min-w-0"><div class="font-extrabold text-sm truncate">vs ${esc(g.opp_name)} (${g.opp_rating})</div><div class="text-xs text-[var(--muted-foreground)] truncate">${esc(g.opening)}</div></div><div class="text-right shrink-0"><div class="text-lg font-black tabular-nums" style="color:#81b64c">${g.accuracy}%</div><div class="text-xs font-bold uppercase" style="color:${resCol}">${esc(g.outcome)} (${esc(g.result_code)})</div></div></div><div class="grid grid-cols-5 gap-1 text-center text-xs font-mono"><div class="p-1.5 rounded bg-[var(--background)] border border-[var(--border)]"><div class="font-black" style="color:#81b64c">★ ${c.Best || 0}</div><div class="text-[11px] text-[var(--muted-foreground)]">Best</div></div><div class="p-1.5 rounded bg-[var(--background)] border border-[var(--border)]"><div class="font-black" style="color:#96bc4b">✓ ${(c.Excellent || 0) + (c.Good || 0)}</div><div class="text-[11px] text-[var(--muted-foreground)]">Good</div></div><div class="p-1.5 rounded bg-[var(--background)] border border-[var(--border)]"><div class="font-black" style="color:#f7c631">?! ${c.Inaccuracy || 0}</div><div class="text-[11px] text-[var(--muted-foreground)]">Inacc</div></div><div class="p-1.5 rounded bg-[var(--background)] border border-[var(--border)]"><div class="font-black" style="color:#e6912c">? ${c.Mistake || 0}</div><div class="text-[11px] text-[var(--muted-foreground)]">Mist</div></div><div class="p-1.5 rounded bg-[var(--background)] border border-[var(--border)]"><div class="font-black" style="color:#fa412d">?? ${c.Blunder || 0}</div><div class="text-[11px] text-[var(--muted-foreground)]">Blund</div></div></div>`;
+  $("gameExternalLink").href = g.url || "#";
+  $("reviewHeader").innerHTML = `<strong>${esc(g.opp_name)}</strong> (${g.opp_rating}), you were ${g.color}. ${g.accuracy}% accuracy, <strong class="${outcomeCls(g.outcome)}">${esc(g.outcome)}</strong>. ${esc(g.opening)}.`;
+  document.querySelectorAll("#reviewGames .game").forEach(c => c.classList.toggle("cur", Number(c.dataset.gi) === idx));
+  renderEvalGraph(g); renderMoveList(g); renderReplayBoard();
 }
 
 function renderMoveList(g) {
-  const plies = g.plies || []; let html = "";
-  for (let i = 0; i < plies.length; i += 2) {
-    const w = plies[i], b = plies[i + 1];
-    const fmt = (p, plyNum) => {
-      if (!p) return `<div></div>`;
-      const ci = CLS_INFO[p.cls] || CLS_INFO[""], badge = (p.mine && (p.cls === "B" || p.cls === "M" || p.cls === "I")) ? `<span class="font-black ml-0.5" style="color:${ci.color}">${ci.sym}</span>` : "";
-      const active = plyNum === curPly && !simMode && !retryTargetPly, st = active ? `style="background:#81b64c;color:#16240c;"` : "";
-      return `<button data-ply="${plyNum}" ${st} class="text-left px-2 py-1 rounded ${active ? "font-bold" : "hover:bg-[var(--secondary)]"} cursor-pointer truncate flex items-center justify-between gap-1"><span>${p.side === "w" ? p.fullmove + "." : ""}${esc(p.san)}${badge}</span>${p.clk !== null && p.clk !== undefined ? `<span class="text-[10px] opacity-65">${fmtClk(p.clk)}</span>` : ""}</button>`;
-    };
-    html += fmt(w, i + 1) + fmt(b, i + 2);
-  }
-  const ml = document.getElementById("moveList"); ml.innerHTML = html;
-  ml.querySelectorAll("[data-ply]").forEach(btn => btn.addEventListener("click", () => { exitSim(); exitRetryQuiz(); stopReviewPvLine(); curPly = parseInt(btn.getAttribute("data-ply"), 10); renderReplayBoard(); renderMoveList(g); }));
+  const ml = $("moveList");
+  ml.innerHTML = (g.plies || []).map((p, i) => `<button data-ply="${i + 1}" class="${p.mine && (p.cls === "B" || p.cls === "M") ? p.cls : ""} ${i + 1 === curPly && !simMode && !retryTargetPly || i + 1 === retryTargetPly ? "c" : ""}">${p.side === "w" ? `<i>${p.fullmove}.</i>` : ""}${esc(p.san)}</button>`).join("");
+  const cur = ml.querySelector(".c");
+  ml.scrollTop = cur ? cur.offsetTop - ml.offsetTop - 60 : 0;
 }
+$("moveList").onclick = e => { const b = e.target.closest("[data-ply]"); if (b) goToPly(Number(b.dataset.ply)); };
 
-function renderEvalGraph(g) {
-  const plies = g.plies || []; if (!plies.length) return;
-  const W = 540, H = 90, pad = 10, clamp = cp => Math.max(-700, Math.min(700, cp));
-  const xOf = i => pad + (i / Math.max(1, plies.length - 1)) * (W - 2 * pad), yOf = cp => (H / 2) - (clamp(cp) / 700) * (H / 2 - pad);
-  const path = plies.map((p, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(p.eval_w_cp).toFixed(1)}`).join(" ");
-  const dots = plies.map((p, i) => (p.cls === "B" || p.cls === "M") ? `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(p.eval_w_cp).toFixed(1)}" r="4" fill="${p.cls === "B" ? "#fa412d" : "#e6912c"}"/>` : "").join("");
-  document.getElementById("evalGraph").innerHTML = `<svg id="egSvg" viewBox="0 0 ${W} ${H}" class="w-full min-w-[260px] h-auto cursor-pointer"><line x1="${pad}" y1="${H/2}" x2="${W - pad}" y2="${H/2}" stroke="var(--border)" stroke-dasharray="3 3"/><path d="${path}" fill="none" stroke="#81b64c" stroke-width="2.2"/>${dots}<line id="egCursor" x1="${pad}" y1="4" x2="${pad}" y2="${H - 4}" stroke="#f6f669" stroke-width="1.8" opacity="0.9"/></svg>`;
-  const svg = document.getElementById("egSvg");
-  svg.addEventListener("click", (e) => { const rect = svg.getBoundingClientRect(), rel = Math.max(0, Math.min(1, ((e.clientX - rect.left) / rect.width * W - pad) / (W - 2 * pad))); exitSim(); exitRetryQuiz(); stopReviewPvLine(); curPly = Math.max(1, Math.min(plies.length, Math.round(rel * (plies.length - 1)) + 1)); renderReplayBoard(); renderMoveList(g); });
+function renderEvalGraph(g) { $("evalGraph").innerHTML = swingHTML(g) + `<div class="cursor" id="egCursor"></div>`; }
+{
+  const el = $("evalGraph");
+  let scrubbing = false;
+  const scrub = e => {
+    const n = ((DATA.games[curGameIdx] || {}).plies || []).length, box = el.getBoundingClientRect();
+    if (!n) return;
+    const ply = Math.round(Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * (n - 1)) + 1;
+    if (ply !== curPly || simMode || retryTargetPly || pvState) goToPly(ply);
+  };
+  el.addEventListener("pointerdown", e => {
+    if (e.target.closest(".bd")) return;
+    scrubbing = true; el.setPointerCapture(e.pointerId); scrub(e);
+  });
+  el.addEventListener("pointermove", e => { if (scrubbing) scrub(e); });
+  ["pointerup", "pointercancel"].forEach(t => el.addEventListener(t, () => { scrubbing = false; }));
+  el.addEventListener("click", e => { const d = e.target.closest(".bd"); if (d) goToPly(Number(d.dataset.ply)); });
 }
 
 function latestClockForSide(plies, upToPly, sideChar) { for (let i = upToPly - 1; i >= 0; i--) if (plies[i].side === sideChar && plies[i].clk !== null && plies[i].clk !== undefined) return plies[i].clk; return null; }
+const moveTag = p => `${p.fullmove}${p.side === "w" ? "." : "..."}${p.san}`;
+const squares = uci => `${uci.slice(0, 2)} to ${uci.slice(2, 4)}`;
+
+// What a mistake did, in words. Both numbers are centipawns from your side.
+function verdict(before, after) {
+  if (after <= -1450) return before > -300 ? "walked into mate" : "sped up the loss";
+  if (before >= 150) return after >= 150 ? (after <= before * 0.6 ? "gave back a big part of your lead" : "gave back some of your lead") : after > -150 ? "threw away your lead" : "turned a win into a loss";
+  if (before > -150) return after <= -150 ? "lost an even game" : "made an even game harder";
+  return "made a bad position worse";
+}
+const lead = cp => (cp >= 1450 ? "winning by force" : cp <= -1450 ? "getting mated" : Math.abs(cp) < 30 ? "level" : `${cp > 0 ? "ahead" : "behind"} by ${(Math.abs(cp) / 100).toFixed(1)}`);
 
 function onRetrySquareClick(sq) {
-  const g = DATA.games[curGameIdx], targetPl = g && g.plies && g.plies[retryTargetPly - 1];
-  if (!targetPl || retrySolved) return;
+  const g = DATA.games[curGameIdx], target = g && g.plies && g.plies[retryTargetPly - 1];
+  if (!target || retrySolved) return;
   const st = replayStates[curPly], [r, c] = sqToRC(sq), p = st.board[r][c];
-  if (retrySelected) {
-    const uci = retrySelected + sq;
-    const match = generateLegalMoves(st).find(m => m.uci === uci || m.uci === uci + "q");
-    if (match) {
-      const cNote = targetPl.coach || {};
-      if (isAccepted(match.uci, targetPl.accept)) {
-        if (retryHintLevel < 2) creditOnce("fixed", `${g.url}#${retryTargetPly}`);
-        const exact = isAccepted(match.uci, [targetPl.best_uci]);
-        retrySolved = true; retrySelected = null; retryHintLevel = 3;
-        retryFeedbackHtml = `<span class="font-black" style="color:#81b64c">★ ${exact ? `Nailed it! (${esc(targetPl.best_san)})` : `Correct! Just as good as ${esc(targetPl.best_san)}.`}</span> ${esc(cNote.best_idea || "That's Stockfish's top move!")}`;
-        renderReplayBoard();
-      } else if (match.uci.slice(0, 4) === targetPl.uci.slice(0, 4)) {
-        retrySelected = null;
-        retryFeedbackHtml = `<span class="font-black" style="color:#fa412d">?? That's your exact game blunder (${esc(targetPl.san)})!</span> ${esc(cNote.why_bad || "Try another move.")}`;
-        renderReplayBoard();
-      } else {
-        retrySelected = null;
-        retryFeedbackHtml = `<span class="font-bold" style="color:#e6912c">Not strong enough</span> (tried <code>${esc(match.uci)}</code>). Try again or click <strong>1. Idea Hint</strong>.`;
-        renderReplayBoard();
-      }
-      return;
+  const match = retrySelected && generateLegalMoves(st).find(m => m.uci === retrySelected + sq || m.uci === retrySelected + sq + "q");
+  if (match) {
+    const cNote = target.coach || {};
+    retrySelected = null;
+    if (isAccepted(match.uci, target.accept)) {
+      if (retryHintLevel < 2) creditOnce("fixed", `${g.url}#${retryTargetPly}`);
+      const exact = isAccepted(match.uci, [target.best_uci]);
+      retrySolved = true;
+      retryFeedback = { cls: "ok", html: `<b>${exact ? `${esc(target.best_san)} is the move` : `Correct, just as good as ${esc(target.best_san)}`}</b><div class="soft">${esc(cNote.best_idea || "")}${retryHintLevel >= 2 ? " You saw the answer, so it doesn't count today." : ""}</div>` };
+      retryHintLevel = 3;
+    } else {
+      const same = match.uci.slice(0, 4) === target.uci.slice(0, 4);
+      retryFeedback = { cls: "bad", html: same ? `<b>That's the move you played</b><div class="soft">${esc(cNote.why_bad || "")} Try another one.</div>` : `<b>Not strong enough</b><div class="soft">You tried ${squares(match.uci)}. There is something better.</div>` };
+      shakeBoard($("replayBoard"));
     }
+    renderReplayBoard();
+    return;
   }
   retrySelected = (p && pieceColor(p) === st.turn) ? sq : null;
   renderReplayBoard();
 }
 
-function renderReplayBoard() {
-  const g = DATA.games[curGameIdx]; if (!g) return;
-  const plies = g.plies || [];
-  const state = pvState ? pvState : (simMode ? simHistory[simHistory.length - 1] : replayStates[curPly]);
-  const pl = curPly > 0 ? plies[curPly - 1] : null, nextPl = curPly < plies.length ? plies[curPly] : null;
-  const topSide = replayFlipped ? "w" : "b", botSide = replayFlipped ? "b" : "w", meSide = g.color === "white" ? "w" : "b";
-  const fmtPlayer = side => simMode && simFromDrill ? (side === simHumanColor ? DATA.username : "Bot") : side === meSide ? `${DATA.username} (${g.my_rating})` : `${g.opp_name} (${g.opp_rating})`;
-  document.getElementById("topPlayerLbl").textContent = (topSide === "w" ? "⬜ " : "⬛ ") + fmtPlayer(topSide);
-  document.getElementById("botPlayerLbl").textContent = (botSide === "w" ? "⬜ " : "⬛ ") + fmtPlayer(botSide);
-  const noClk = simMode && simFromDrill;
-  const topClk = noClk ? null : latestClockForSide(plies, curPly, topSide), botClk = noClk ? null : latestClockForSide(plies, curPly, botSide);
-  document.getElementById("topClockLbl").textContent = "⏱ " + fmtClk(topClk);
-  document.getElementById("botClockLbl").textContent = "⏱ " + fmtClk(botClk);
-  document.getElementById("botClockLbl").style.color = (botClk !== null && botClk < 30) ? "#fa412d" : "";
-
-  // Update Turning-Point Stepper
-  const kms = keyMomentPlies(g);
-  const activeKeyPly = retryTargetPly || (kms.includes(curPly) ? curPly : null);
-  const kmPos = activeKeyPly ? kms.indexOf(activeKeyPly) + 1 : 0;
-  document.getElementById("momentCounter").textContent = kms.length
-    ? (kmPos ? `Key Moment ${kmPos} / ${kms.length}` : `${kms.length} Key Moments in Game`)
-    : "Clean Game (0 ?? / ?)";
-
-  // Live Eval Bar
-  const wCp = (simMode && simLiveEvalCp !== null) ? simLiveEvalCp : (pl ? pl.eval_w_cp : 20);
-  const wLbl = (simMode && simLiveEvalLbl !== null) ? simLiveEvalLbl : (pl ? pl.eval_w_lbl : "+0.20");
-  document.getElementById("evalWhiteBar").style.height = `${Math.max(5, Math.min(95, 50 + (Math.max(-600, Math.min(600, wCp)) / 600) * 45))}%`;
-  document.getElementById("evalBarLabel").textContent = wLbl;
-  const curLine = document.getElementById("egCursor");
-  if (curLine && plies.length > 1) { const cx = 10 + (Math.max(0, curPly - 1) / (plies.length - 1)) * 520; curLine.setAttribute("x1", cx.toFixed(1)); curLine.setAttribute("x2", cx.toFixed(1)); }
-
-  const activeSel = simMode ? simSelected : (retryTargetPly ? retrySelected : null);
-  const legalTargets = activeSel ? generateLegalMoves(state).filter(m => m.uci.startsWith(activeSel)).map(m => m.uci.slice(2, 4)) : [];
-  let arrow = null, badSq = null, badgeSq = null, badgeSym = "", badgeColor = "", hintSq = null;
-
-  if (pvState) {
-    // Animating Stockfish PV line
-  } else if (retryTargetPly) {
-    const tpl = plies[retryTargetPly - 1];
-    if (tpl && tpl.best_uci) {
-      if (retryHintLevel >= 2 && !retrySolved) hintSq = tpl.best_uci.slice(0, 2);
-      if (retryHintLevel >= 3 || retrySolved) arrow = tpl.best_uci;
-    }
-  } else if (!simMode) {
-    if (pl && pl.mine && pl.cls) { const ci = CLS_INFO[pl.cls]; badgeSq = pl.uci.slice(2, 4); badgeSym = ci.sym; badgeColor = ci.color; if (pl.cls === "B" || pl.cls === "M") badSq = pl.uci.slice(2, 4); }
-    if (showBestArrow && nextPl && nextPl.mine && nextPl.best_uci) arrow = nextPl.best_uci;
-  } else if (simLiveBestArrow && (simMode === "free" ? showBestArrow : simShowHint)) {
-    arrow = simLiveBestArrow;
+// Moving a piece while stepping through a game tries that move in the sandbox.
+function onBrowseSquareClick(sq) {
+  const st = replayStates[curPly], [r, c] = sqToRC(sq), p = st.board[r][c];
+  if (browseSel && generateLegalMoves(st).some(m => m.uci.slice(0, 4) === browseSel + sq)) {
+    const from = browseSel;
+    startSim("free"); simSelected = from; onSimSquareClick(sq);
+    return;
   }
+  browseSel = (p && pieceColor(p) === st.turn) ? sq : null;
+  renderReplayBoard();
+}
 
-  const clickHandler = pvState ? null : (simMode ? onSimSquareClick : (retryTargetPly ? onRetrySquareClick : null));
-  renderBoard(document.getElementById("replayBoard"), state, {
+function renderReplayBoard() {
+  const g = DATA.games[curGameIdx]; if (!g && !simMode) return;
+  const plies = (g && g.plies) || [];
+  const state = pvState || (simMode ? simHistory[simHistory.length - 1] : replayStates[curPly]);
+  const pl = curPly > 0 ? plies[curPly - 1] : null, nextPl = plies[curPly] || null;
+  const topSide = replayFlipped ? "w" : "b", botSide = replayFlipped ? "b" : "w", meSide = g && g.color === "black" ? "b" : "w", away = simMode && simFromDrill;
+  const player = side => (away ? (side === simHumanColor ? DATA.username : "Bot") : side === meSide ? `${DATA.username} (${g.my_rating})` : `${g.opp_name} (${g.opp_rating})`);
+  $("topPlayerLbl").textContent = player(topSide); $("botPlayerLbl").textContent = player(botSide);
+  [["topClockLbl", topSide], ["botClockLbl", botSide]].forEach(([id, side]) => {
+    const t = away ? null : latestClockForSide(plies, curPly, side);
+    $(id).textContent = t === null ? "" : fmtClk(t); $(id).className = t !== null && t < 30 ? "t-hot" : "";
+  });
+
+  const kms = keyMomentPlies(g), kmPos = kms.indexOf(retryTargetPly || curPly) + 1;
+  $("btnPrevMoment").classList.toggle("hidden", !kms.length); $("btnNextMoment").classList.toggle("hidden", !kms.length);
+
+  const wCp = (simMode && simLiveEvalCp !== null) ? simLiveEvalCp : (pl && !away ? pl.eval_w_cp : 20);
+  const barEl = $("evalWhiteBar");
+  barEl.style.height = `${Math.max(5, Math.min(95, 50 + Math.max(-600, Math.min(600, wCp)) / 600 * 45))}%`;
+  barEl.style.top = replayFlipped ? "0" : "auto"; barEl.style.bottom = replayFlipped ? "auto" : "0";
+  const cursor = $("egCursor");
+  if (cursor && plies.length > 1) cursor.style.left = `${Math.max(0, curPly - 1) / (plies.length - 1) * 100}%`;
+
+  const activeSel = pvState ? null : simMode ? simSelected : retryTargetPly ? retrySelected : browseSel;
+  const legalTargets = activeSel ? generateLegalMoves(state).filter(m => m.uci.startsWith(activeSel)).map(m => m.uci.slice(2, 4)) : [];
+  const target = retryTargetPly ? plies[retryTargetPly - 1] : null;
+  let arrow = null, badSq = null, badgeSq = null, badgeSym = "", badgeColor = "", hintSq = null;
+  if (pvState) { /* the line plays itself */ }
+  else if (target) {
+    if (retryHintLevel === 2 && !retrySolved && target.best_uci) hintSq = target.best_uci.slice(0, 2);
+    if (retryHintLevel >= 3 || retrySolved) arrow = target.best_uci || null;
+  } else if (!simMode) {
+    if (pl && pl.mine && pl.cls) { const ci = CLS_INFO[pl.cls]; badgeSq = pl.uci.slice(2, 4); badgeSym = ci.sym; badgeColor = ci.color; if (pl.cls === "B" || pl.cls === "M") badSq = badgeSq; }
+    if (showBestArrow && nextPl && nextPl.mine && nextPl.best_uci) arrow = nextPl.best_uci;
+  } else if (simLiveBestArrow && (simMode === "free" ? showBestArrow : simShowHint)) arrow = simLiveBestArrow;
+
+  const myTurn = !(simMode === "bot" && state.turn !== simHumanColor);
+  renderBoard($("replayBoard"), state, {
     flipped: replayFlipped, selected: activeSel, legalTargets,
     lastMove: pvState ? pvLastMove : (simMode ? simLastMove : (pl ? pl.uci : null)),
     arrow, hintSq, badSq, badgeSq, badgeSym, badgeColor,
-    onSquareClick: clickHandler,
+    onSquareClick: pvState || retrySolved || !myTurn ? null : simMode ? onSimSquareClick : target ? onRetrySquareClick : onBrowseSquareClick,
   });
+  renderReviewPanel(state, pl, target, kms, kmPos);
+}
 
-  // Rich Coach Commentary / Inline Retry Card
-  const comm = document.getElementById("moveCommentary");
+// Title, comment and the big buttons next to the board.
+function renderReviewPanel(state, pl, target, kms, kmPos) {
+  const g = DATA.games[curGameIdx];
+  let title, body = "", cls = "", acts = [];
+  const act = (label, sub, fn, go = false) => acts.push({ label, sub, fn, go });
+  const lineOf = p => ((p.coach && p.coach.pv_uci && p.coach.pv_uci.length) ? p.coach.pv_uci : (p.best_uci ? [p.best_uci] : []));
+  const watch = (p, base) => { const u = lineOf(p); if (u.length) act("Watch the better line", `${u.length} ${u.length === 1 ? "move" : "moves"}`, () => playReviewPvLine(base, u, p.pv_san)); };
+  const playHere = (go = false) => act("Play it out", "against the bot", () => { exitRetryQuiz(); startSim("bot"); }, go);
+  $("reviewHeader").classList.toggle("hidden", !!simMode);
+
   if (simMode) {
-    const legal = generateLegalMoves(state);
-    if (!legal.length) {
-      comm.innerHTML = inCheck(state.board, state.turn) ? `<strong style="color:#81b64c">Checkmate!</strong> ${state.turn === "w" ? "Black" : "White"} wins.` : `<strong>Stalemate!</strong> Draw.`;
+    title = simMode === "bot" ? "Play it out" : "Try your own line";
+    if (!generateLegalMoves(state).length) {
+      const mate = inCheck(state.board, state.turn);
+      body = mate ? `<b>Checkmate, ${state.turn === "w" ? "Black" : "White"} wins</b>` : `<b>Stalemate, a draw</b>`; cls = mate && state.turn !== simHumanColor ? "ok" : "";
     } else {
-      const liveTxt = simLiveEvalLbl !== null ? ` · Live Eval: <code>${esc(simLiveEvalLbl)}</code>${simLiveBestArrow && (simMode === "free" || simShowHint) ? ` · Best: <code style="color:#81b64c">${esc(simLiveBestArrow)}</code>` : ""}` : "";
-      comm.innerHTML = `<strong>${state.turn === "w" ? "White" : "Black"} to move</strong> (${simMode === "bot" ? "vs Bot" : "Free Sandbox"})${liveTxt}`;
+      const show = simLiveBestArrow && (simMode === "free" ? showBestArrow : simShowHint);
+      body = `<b>${state.turn === "w" ? "White" : "Black"} to move</b>${simLiveEvalCp !== null ? `<div class="soft">You are ${lead(simHumanColor === "w" ? simLiveEvalCp : -simLiveEvalCp)}.${show ? ` Best: <strong>${squares(simLiveBestArrow)}</strong>.` : ""}</div>` : ""}`;
     }
-  } else if (retryTargetPly) {
-    const tpl = plies[retryTargetPly - 1], cNote = (tpl && tpl.coach) || {}, ci = CLS_INFO[(tpl && tpl.cls) || "B"];
-    const mvTag = tpl ? `${tpl.fullmove}${tpl.side === "w" ? "." : "..."}${tpl.san}` : "";
-    const motifPill = cNote.motif ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)]" style="color:${ci.color}">${esc(cNote.motif)}</span>` : "";
-    const ideaLine = retryHintLevel >= 1 ? `<div class="p-2 rounded bg-[var(--card)] border border-[var(--border)]"><strong style="color:#81b64c">Idea Hint:</strong> ${esc(cNote.hint_idea || "Check all forcing checks, captures, and undefended pieces.")}</div>` : "";
-    const revealLine = (retryHintLevel >= 3 || retrySolved) ? `<div class="p-2 rounded bg-[var(--card)] border border-[var(--border)]"><strong style="color:#81b64c">Why ${esc(tpl.best_san)} works:</strong> ${esc(cNote.best_idea || "")}</div>` : "";
-    const fbLine = retryFeedbackHtml ? `<div>${retryFeedbackHtml}</div>` : `<div class="text-[var(--muted-foreground)]">In the game you played <code class="font-bold" style="color:${ci.color}">${esc(mvTag)}</code>. Click directly on the board to find Stockfish's better move!</div>`;
-    const pvUci = (cNote.pv_uci && cNote.pv_uci.length) ? cNote.pv_uci : (tpl && tpl.best_uci ? [tpl.best_uci] : []);
-    comm.innerHTML = `
-      <div class="flex items-center justify-between gap-2 flex-wrap">
-        <span class="font-black" style="color:#81b64c">COACH CHALLENGE · Retry Move ${tpl ? tpl.fullmove : ""}</span>
-        ${motifPill}
-      </div>
-      ${fbLine}
-      ${ideaLine}
-      ${revealLine}
-      <div class="flex flex-wrap gap-1.5 pt-1">
-        ${!retrySolved ? `<button id="rtHint1" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-bold cursor-pointer">1. Idea Hint</button>` : ""}
-        ${!retrySolved ? `<button id="rtHint2" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-bold cursor-pointer">2. Piece Hint</button>` : ""}
-        ${!retrySolved ? `<button id="rtReveal" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-bold cursor-pointer">Reveal</button>` : ""}
-        ${(retrySolved || retryHintLevel >= 3) && pvUci.length ? `<button id="rtWatchPv" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-bold cursor-pointer">▶ Watch Line</button>` : ""}
-        <button id="rtSim" class="px-2 py-1 rounded font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Play vs SF19</button>
-        <button id="rtShowGameMv" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-semibold cursor-pointer">See My Move</button>
-      </div>`;
-    const b1 = document.getElementById("rtHint1"); if (b1) b1.onclick = () => { retryHintLevel = Math.max(retryHintLevel, 1); renderReplayBoard(); };
-    const b2 = document.getElementById("rtHint2"); if (b2) b2.onclick = () => { retryHintLevel = Math.max(retryHintLevel, 2); renderReplayBoard(); };
-    const br = document.getElementById("rtReveal"); if (br) br.onclick = () => { retryHintLevel = 3; retryFeedbackHtml = `Stockfish Best: <code class="font-bold" style="color:#81b64c">${esc(tpl.best_san)}</code>`; renderReplayBoard(); };
-    const bw = document.getElementById("rtWatchPv"); if (bw) bw.onclick = () => playReviewPvLine(curPly, pvUci, tpl.pv_san);
-    document.getElementById("rtSim").onclick = () => { exitRetryQuiz(); startSim("bot"); };
-    document.getElementById("rtShowGameMv").onclick = () => { const tp = retryTargetPly; exitRetryQuiz(); curPly = tp; renderReplayBoard(); renderMoveList(g); };
-  } else if (!pl) {
-    comm.innerHTML = `<div class="flex items-center justify-between gap-2 flex-wrap"><span>Starting position. Click <strong>Coach Walkthrough</strong> to jump straight to the key moments and try fixing them yourself.</span></div>`;
-  } else if (pl.mine && (pl.cls === "B" || pl.cls === "M" || pl.cls === "I")) {
-    const ci = CLS_INFO[pl.cls], cNote = pl.coach || {}, pv = (pl.pv_san || []).slice(0, 5).join(" ");
-    const clkTag = pl.clk !== null ? `⏱ ${fmtClk(pl.clk)}${pl.clk < 30 ? ' <span style="color:#fa412d">(Time Trouble)</span>' : ""}` : "";
-    const pvUci = (cNote.pv_uci && cNote.pv_uci.length) ? cNote.pv_uci : (pl.best_uci ? [pl.best_uci] : []);
-    comm.innerHTML = `
-      <div class="flex items-center justify-between gap-2 flex-wrap">
-        <span class="font-black" style="color:${ci.color}">${ci.sym} ${ci.name}: <code>${esc(pl.san)}</code></span>
-        <div class="flex items-center gap-1.5">
-          ${cNote.motif ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)]">${esc(cNote.motif)}</span>` : ""}
-          ${clkTag ? `<span class="font-mono text-[var(--muted-foreground)]">${clkTag}</span>` : ""}
-        </div>
-      </div>
-      <div><strong>Why it hurt:</strong> ${esc(cNote.why_bad || `Eval shifted to ${pl.eval_w_lbl}.`)}</div>
-      <div><strong style="color:#81b64c">Better move (${esc(pl.best_san)}):</strong> ${esc(cNote.best_idea || "")}${pv ? ` <span class="font-mono text-[var(--muted-foreground)]">(${esc(pv)})</span>` : ""}</div>
-      <div class="flex flex-wrap gap-1.5 pt-1">
-        <button id="cmRetryBtn" class="px-2.5 py-1 rounded font-bold cursor-pointer" style="background:#81b64c;color:#16240c;">Try to Fix This Move</button>
-        ${pvUci.length ? `<button id="cmWatchPv" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-bold cursor-pointer">▶ Watch Best Line</button>` : ""}
-        <button id="cmSimBefore" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-bold cursor-pointer">Play From Here vs SF19</button>
-      </div>`;
-    document.getElementById("cmRetryBtn").onclick = () => startRetryQuiz(curPly);
-    const wBtn = document.getElementById("cmWatchPv");
-    if (wBtn) wBtn.onclick = () => playReviewPvLine(Math.max(0, curPly - 1), pvUci, pl.pv_san);
-    document.getElementById("cmSimBefore").onclick = () => { curPly = Math.max(0, curPly - 1); startSim("bot"); };
+    if (simMode === "free") act("Play the bot from here", "it answers your moves", () => {
+      const st = simHistory[simHistory.length - 1], back = simReturnTab; startSim("bot", null, back, st);
+    });
+  } else if (target) {
+    const c = target.coach || {};
+    title = retrySolved ? `${target.best_san}, found it` : `You played ${moveTag(target)}. What’s better?`;
+    if (retryFeedback) { body = retryFeedback.html; cls = retryFeedback.cls; }
+    if (!retrySolved && retryHintLevel) {
+      cls = cls || "hint";
+      body += retryHintLevel >= 3 ? `<div><b>${esc(target.best_san)}</b></div><div class="soft">${esc(c.best_idea || "")}</div>`
+        : `<div>${esc(c.hint_idea || "Look at every check and capture first.")}</div>${retryHintLevel === 2 ? `<div>Move the piece on <strong>${target.best_uci.slice(0, 2)}</strong>.</div>` : ""}`;
+    }
+    if (retrySolved) {
+      if (kms.length > 1) act("Next mistake", `${kmPos % kms.length + 1} of ${kms.length}`, () => jumpRelativeMoment(1), true);
+      watch(target, curPly);
+    } else {
+      const set = n => () => { retryHintLevel = Math.max(retryHintLevel, n); retryFeedback = null; renderReplayBoard(); };
+      if (retryHintLevel < 1) act("Give me an idea", "still counts", set(1));
+      if (retryHintLevel < 2) act("Which piece?", "won't count today", set(2));
+      if (retryHintLevel < 3) act("Show me", "won't count today", set(3)); else watch(target, curPly);
+    }
+    playHere(!retrySolved);
+  } else if (pl && pl.mine && ["B", "M", "I"].includes(pl.cls)) {
+    const prev = g.plies[curPly - 2], before = mineCp(g, prev ? prev.eval_w_cp : 20), after = mineCp(g, pl.eval_w_cp), c = pl.coach || {};
+    title = pl.cls === "I" ? `${moveTag(pl)} was a little loose` : `${moveTag(pl)} ${verdict(before, after)}`;
+    cls = pl.cls === "B" ? "bad" : "hint";
+    body = `<b>You were ${lead(before)}. After this, ${lead(after)}.</b><div class="soft">${pl.clk !== null && pl.clk !== undefined ? `You had ${fmtClk(pl.clk)} left${pl.spent !== null && pl.spent !== undefined ? ` and spent ${Math.round(pl.spent)} ${Math.round(pl.spent) === 1 ? "second" : "seconds"}` : ""}. ` : ""}Drag any piece to try another move.</div>`;
+    act("Fix this move", "find it yourself", () => startRetryQuiz(curPly), true);
+    watch(pl, curPly - 1);
+    if (kms.length > 1) act("Next mistake", kmPos ? `${kmPos} of ${kms.length}` : `${kms.length} in this game`, () => jumpRelativeMoment(1));
   } else {
-    const ci = pl.mine ? (CLS_INFO[pl.cls] || CLS_INFO[""]) : CLS_INFO[""], lbl = ci.name ? `<span class="font-bold" style="color:${ci.color}">${ci.sym} ${ci.name}</span> · ` : "";
-    const spent = pl.spent !== null && pl.spent !== undefined ? ` · ${pl.spent}s spent` : "";
-    comm.innerHTML = `${lbl}<strong>${pl.fullmove}${pl.side === "w" ? "." : "..."} ${esc(pl.san)}</strong> · Eval <code>${esc(pl.eval_w_lbl)}</code>${spent}`;
+    title = pl ? moveTag(pl) : g.outcome === "win" ? `A win against ${g.opp_name}` : g.outcome === "loss" ? `A loss against ${g.opp_name}` : `A draw with ${g.opp_name}`;
+    const ci = pl && pl.mine ? CLS_INFO[pl.cls] : null;
+    body = pl ? `<b>${ci && ci.name ? `${ci.name} move. ` : ""}You are ${lead(mineCp(g, pl.eval_w_cp))}.</b>` : `<div class="soft">Drag along the graph to replay the game, or drag a piece to try your own idea.</div>`;
+    if (kms.length) act(pl ? "Next mistake" : "Fix your mistakes", `${kms.length} in this game`, () => (pl ? jumpRelativeMoment(1) : startCoachWalkthrough()), true);
+    act("Play from here", "against the bot", () => startSim("bot"));
   }
+  $("rvTitle").textContent = title;
+  const comm = $("moveCommentary"); comm.className = "say " + cls; comm.innerHTML = body;
+  const box = $("rvActions");
+  box.innerHTML = acts.map((a, i) => `<button data-act="${i}" class="${a.go ? "go" : ""}">${esc(a.label)}<small>${esc(a.sub)}</small></button>`).join("");
+  box.onclick = e => { const b = e.target.closest("[data-act]"); if (b) acts[b.dataset.act].fn(); };
 }
 
 async function refreshLiveSimEval() {
@@ -1524,29 +1253,26 @@ async function refreshLiveSimEval() {
     simLiveEvalCp = res.eval_w_cp;
     simLiveEvalLbl = res.eval_w_lbl;
     simLiveBestArrow = (simMode === "free" || st.turn === simHumanColor) ? res.bestmove : null;
-    renderReplayBoard();
+    if (!$("replayBoard").classList.contains("dragging")) renderReplayBoard();
   }
 }
 
-async function startSim(mode, drill = null) {
-  stopReviewPvLine();
-  exitRetryQuiz();
-  simTurnId++; simShowHint = false; simFromDrill = drill;
-  const base = drill ? parseFEN(drill.fen_before) : replayStates[curPly];
+async function startSim(mode, drill = null, returnTab = null, from = null) {
+  stopReviewPvLine(); exitRetryQuiz(); browseSel = null;
+  simTurnId++; simShowHint = false; simFromDrill = drill; simReturnTab = returnTab;
+  const base = from || (drill ? parseFEN(drill.fen_before) : replayStates[curPly]);
   if (drill) replayFlipped = drill.color === "black";
-  document.getElementById("btnSimHint").classList.toggle("hidden", mode !== "bot");
+  $("btnSimHint").classList.toggle("hidden", mode !== "bot");
   simMode = mode; simHistory = [cloneState(base)]; simLastMove = null; simSelected = null; simHumanColor = base.turn;
   simLiveEvalCp = null; simLiveEvalLbl = null; simLiveBestArrow = null;
-  document.getElementById("simBanner").classList.remove("hidden");
-  document.getElementById("simModeTitle").textContent = mode === "bot" ? `Playing vs Bot (${simHumanColor === "w" ? "White" : "Black"})` : "Free Sandbox";
-  document.getElementById("simStatus").textContent = "Click any piece to test your line.";
-  document.getElementById("simEnginePill").textContent = "Engine: loading Stockfish 19...";
+  $("simBanner").classList.remove("hidden");
+  $("simModeTitle").textContent = mode === "bot" ? `You are ${simHumanColor === "w" ? "White" : "Black"}` : "Sandbox";
+  $("simStatus").textContent = mode === "bot" ? "Drag a piece or tap it to make your move." : "Move both sides and see how the evaluation changes.";
+  $("simEnginePill").textContent = "Loading Stockfish...";
   renderReplayBoard();
-
+  if (DATA.games[curGameIdx]) renderMoveList(DATA.games[curGameIdx]);
   const ok = await initStockfishWasm();
-  document.getElementById("simEnginePill").innerHTML = ok
-    ? `<span style="color:#81b64c" class="font-bold">● Stockfish 19 WASM</span>`
-    : `<span class="text-[var(--muted-foreground)]">● Built-in JS Bot</span>`;
+  $("simEnginePill").textContent = ok ? "Stockfish is ready" : "Simple bot (Stockfish did not load)";
   if (ok) refreshLiveSimEval();
 }
 
@@ -1554,9 +1280,9 @@ function exitSim() {
   if (!simMode) return;
   simTurnId++;
   if (simFromDrill && DATA.games[curGameIdx]) replayFlipped = DATA.games[curGameIdx].color === "black";
-  simFromDrill = null;
+  simFromDrill = null; simReturnTab = null;
   simMode = null; simSelected = null; simLiveEvalCp = null; simLiveEvalLbl = null; simLiveBestArrow = null;
-  document.getElementById("simBanner").classList.add("hidden");
+  $("simBanner").classList.add("hidden");
   renderReplayBoard();
 }
 
@@ -1564,83 +1290,66 @@ async function onSimSquareClick(sq) {
   const st = simHistory[simHistory.length - 1];
   if (simMode === "bot" && st.turn !== simHumanColor) return;
   const [r, c] = sqToRC(sq), p = st.board[r][c];
-  if (simSelected) {
-    const uci = simSelected + sq;
-    const match = generateLegalMoves(st).find(m => m.uci === uci || m.uci === uci + "q");
-    if (match) {
-      const ns = applyMoveRaw(st, match);
-      simHistory.push(ns); simLastMove = match.uci; simSelected = null; simLiveBestArrow = null; simShowHint = false;
-      const turnId = ++simTurnId;
-      dailySession.simMoves = (dailySession.simMoves || 0) + 1;
-      saveSession();
-      renderReplayBoard();
+  const match = simSelected && generateLegalMoves(st).find(m => m.uci === simSelected + sq || m.uci === simSelected + sq + "q");
+  if (!match) { simSelected = (p && pieceColor(p) === st.turn) ? sq : null; renderReplayBoard(); return; }
 
-      if (simMode === "bot" && generateLegalMoves(ns).length > 0) {
-        const elo = document.getElementById("simElo").value;
-        document.getElementById("simStatus").textContent = SF.status === "ready" ? `Stockfish (${elo}) thinking...` : "Bot thinking...";
-        if (SF.status === "ready") {
-          const res = await queryStockfishWasm(ns, elo, elo === "max" ? 12 : 10);
-          if (turnId !== simTurnId) return;
-          if (res && res.bestmove) {
-            const applied = applyUCI(ns, res.bestmove);
-            if (applied) {
-              simHistory.push(applied.state);
-              simLastMove = applied.move.uci;
-              simLiveEvalCp = res.eval_w_cp;
-              simLiveEvalLbl = res.eval_w_lbl;
-              document.getElementById("simStatus").textContent = `Stockfish (${elo}) played ${applied.move.uci}. Your turn!`;
-              renderReplayBoard();
-              refreshLiveSimEval();
-              return;
-            }
-          }
-        }
-        setTimeout(() => {
-          if (turnId !== simTurnId) return;
-          const cur = simHistory[simHistory.length - 1], botMv = pickBotMoveFallback(cur);
-          if (botMv) { simHistory.push(applyMoveRaw(cur, botMv)); simLastMove = botMv.uci; document.getElementById("simStatus").textContent = `Bot played ${botMv.uci}. Your move!`; renderReplayBoard(); }
-        }, 120);
-      } else if (simMode === "free") {
-        refreshLiveSimEval();
-      }
+  const ns = applyMoveRaw(st, match);
+  simHistory.push(ns); simLastMove = match.uci; simSelected = null; simLiveBestArrow = null; simShowHint = false;
+  const turnId = ++simTurnId;
+  if (simMode === "bot") { dailySession.simMoves++; saveSession(); }
+  renderReplayBoard();
+  if (simMode === "free") { refreshLiveSimEval(); return; }
+  if (!generateLegalMoves(ns).length) return;
+
+  const elo = $("simElo").value;
+  $("simStatus").textContent = "The bot is thinking...";
+  if (SF.status === "ready") {
+    const res = await queryStockfishWasm(ns, elo, elo === "max" ? 12 : 10);
+    if (turnId !== simTurnId) return;
+    const applied = res && res.bestmove && applyUCI(ns, res.bestmove);
+    if (applied) {
+      simHistory.push(applied.state); simLastMove = applied.move.uci;
+      simLiveEvalCp = res.eval_w_cp; simLiveEvalLbl = res.eval_w_lbl;
+      $("simStatus").textContent = `The bot played ${squares(applied.move.uci)}. Your turn.`;
+      renderReplayBoard(); refreshLiveSimEval();
       return;
     }
   }
-  simSelected = (p && pieceColor(p) === st.turn) ? sq : null;
-  renderReplayBoard();
+  setTimeout(() => {
+    if (turnId !== simTurnId) return;
+    const cur = simHistory[simHistory.length - 1], botMv = pickBotMoveFallback(cur);
+    if (botMv) { simHistory.push(applyMoveRaw(cur, botMv)); simLastMove = botMv.uci; $("simStatus").textContent = `The bot played ${squares(botMv.uci)}. Your turn.`; renderReplayBoard(); }
+  }, 120);
 }
 
-document.getElementById("btnWalkthrough").onclick = startCoachWalkthrough;
-document.getElementById("btnPrevMoment").onclick = () => jumpRelativeMoment(-1);
-document.getElementById("btnNextMoment").onclick = () => jumpRelativeMoment(1);
-document.getElementById("btnStart").onclick = () => { exitSim(); exitRetryQuiz(); stopReviewPvLine(); curPly = 0; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); };
-document.getElementById("btnPrev").onclick = () => { exitSim(); exitRetryQuiz(); stopReviewPvLine(); if (curPly > 0) curPly--; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); };
-document.getElementById("btnNext").onclick = () => { exitSim(); exitRetryQuiz(); stopReviewPvLine(); if (curPly < replayStates.length - 1) curPly++; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); };
-document.getElementById("btnEnd").onclick = () => { exitSim(); exitRetryQuiz(); stopReviewPvLine(); curPly = replayStates.length - 1; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); };
-document.getElementById("btnFlip").onclick = () => { replayFlipped = !replayFlipped; renderReplayBoard(); };
-document.getElementById("btnArrow").onclick = () => { showBestArrow = !showBestArrow; document.getElementById("btnArrow").textContent = `Best Arrow: ${showBestArrow ? "ON" : "OFF"}`; renderReplayBoard(); };
-document.getElementById("btnNextBlunder").onclick = () => { exitSim(); exitRetryQuiz(); stopReviewPvLine(); const plies = DATA.games[curGameIdx].plies || []; let found = plies.findIndex((p, i) => i + 1 > curPly && p.mine && (p.cls === "B" || p.cls === "M")); if (found < 0) found = plies.findIndex(p => p.mine && (p.cls === "B" || p.cls === "M")); if (found >= 0) { curPly = found + 1; renderReplayBoard(); renderMoveList(DATA.games[curGameIdx]); } };
-document.getElementById("btnSimBot").onclick = () => startSim("bot");
-document.getElementById("btnSimFree").onclick = () => startSim("free");
-document.getElementById("btnSimExit").onclick = () => { const fromDrill = simFromDrill; exitSim(); if (fromDrill) setTab("drills"); };
-document.getElementById("btnSimHint").onclick = () => {
+$("btnPrevMoment").onclick = () => jumpRelativeMoment(-1);
+$("btnNextMoment").onclick = () => jumpRelativeMoment(1);
+$("btnStart").onclick = () => goToPly(0);
+$("btnPrev").onclick = () => goToPly(curPly - 1);
+$("btnNext").onclick = () => goToPly(curPly + 1);
+$("btnEnd").onclick = () => goToPly(replayStates.length - 1);
+$("btnFlip").onclick = () => { replayFlipped = !replayFlipped; renderReplayBoard(); };
+$("btnArrow").onclick = () => { showBestArrow = !showBestArrow; $("btnArrow").setAttribute("aria-pressed", showBestArrow); renderReplayBoard(); };
+$("btnSimExit").onclick = () => { const back = simReturnTab; exitSim(); if (DATA.games[curGameIdx]) renderMoveList(DATA.games[curGameIdx]); if (back) setTab(back); };
+$("btnSimHint").onclick = () => {
   simShowHint = true;
-  if (!simLiveBestArrow) document.getElementById("simStatus").textContent = SF.status === "ready" ? "Working out a hint..." : "Hints need Stockfish, which isn't loaded.";
+  if (!simLiveBestArrow) $("simStatus").textContent = SF.status === "ready" ? "Working out a hint..." : "Hints need Stockfish, which isn't loaded.";
   renderReplayBoard();
 };
-document.getElementById("btnSimUndo").onclick = () => {
-  if (simHistory.length > 1) {
-    simTurnId++; simShowHint = false;
-    simHistory.pop();
-    document.getElementById("simStatus").textContent = "Move taken back. Your turn.";
-    if (simMode === "bot" && simHistory.length > 1 && simHistory[simHistory.length - 1].turn !== simHumanColor) simHistory.pop();
-    simLastMove = null; simSelected = null; simLiveBestArrow = null; renderReplayBoard(); refreshLiveSimEval();
-  }
+$("btnSimUndo").onclick = () => {
+  if (simHistory.length < 2) return;
+  simTurnId++; simShowHint = false; simHistory.pop();
+  if (simMode === "bot" && simHistory.length > 1 && simHistory[simHistory.length - 1].turn !== simHumanColor) simHistory.pop();
+  $("simStatus").textContent = "Move taken back. Your turn.";
+  simLastMove = null; simSelected = null; simLiveBestArrow = null; renderReplayBoard(); refreshLiveSimEval();
 };
-document.addEventListener("keydown", (e) => { if (document.getElementById("tab-review").classList.contains("hidden") || simMode || retryTargetPly) return; if (e.key === "ArrowLeft") document.getElementById("btnPrev").click(); else if (e.key === "ArrowRight") document.getElementById("btnNext").click(); });
+document.addEventListener("keydown", e => {
+  if (document.body.dataset.tab !== "review" || simMode || retryTargetPly || /INPUT|SELECT/.test(e.target.tagName)) return;
+  if (e.key === "ArrowLeft") { e.preventDefault(); goToPly(curPly - 1); } else if (e.key === "ArrowRight") { e.preventDefault(); goToPly(curPly + 1); }
+});
 
 // =========================================================================
-// TAB 3: GUIDED BLUNDER DRILLS + 3-LEVEL HINTS + PV PLAYBACK + SYNC CODE
+// DRILLS
 // =========================================================================
 // Spaced repetition. A card is { box, due, last }; box = clean solves in a row, on days it was due.
 const REVIEW_DAYS = [1, 3, 7, 21];          // wait after the 1st, 2nd, 3rd and 4th clean solve
@@ -1675,6 +1384,7 @@ function saveCards() {
     // Keep a copy of started drills, so they survive once the page only lists newer ones.
     localStorage.setItem(KEPT_KEY, JSON.stringify(DATA.puzzles.filter(p => cards[p.id] && !isMastered(p)).map(p => p.packed)));
   } catch {}
+  renderReviewWeek();
 }
 function encodeSyncCode(c) { return "SFM2:" + btoa(unescape(encodeURIComponent(JSON.stringify(c)))); }
 function decodeSyncCode(str) {
@@ -1687,7 +1397,9 @@ function decodeSyncCode(str) {
 
 let cards = loadCards(), pzFilter = "due", pzIdx = 0, pzState = null, pzSelected = null, pzHintSq = null, pzShowArrow = false;
 let pzHelp = "none"; // none | idea | reveal
-let pzSolved = false, pzBadSq = null, pzLastMove = null, pzPvTimer = null;
+let pzSolved = false, pzBadSq = null, pzWinSq = null, pzLastMove = null, pzPvTimer = null;
+let pzViewing = false;       // the board shows a line or the old move, not the drill position
+const pzSeen = new Set();    // drills whose answer was shown since the page was opened
 
 {
   const listed = new Set(DATA.puzzles.map(p => p.id)), kept = readStore(KEPT_KEY);
@@ -1696,12 +1408,6 @@ let pzSolved = false, pzBadSq = null, pzLastMove = null, pzPvTimer = null;
 
 function isMastered(p) { const c = cards[p.id]; return !!c && c.box >= MASTERED_BOX; }
 function isDue(p) { const c = cards[p.id]; return !c || (!isMastered(p) && c.due <= todayKey()); }
-function cardStatus(p) {
-  const c = cards[p.id];
-  if (!c) return "New";
-  if (isMastered(p)) return "Mastered";
-  return c.due <= todayKey() ? "Review due" : `Next review ${c.due}`;
-}
 // Records a result only when the drill is due, so repeating it on the same day changes nothing.
 function gradeDrill(p, result) {
   if (!isDue(p)) return;
@@ -1713,8 +1419,6 @@ function gradeDrill(p, result) {
 
 function stopPuzzlePvLine() {
   if (pzPvTimer) { clearInterval(pzPvTimer); pzPvTimer = null; }
-  const b = document.getElementById("pzPvBanner");
-  if (b) b.classList.add("hidden");
 }
 
 function filteredPuzzleIndices() {
@@ -1734,199 +1438,173 @@ function stepPuzzle(dir) {
 }
 
 function setPzFilter(f) {
-  pzFilter = f;
-  document.querySelectorAll(".pz-filter").forEach(b => {
-    const act = b.getAttribute("data-pz-filter") === f;
-    b.style.background = act ? "#81b64c" : ""; b.style.color = act ? "#16240c" : ""; b.style.borderColor = act ? "#81b64c" : "";
-    b.className = "pz-filter px-2 py-1 rounded-md border font-bold cursor-pointer " + (act ? "" : "bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]");
-  });
+  pzFilter = f; pressOnly(".pz-filter", "data-pz-filter", f);
   const list = filteredPuzzleIndices(); if (!list.includes(pzIdx) && list.length) loadPuzzle(list[0]); else renderPuzzleList();
 }
-document.querySelectorAll(".pz-filter").forEach(b => b.addEventListener("click", () => setPzFilter(b.getAttribute("data-pz-filter"))));
+document.querySelectorAll(".pz-filter").forEach(b => b.addEventListener("click", () => setPzFilter(b.dataset.pzFilter)));
+
 function renderPuzzleStatus() {
-  const pz = DATA.puzzles[pzIdx];
-  document.getElementById("pzCounter").textContent = `${pz.phase} · ${cardStatus(pz)}`;
-  document.getElementById("pzMasteryBadge").textContent = `${DATA.puzzles.filter(p => cards[p.id] && isDue(p)).length} reviews due · ${DATA.puzzles.filter(p => !cards[p.id]).length} new · ${DATA.puzzles.filter(isMastered).length} mastered`;
+  const pz = DATA.puzzles[pzIdx], due = isDue(pz), left = DATA.puzzles.filter(isDue).length;
+  $("pzMasteryBadge").textContent = `${DATA.puzzles.filter(p => cards[p.id] && isDue(p)).length} to review, ${DATA.puzzles.filter(p => !cards[p.id]).length} new, ${DATA.puzzles.filter(isMastered).length} mastered`;
+  $("pzCostIdea").textContent = due ? "comes back tomorrow" : "just practice now";
+  $("pzCostPiece").textContent = $("pzCostShow").textContent = due ? "counts as missed" : "just practice now";
+  $("pzHints").classList.toggle("hidden", pzSolved); $("pzAfter").classList.toggle("hidden", !pzSolved);
+  $("pzNext").classList.toggle("hidden", pzSolved);
+  $("pzLeft").textContent = left ? `${left} due or new` : "nothing else is due";
 }
+function say(cls, html) { const fb = $("pzFeedback"); fb.className = "say " + cls; fb.innerHTML = html; }
 
 function loadPuzzle(idx) {
   stopPuzzlePvLine();
   if (!DATA.puzzles.length) return;
   pzIdx = (idx + DATA.puzzles.length) % DATA.puzzles.length;
-  const pz = DATA.puzzles[pzIdx], cNote = pz.coach || {};
-  pzState = parseFEN(pz.fen_before); pzSelected = null; pzHintSq = null; pzShowArrow = false; pzHelp = "none"; pzSolved = false; pzBadSq = null; pzLastMove = null;
-  const clkTxt = pz.clk_before !== null && pz.clk_before !== undefined ? ` · Clock: <strong>${fmtClk(pz.clk_before)}</strong>${pz.clk_bucket === "time_trouble" ? ' <span style="color:#fa412d">(Time Trouble &lt;30s)</span>' : ""}` : "";
-  renderPuzzleStatus();
-  document.getElementById("pzMotifBadge").textContent = cNote.motif || pz.phase;
-  document.getElementById("pzHeadline").textContent = `${pz.color === "white" ? "White" : "Black"} to move — Fix ${pz.move_tag} vs ${pz.opp_name}`;
-  document.getElementById("pzContext").innerHTML = `${esc(pz.opening)} · Game move: <code class="font-bold" style="color:#fa412d">${esc(pz.move_tag)}</code> (<code>${esc(pz.eval_before)} → ${esc(pz.eval_after)}</code>)${clkTxt}`;
-  document.getElementById("pzFeedback").innerHTML = `Scan <strong>Checks → Captures → Undefended pieces</strong>, then play your move on the board. Stuck? Try <strong>1. Idea Hint</strong> first!`;
-  document.getElementById("pzExtLink").href = pz.url || "#";
-  renderPuzzleList(); renderPuzzleBoard();
+  const pz = DATA.puzzles[pzIdx];
+  pzState = parseFEN(pz.fen_before); pzSelected = null; pzHintSq = null; pzShowArrow = false; pzSolved = false; pzBadSq = null; pzWinSq = null; pzLastMove = null; pzViewing = false;
+  pzHelp = pzSeen.has(pz.id) ? "reveal" : "none";
+  const g = DATA.games.find(x => x.url === pz.url), spent = g && g.plies[pz.ply - 1] ? g.plies[pz.ply - 1].spent : null, has = v => v !== null && v !== undefined;
+  const winning = /^\+M|^\+?([2-9]|\d\d)\./.test(pz.eval_before);
+  $("pzHeadline").textContent = `You played ${pz.move_tag.replace(/^\d+\.+\s*/, "")} here. ${winning ? "What wins instead?" : "What’s better?"}`;
+  $("pzContext").innerHTML = `${pz.color === "white" ? "White" : "Black"} to move against <strong>${esc(pz.opp_name)}</strong>.${has(pz.clk_before) ? ` You had <strong>${fmtClk(pz.clk_before)}</strong> left${has(spent) ? ` and spent <strong>${Math.round(spent)} ${Math.round(spent) === 1 ? "second" : "seconds"}</strong>` : ""}.` : ""}`;
+  $("pzExtLink").href = pz.url || "#";
+  say("", ""); renderPuzzleStatus(); renderPuzzleList(); renderPuzzleBoard();
 }
 
 function renderPuzzleList() {
-  const idxs = filteredPuzzleIndices();
-  document.getElementById("pzList").innerHTML = idxs.map(i => {
-    const p = DATA.puzzles[i], motif = (p.coach && p.coach.motif) || p.phase;
-    const icon = isMastered(p) ? "✅" : (cards[p.id] ? (isDue(p) ? "🔁" : "🟡") : (p.severity === "Blunder" ? "🔴" : "🟠"));
-    const act = i === pzIdx ? "bg-[var(--secondary)] border-[var(--primary)]" : "bg-[var(--background)] border-[var(--border)]";
-    const clk = p.clk_before !== null && p.clk_before !== undefined ? `⏱${fmtClk(p.clk_before)}` : "";
-    return `<button data-pzi="${i}" class="w-full text-left px-2.5 py-1.5 rounded-lg border ${act} flex items-center justify-between gap-2 cursor-pointer"><span class="truncate">${icon} <strong>${esc(p.move_tag)}</strong> · ${esc(motif)} <span class="text-[var(--muted-foreground)]">(${p.phase})</span></span><span class="font-mono text-[var(--muted-foreground)] shrink-0">${clk}</span></button>`;
+  const idxs = filteredPuzzleIndices(), el = $("pzList"), today = todayKey();
+  el.innerHTML = idxs.map(i => {
+    const p = DATA.puzzles[i], c = cards[p.id];
+    const when = !c ? "new" : isMastered(p) ? "mastered" : c.due <= today ? "due" : new Date(c.due + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    return `<button data-pzi="${i}" ${i === pzIdx ? 'aria-current="true"' : ""}><span>${esc(p.move_tag)}</span><small>${when}</small></button>`;
   }).join("");
-  if (!idxs.length) document.getElementById("pzList").textContent = pzFilter === "due" ? "Nothing due today. Come back tomorrow, or pick another filter to practise." : "No drills here yet.";
-  document.getElementById("pzList").querySelectorAll("[data-pzi]").forEach(b => b.addEventListener("click", () => loadPuzzle(parseInt(b.getAttribute("data-pzi"), 10))));
+  if (!idxs.length) el.textContent = pzFilter === "due" ? "Nothing due today. Come back tomorrow, or pick another filter to practise." : "No drills here yet.";
 }
+$("pzList").onclick = e => { const b = e.target.closest("[data-pzi]"); if (b) loadPuzzle(Number(b.dataset.pzi)); };
 
 function renderPuzzleBoard() {
   const pz = DATA.puzzles[pzIdx]; if (!pz || !pzState) return;
   const legalTargets = pzSelected ? generateLegalMoves(pzState).filter(m => m.uci.startsWith(pzSelected)).map(m => m.uci.slice(2, 4)) : [];
-  renderBoard(document.getElementById("puzzleBoard"), pzState, {
+  renderBoard($("puzzleBoard"), pzState, {
     flipped: pz.color === "black", selected: pzSelected, legalTargets,
-    hintSq: pzHintSq, badSq: pzBadSq, lastMove: pzLastMove,
-    arrow: pzShowArrow ? pz.best_uci : null, onSquareClick: onPuzzleClick,
+    hintSq: pzHintSq, badSq: pzBadSq, winSq: pzWinSq, lastMove: pzLastMove,
+    arrow: pzShowArrow ? pz.best_uci : null, onSquareClick: pzSolved || pzViewing ? null : onPuzzleClick,
   });
 }
 
 function onPuzzleClick(sq) {
-  stopPuzzlePvLine();
-  if (pzSolved) return;
+  if (pzSolved || pzViewing) return;
   const pz = DATA.puzzles[pzIdx], cNote = pz.coach || {}, [r, c] = sqToRC(sq), p = pzState.board[r][c];
-  if (pzSelected) {
-    const uci = pzSelected + sq, match = generateLegalMoves(pzState).find(m => m.uci === uci || m.uci === uci + "q");
-    if (match) {
-      const fb = document.getElementById("pzFeedback");
-      if (isAccepted(match.uci, pz.accept)) {
-        const wasDue = isDue(pz), exact = isAccepted(match.uci, [pz.best_uci]);
-        pzState = applyMoveRaw(pzState, match); pzLastMove = match.uci; pzSelected = null; pzShowArrow = false; pzBadSq = null; pzHintSq = null; pzSolved = true;
-        gradeDrill(pz, pzHelp === "idea" ? "idea" : "clean");
-        if (pzHelp !== "reveal") creditOnce("solved", pz.id);
-        const pv = (pz.pv_san || []).slice(0, 5).join(" ");
-        const outcome = pzHelp === "reveal" ? "Solved after seeing the answer, so it doesn't count today."
-          : !wasDue ? "Extra practice. The review date stays the same."
-          : isMastered(pz) ? "Mastered! You solved it after a 21-day gap."
-          : pzHelp === "idea" ? "Solved with a hint, so it comes back tomorrow."
-          : `Next review: ${cards[pz.id].due}.`;
-        fb.innerHTML = `<div class="font-black" style="color:#81b64c">★ ${exact ? `Best Move (${esc(pz.best)})!` : `Correct! Just as good as ${esc(pz.best)}.`}</div><div>${esc(cNote.best_idea || "")} ${pv ? `<code class="text-[var(--muted-foreground)]">${esc(pv)}</code>` : ""}</div><div class="text-[var(--muted-foreground)]">${esc(outcome)}</div>`;
-        renderPuzzleStatus(); renderPuzzleList(); renderPuzzleBoard();
-      } else if (match.uci.slice(0, 4) === pz.played_uci.slice(0, 4)) {
-        pzSelected = null; pzBadSq = match.uci.slice(2, 4); gradeDrill(pz, "failed"); renderPuzzleStatus();
-        fb.innerHTML = `<div class="font-black" style="color:#fa412d">?? Exact blunder from your game (${esc(pz.move_tag)})!</div><div>${esc(cNote.why_bad || "")} Try again or click <strong>1. Idea Hint</strong>.</div>`;
-        renderPuzzleList(); renderPuzzleBoard();
-      } else {
-        pzSelected = null; gradeDrill(pz, "failed"); renderPuzzleStatus(); renderPuzzleList();
-        fb.innerHTML = `<span class="font-bold" style="color:#e6912c">Not strong enough</span> (tried <code>${esc(match.uci)}</code>). Try again or click <strong>1. Idea Hint</strong>.`;
-        renderPuzzleBoard();
-      }
-      return;
-    }
+  const match = pzSelected && generateLegalMoves(pzState).find(m => m.uci === pzSelected + sq || m.uci === pzSelected + sq + "q");
+  if (!match) { pzSelected = (p && pieceColor(p) === pzState.turn) ? sq : null; renderPuzzleBoard(); return; }
+  pzSelected = null; pzBadSq = null;
+
+  if (isAccepted(match.uci, pz.accept)) {
+    const wasDue = isDue(pz), exact = isAccepted(match.uci, [pz.best_uci]);
+    pzState = applyMoveRaw(pzState, match); pzLastMove = match.uci; pzWinSq = match.uci.slice(2, 4); pzShowArrow = false; pzHintSq = null; pzSolved = true;
+    gradeDrill(pz, pzHelp === "idea" ? "idea" : "clean");
+    if (pzHelp !== "reveal") creditOnce("solved", pz.id);
+    const outcome = pzHelp === "reveal" ? "You saw the answer first, so it doesn't count today."
+      : !wasDue ? "Extra practice, the review date stays the same."
+      : isMastered(pz) ? "Mastered. You solved it again after 21 days."
+      : pzHelp === "idea" ? "Solved with a hint, so it comes back tomorrow."
+      : `Comes back on ${new Date(cards[pz.id].due + "T12:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}.`;
+    const pv = (pz.pv_san || []).slice(0, 5).join(" ");
+    say("ok", `<b>${exact ? `${esc(pz.best)}, that's it` : `Correct. Just as good as ${esc(pz.best)}`}</b><div class="soft">${esc(cNote.best_idea || "")}${pv ? ` The line goes <strong>${esc(pv)}</strong>.` : ""}</div><div>${esc(outcome)}</div>`);
+  } else {
+    gradeDrill(pz, "failed"); shakeBoard($("puzzleBoard"));
+    if (match.uci.slice(0, 4) === pz.played_uci.slice(0, 4)) {
+      pzBadSq = match.uci.slice(2, 4);
+      say("bad", `<b>That's the move you played</b><div class="soft">${esc(cNote.why_bad || "")} Try another one.</div>`);
+    } else say("bad", `<b>Not strong enough</b><div class="soft">You tried ${squares(match.uci)}. There is something better, or ask for an idea.</div>`);
   }
-  pzSelected = (p && pieceColor(p) === pzState.turn) ? sq : null; renderPuzzleBoard();
+  renderPuzzleStatus(); renderPuzzleList(); renderPuzzleBoard();
 }
 
 // Being shown the piece or the move counts as not knowing it (unless the drill is already solved).
 function revealUsed(pz) {
   if (pzSolved) return;
-  pzHelp = "reveal"; gradeDrill(pz, "failed"); renderPuzzleStatus(); renderPuzzleList();
+  pzHelp = "reveal"; pzSeen.add(pz.id); gradeDrill(pz, "failed"); renderPuzzleStatus(); renderPuzzleList();
 }
-document.getElementById("pzHintIdea").onclick = () => {
-  const pz = DATA.puzzles[pzIdx], cNote = (pz && pz.coach) || {}; if (!pz || pzSolved) return;
-  if (pzHelp === "none") pzHelp = "idea";
-  document.getElementById("pzFeedback").innerHTML = `<strong style="color:#81b64c">1. Idea Hint:</strong> ${esc(cNote.hint_idea || "Look for forcing checks, captures, or undefended pieces.")}`;
-};
-document.getElementById("pzHint").onclick = () => {
+$("pzHintIdea").onclick = () => {
   const pz = DATA.puzzles[pzIdx]; if (!pz || pzSolved) return;
-  revealUsed(pz); pzHintSq = pz.best_uci.slice(0, 2);
-  document.getElementById("pzFeedback").innerHTML = `<strong style="color:#26c2a3">2. Piece Hint:</strong> Move the piece on <strong>${pzHintSq}</strong>.`;
-  renderPuzzleBoard();
+  if (pzHelp === "none") pzHelp = "idea";
+  say("hint", esc((pz.coach || {}).hint_idea || "Look at every check and capture first."));
 };
-document.getElementById("pzShowBest").onclick = () => {
-  const pz = DATA.puzzles[pzIdx], cNote = (pz && pz.coach) || {}; if (!pz) return;
-  if (pzSolved) return;
+$("pzHint").onclick = () => {
+  const pz = DATA.puzzles[pzIdx]; if (!pz || pzSolved) return;
+  if (pzViewing) loadPuzzle(pzIdx);
+  revealUsed(pz); pzHintSq = pz.best_uci.slice(0, 2);
+  say("hint", `Move the piece on <strong>${pzHintSq}</strong>.`); renderPuzzleBoard();
+};
+$("pzShowBest").onclick = () => {
+  const pz = DATA.puzzles[pzIdx]; if (!pz || pzSolved) return;
+  if (pzViewing) loadPuzzle(pzIdx);
   revealUsed(pz); pzShowArrow = true;
   const pv = (pz.pv_san || []).slice(0, 5).join(" ");
-  document.getElementById("pzFeedback").innerHTML = `<div><strong style="color:#81b64c">3. Solution: ${esc(pz.best)}</strong> — ${esc(cNote.best_idea || "")}</div>${pv ? `<div class="font-mono text-[var(--muted-foreground)]">Line: ${esc(pv)}</div>` : ""}`;
+  say("hint", `<b>${esc(pz.best)}</b><div class="soft">${esc((pz.coach || {}).best_idea || "")}${pv ? ` The line goes <strong>${esc(pv)}</strong>.` : ""} Play it on the board to finish.</div>`);
   renderPuzzleBoard();
 };
-document.getElementById("pzWatchLine").onclick = () => {
+$("pzWatchLine").onclick = () => {
   stopPuzzlePvLine();
-  const pz = DATA.puzzles[pzIdx], cNote = (pz && pz.coach) || {}; if (!pz) return;
-  const ucis = (cNote.pv_uci && cNote.pv_uci.length) ? cNote.pv_uci : [pz.best_uci];
-  revealUsed(pz); pzSelected = null; pzShowArrow = false; pzBadSq = null;
+  const pz = DATA.puzzles[pzIdx]; if (!pz) return;
+  const ucis = (pz.coach && pz.coach.pv_uci.length) ? pz.coach.pv_uci : [pz.best_uci], names = pz.pv_san.length ? pz.pv_san : ucis;
+  revealUsed(pz); pzSelected = null; pzShowArrow = false; pzBadSq = null; pzHintSq = null; pzWinSq = null; pzViewing = true;
   let st = parseFEN(pz.fen_before), step = 0;
-  document.getElementById("pzPvBanner").classList.remove("hidden");
   const adv = () => {
-    if (step >= ucis.length) {
-      clearInterval(pzPvTimer); pzPvTimer = null;
-      document.getElementById("pzPvStatus").textContent = `Best line complete: ${(pz.pv_san || ucis).slice(0, ucis.length).join(" ")}`;
-      return;
-    }
-    const res = applyUCI(st, ucis[step]);
+    const res = step < ucis.length && applyUCI(st, ucis[step]);
     if (!res) { stopPuzzlePvLine(); return; }
-    st = res.state; pzState = st; pzLastMove = res.move.uci;
-    const lbl = (pz.pv_san && pz.pv_san[step]) ? pz.pv_san[step] : ucis[step];
-    document.getElementById("pzPvStatus").textContent = `Stockfish line (${step + 1}/${ucis.length}): ${lbl}`;
-    step++;
+    st = res.state; pzState = st; pzLastMove = res.move.uci; step++;
+    say("hint", `<div>${names.slice(0, ucis.length).map((n, i) => (i === step - 1 ? `<strong>${esc(n)}</strong>` : `<span class="soft">${esc(n)}</span>`)).join(" ")}</div><div class="soft">Use Reset board to go back.</div>`);
     renderPuzzleBoard();
   };
   adv();
-  pzPvTimer = setInterval(adv, 720);
+  pzPvTimer = setInterval(adv, 850);
 };
-document.getElementById("pzPvStop").onclick = () => loadPuzzle(pzIdx);
-document.getElementById("pzWhyBad").onclick = () => {
+$("pzWhyBad").onclick = () => {
   stopPuzzlePvLine();
-  const pz = DATA.puzzles[pzIdx], cNote = (pz && pz.coach) || {}; if (!pz) return;
-  const base = parseFEN(pz.fen_before), res = applyUCI(base, pz.played_uci);
-  if (res) { pzState = res.state; pzLastMove = res.move.uci; pzBadSq = res.move.uci.slice(2, 4); pzSelected = null; pzShowArrow = false; }
-  document.getElementById("pzFeedback").innerHTML = `<div class="font-black" style="color:#fa412d">Why ${esc(pz.move_tag)} failed:</div><div>${esc(cNote.why_bad || `Eval dropped ${pz.eval_before} → ${pz.eval_after}.`)}</div><div class="text-[var(--muted-foreground)]">Click <strong>Reset</strong> to try finding the better move!</div>`;
+  const pz = DATA.puzzles[pzIdx]; if (!pz) return;
+  const res = applyUCI(parseFEN(pz.fen_before), pz.played_uci); if (!res) return;
+  pzState = res.state; pzLastMove = res.move.uci; pzBadSq = res.move.uci.slice(2, 4); pzSelected = null; pzShowArrow = false; pzHintSq = null; pzWinSq = null; pzViewing = true;
+  say("bad", `<b>${esc(pz.move_tag)} took you from ${esc(pz.eval_before)} to ${esc(pz.eval_after)}</b><div class="soft">${esc((pz.coach || {}).why_bad || "")} Use Reset board to go back.</div>`);
   renderPuzzleBoard();
 };
-document.getElementById("pzRetry").onclick = () => loadPuzzle(pzIdx);
-document.getElementById("pzPrev").onclick = () => stepPuzzle(-1);
-document.getElementById("pzNext").onclick = () => stepPuzzle(1);
-document.getElementById("pzResetAll").onclick = () => { cards = {}; saveCards(); loadPuzzle(pzIdx); };
+$("pzRetry").onclick = () => loadPuzzle(pzIdx);
+$("pzPrev").onclick = () => stepPuzzle(-1);
+$("pzNext").onclick = $("pzGoNext").onclick = () => stepPuzzle(1);
+$("pzResetAll").onclick = () => { if (!confirm("Reset all drill progress on this device?")) return; cards = {}; pzSeen.clear(); saveCards(); loadPuzzle(pzIdx); };
 
-document.getElementById("pzCopySync").onclick = async () => {
-  const code = encodeSyncCode(cards);
-  const btn = document.getElementById("pzCopySync");
-  try { await navigator.clipboard.writeText(code); btn.textContent = "Copied ✓"; }
-  catch { document.getElementById("pzSyncBox").classList.remove("hidden"); document.getElementById("pzSyncInput").value = code; btn.textContent = "Shown below"; }
-  setTimeout(() => { btn.textContent = "Copy Sync"; }, 1800);
+$("pzCopySync").onclick = async () => {
+  const code = encodeSyncCode(cards), btn = $("pzCopySync");
+  try { await navigator.clipboard.writeText(code); btn.textContent = "Copied"; }
+  catch { $("pzSyncBox").classList.remove("hidden"); $("pzSyncInput").value = code; btn.textContent = "Shown below"; }
+  setTimeout(() => { btn.textContent = "Copy sync code"; }, 1800);
 };
-document.getElementById("pzToggleImport").onclick = () => {
-  document.getElementById("pzSyncBox").classList.toggle("hidden");
-  document.getElementById("pzSyncStatus").textContent = "";
-};
-document.getElementById("pzApplySync").onclick = () => {
-  const raw = document.getElementById("pzSyncInput").value;
-  const stEl = document.getElementById("pzSyncStatus");
+$("pzToggleImport").onclick = () => { $("pzSyncBox").classList.toggle("hidden"); $("pzSyncStatus").textContent = ""; };
+$("pzApplySync").onclick = () => {
   try {
-    const incoming = decodeSyncCode(raw);
+    const incoming = decodeSyncCode($("pzSyncInput").value);
     let merged = 0;
     for (const [id, c] of Object.entries(incoming)) {
       const mine = cards[id];
       if (!mine || c.last > mine.last || (c.last === mine.last && c.box > mine.box)) { cards[id] = c; merged++; }
     }
-    saveCards();
-    stEl.innerHTML = `<span style="color:#81b64c" class="font-bold">Merged ${merged} updated drill(s)!</span>`;
-    loadPuzzle(pzIdx);
-  } catch (err) {
-    stEl.innerHTML = `<span style="color:#fa412d">Invalid sync code (${esc(err.message)}).</span>`;
-  }
+    saveCards(); loadPuzzle(pzIdx);
+    $("pzSyncStatus").textContent = `${merged} ${merged === 1 ? "drill" : "drills"} updated.`;
+  } catch (err) { $("pzSyncStatus").textContent = `That code doesn't work: ${err.message}`; }
 };
-
-document.getElementById("pzSimHere").onclick = () => {
+$("pzSimHere").onclick = $("pzGoSim").onclick = () => {
   const pz = DATA.puzzles[pzIdx]; if (!pz) return;
-  const gi = DATA.games.findIndex(g => g.url === pz.url); setTab("review");
-  if (gi >= 0) { loadGame(gi, Math.max(0, (pz.ply || 1) - 1)); startSim("bot"); }
-  else startSim("bot", pz);
+  const gi = DATA.games.findIndex(g => g.url === pz.url), back = document.body.dataset.tab;
+  setTab("review");
+  if (gi >= 0) { loadGame(gi, Math.max(0, (pz.ply || 1) - 1)); startSim("bot", null, back); }
+  else startSim("bot", pz, back);
 };
 
-// Boot directly on Guided Coach Plan!
-renderCoachPlan();
+// Boot
+wireBoard($("puzzleBoard")); wireBoard($("replayBoard"));
+renderCoachPlan(); renderDailySet(); renderReviewWeek();
 setPeriod("weekly");
 initReviewTab();
-setPzFilter("due");
+pressOnly(".pz-filter", "data-pz-filter", "due");
 if (DATA.puzzles.length) loadPuzzle(filteredPuzzleIndices()[0] || 0);
 setTab("coach");
 </script>
