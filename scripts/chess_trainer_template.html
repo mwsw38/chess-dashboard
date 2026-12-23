@@ -230,7 +230,7 @@ nav button[aria-selected="true"] { color: var(--ink); border-color: var(--hot); 
   <div class="wrap" style="padding-top:8px"><h2>What’s costing you the most right now</h2><div class="cols3" id="coachPriorities"></div></div>
 </section>
 <section id="tab-drills" class="hidden">
-  <div class="band hidden" id="wonWrap"><h2>Win these again</h2><p class="soft">You were winning here and didn’t win. Beat the bot from the same spot: give mate, or still be ahead by 3 after 12 moves.</p><div class="wons" id="wonList"></div></div>
+  <div class="band hidden" id="wonWrap"><h2>Win these again</h2><p class="soft">You were winning here and didn’t win. Beat the bot from the same spot: give mate, or still be ahead by 3 after 12 moves.</p><div class="wons" id="wonList"></div><button id="wonMore" style="margin-top:24px"></button></div>
 </section>
 
 <section id="tab-review" class="hidden">
@@ -820,7 +820,7 @@ function renderGameCards(el, limit) {
 // =========================================================================
 $("hdrTitle").textContent = DATA.username;
 document.title = `${DATA.username}: chess trainer`;
-$("hdrSub").textContent = `Updated ${DATA.generated_vienna}. ${DATA.games.length} games checked by Stockfish at depth ${DATA.sf_depth}, ${DATA.puzzles.length} drills from your own mistakes.`;
+$("hdrSub").textContent = `Updated ${DATA.generated_vienna}. ${((DATA.periods.rolling || {}).all || {}).sf_games_n || 0} games checked by Stockfish at depth ${DATA.sf_depth}, the last ${DATA.games.length} to replay, ${DATA.puzzles.length} drills from your own mistakes.`;
 {
   const all = (DATA.periods.rolling || {}).all || {}, curve = (all.rating_curve || []).map(p => p[1]);
   const now = ((DATA.periods.weekly || {}).all || {}).rating_latest || all.rating_latest || "";
@@ -1407,15 +1407,21 @@ function judgeWon() {
     else if (simGoal.moves >= WON_MOVES && lead >= WON_AHEAD) endWon(true, lead >= 1450 ? "You have a forced mate." : `${simGoal.moves} moves on, you are ahead by ${(lead / 100).toFixed(1)}.`);
   }
 }
+let wonShown = 6;
 function renderWonList() {
   $("wonWrap").classList.toggle("hidden", !DATA.won.length);
-  $("wonList").innerHTML = DATA.won.map((w, i) => {
+  // Due first, then new, a handful at a time: each one draws a board.
+  const rank = w => (!isDue(w) ? 2 : cards[w.id] ? 0 : 1), order = DATA.won.map((_, i) => i).sort((a, b) => rank(DATA.won[a]) - rank(DATA.won[b]) || a - b), shown = order.slice(0, wonShown);
+  $("wonMore").classList.toggle("hidden", shown.length === order.length); $("wonMore").textContent = `Show more (${order.length - shown.length} left)`;
+  $("wonList").innerHTML = shown.map(i => {
+    const w = DATA.won[i];
     const c = cards[w.id], when = !c ? "New" : isMastered(w) ? "Mastered" : isDue(w) ? "Due today" : `Back on ${new Date(c.due + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
     const end = w.result_code === "timeout" ? "Lost on time" : w.outcome === "draw" ? "Only a draw" : w.result_code === "checkmated" ? "Got mated" : "Lost";
     return `<button class="fix" data-won="${i}"><div class="board mini" id="wonBoard${i}"></div><div><h3>Against ${esc(w.opp_name)}</h3><p>You were ${lead(w.lead_cp)}. ${end}${w.clk !== null && w.clk < 30 ? `, with ${fmtClk(w.clk)} left here` : ""}.</p><p class="${c && !isMastered(w) && isDue(w) ? "t-good" : ""}">${when}</p></div></button>`;
   }).join("");
-  DATA.won.forEach((w, i) => renderBoard($("wonBoard" + i), parseFEN(w.fen_before), { flipped: w.color === "black" }));
+  shown.forEach(i => renderBoard($("wonBoard" + i), parseFEN(DATA.won[i].fen_before), { flipped: DATA.won[i].color === "black" }));
 }
+$("wonMore").onclick = () => { wonShown += 12; renderWonList(); };
 $("wonList").onclick = e => { const b = e.target.closest("[data-won]"); if (b) startWon(DATA.won[b.dataset.won], "drills"); };
 
 async function startSim(mode, drill = null, returnTab = null, from = null) {

@@ -806,7 +806,7 @@ def _compute_period_stats(
                 "wins": sum(1 for x in gs if x["outcome"] == "win"),
                 "draws": sum(1 for x in gs if x["outcome"] == "draw"),
                 "losses": sum(1 for x in gs if x["outcome"] == "loss"),
-                "sure": coaching.gap_is_real(_score_rate(gs), len(gs), _score_rate(rest), len(rest)),
+                "sure": len(gs) >= 10 and coaching.gap_is_real(_score_rate(gs), len(gs), _score_rate(rest), len(rest)),
             }
         )
     openings.sort(key=lambda x: (x["score_pct"], -x["games"]))
@@ -1062,29 +1062,30 @@ def _build_coach_plan(
         }))
 
     # Won games that were not won
-    leads = [s for s in game_stats if s.get("had_lead")][:60]
+    leads = [s for s in game_stats if s.get("had_lead")][:300]
     slipped = [s for s in leads if s["outcome"] != "win"]
     if len(leads) >= 10 and len(slipped) >= 3:
         on_time = sum(s["result_code"] == "timeout" for s in slipped)
+        drawn = sum(s["outcome"] == "draw" for s in slipped)
         add(
             100 * len(slipped) / len(leads) + 40,
             "Win the games you are winning",
             f"In {len(leads)} checked games you were clearly ahead for a while. {len(slipped)} of them you did not win"
-            + (f", {on_time} of those on time." if on_time else "."),
+            + f": {drawn} ended in a draw and {len(slipped) - drawn} were lost, {on_time} of those on time.",
             ["Trade pieces when you are ahead, not pawns.",
-             "Before each move, look at what your opponent threatens.",
+             "Before each move, look at what your opponent threatens, and that they still have a legal move.",
              "Keep 30 seconds in hand. A simple good move beats a slow perfect one."],
             "Play a won position", "won", "",
         )
 
     # Losses on time
-    losses = rolling.get("losses") or 0
-    flagged = (rolling.get("loss_mechanisms") or {}).get("timeout", 0)
+    recent = [s for s in game_stats[:100] if s["outcome"] == "loss"]
+    losses, flagged = len(recent), sum(s["result_code"] == "timeout" for s in recent)
     if losses >= 20 and flagged / losses >= 0.1:
         add(
             100 * flagged / losses + 30,
             "Stop losing on time",
-            f"{flagged} of your {losses} losses were on the clock, whatever the position was.",
+            f"{flagged} of the {losses} losses in your last 100 games were on the clock, whatever the position was.",
             ["Play 3+2 or 5+3 instead of 3+0. Two seconds a move is enough to finish a won game.",
              "Play the first eight moves in under 30 seconds.",
              "Under 30 seconds, take the safe move you see first."],
