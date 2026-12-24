@@ -2,7 +2,7 @@ name: Daily Stockfish Chess Dashboard (go_lose_fast)
 
 on:
   schedule:
-    # 20:30 UTC = 21:30 CET / 22:30 CEST (Vienna) every evening
+    # Queued for 20:30 UTC; GitHub often starts it hours late, so it lands overnight in Vienna
     - cron: "30 20 * * *"
   workflow_dispatch:
     inputs:

@@ -1,9 +1,9 @@
 # Chess Insights & Game Review (`go_lose_fast`)
 
-Automated Daily & Weekly Stockfish 16 Chess.com analyzer, Game Review replayer, clock-pressure diagnostic, and interactive blunder simulator.
+Automated Daily & Weekly Stockfish Chess.com analyzer, Game Review replayer, clock-pressure diagnostic, and interactive blunder simulator.
 
 - **Live dashboard:** https://mwsw38.github.io/chess-dashboard/
-- **Schedule:** Automatically refreshed every evening at 21:30 CET (`20:30 UTC`) via GitHub Actions with Stockfish 16.
+- **Schedule:** Refreshed once a day via GitHub Actions. It is queued for 20:30 UTC, but GitHub often starts it hours late, so expect new data overnight (Vienna time).
 - **Today:** the next due drill on a playable board (drag or tap), a five-step daily set, upcoming reviews, the rating goal with a weekly checklist, recent games as swing graphs, turning points and top leaks.
 - **Games:** move-by-move review with a scrubbable evaluation graph, "fix this move" challenges, and play-on against in-browser **Stockfish 19 WASM** (1400/1600/1800/full strength).
 - **Drills:** permanent drill bank, spaced repetition after 1/3/7/21 days, near-equal moves accepted, three levels of hints, won positions to win again against the bot, progress sent to another device as a link.
