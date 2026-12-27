@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+import accuracy
 import coaching
 
 
@@ -39,6 +40,8 @@ DRAW_RESULTS = {"agreed", "repetition", "stalemate", "insufficient", "50move", "
 LOSS_RESULTS = {"checkmated", "resigned", "timeout", "abandoned", "lose"}
 
 MATE_CP_CAP = 1500
+ENGINE_THREADS = 2
+ENGINE_HASH_MB = 256
 INACCURACY_CP = 100
 MISTAKE_CP = 200
 BLUNDER_CP = 300
@@ -207,25 +210,9 @@ def normalize_games(raw_games: list[dict[str, Any]], username: str, time_classes
 # Accuracy % + Clock Parsing + Stockfish Game Review Engine
 # ---------------------------------------------------------------------------
 
-def win_prob(cp: int) -> float:
-    """Convert centipawns to expected win % (0–100), standard Chess.com/Lichess logistic."""
-    clamped = max(-1500, min(1500, cp))
-    return 50.0 + 50.0 * (2.0 / (1.0 + math.exp(-0.00368208 * clamped)) - 1.0)
-
-
-def move_accuracy_pct(cp_before: int, cp_after: int, matched_best: bool) -> float:
-    if matched_best:
-        return 100.0
-    wp_b = win_prob(cp_before)
-    wp_a = win_prob(cp_after)
-    delta = max(0.0, wp_b - wp_a)
-    acc = 103.1668 * math.exp(-0.04354 * delta) - 3.1669
-    return max(0.0, min(100.0, acc))
-
-
 def find_stockfish_binary(explicit: str | None = None) -> str | None:
-    if explicit and Path(explicit).exists():
-        return explicit
+    if explicit:
+        return explicit if Path(explicit).exists() else None
     candidates = [
         shutil.which("stockfish"),
         "/usr/games/stockfish",
@@ -237,6 +224,23 @@ def find_stockfish_binary(explicit: str | None = None) -> str | None:
         if c and Path(c).exists():
             return c
     return None
+
+
+def open_engine(stockfish_path: str) -> Any:
+    """Start Stockfish. Its evaluation network is part of the binary, so no .nnue file is needed."""
+    import chess.engine
+
+    engine = chess.engine.SimpleEngine.popen_uci(stockfish_path)
+    engine.configure({"Threads": ENGINE_THREADS, "Hash": ENGINE_HASH_MB})
+    return engine
+
+
+def engine_name(stockfish_path: str) -> str:
+    engine = open_engine(stockfish_path)
+    try:
+        return engine.id.get("name", "Stockfish")
+    finally:
+        engine.quit()
 
 
 def _score_to_cp_and_label(score_obj: Any, pov_white: bool) -> tuple[int, str, int | None]:
@@ -271,7 +275,7 @@ def _clock_bucket(clk_before: float | None) -> str:
 
 
 def _analyze_single_game_stockfish(
-    engine: Any, game_rec: dict[str, Any], depth: int, movetime: float | None = None
+    engine: Any, game_rec: dict[str, Any], nodes: int, depth: int | None = None
 ) -> dict[str, Any] | None:
     import chess
     import chess.engine
@@ -286,12 +290,11 @@ def _analyze_single_game_stockfish(
 
     board = pgn_game.board()
     my_white = game_rec["color"] == "white"
-    limit = chess.engine.Limit(time=movetime) if movetime else chess.engine.Limit(depth=depth)
+    limit = chess.engine.Limit(depth=depth) if depth else chess.engine.Limit(nodes=nodes)
 
     cpls: list[int] = []
-    accs: list[float] = []
+    scored: list[dict[str, Any]] = []
     phase_cpls: dict[str, list[int]] = defaultdict(list)
-    phase_accs: dict[str, list[float]] = defaultdict(list)
     events: list[dict[str, Any]] = []
     class_counts = Counter()
     ply_records: list[dict[str, Any]] = []
@@ -371,9 +374,8 @@ def _analyze_single_game_stockfish(
         if board.is_checkmate():
             phase = _move_phase(fullmove)
             cpls.append(0)
-            accs.append(100.0)
+            scored.append({"fullmove": fullmove, "phase": phase, "before": cp_before, "after": MATE_CP_CAP, "best": True})
             phase_cpls[phase].append(0)
-            phase_accs[phase].append(100.0)
             class_counts["Best"] += 1
             last_white_cp = MATE_CP_CAP if my_white else -MATE_CP_CAP
             last_white_lbl = "M0#" if my_white else "-M0#"
@@ -407,14 +409,12 @@ def _analyze_single_game_stockfish(
 
         matched_best = played_san == best_san
         cp_loss = 0 if matched_best else max(0, cp_before - cp_after)
-        m_acc = move_accuracy_pct(cp_before, cp_after, matched_best)
         decided = (cp_before >= 600 and cp_after >= 500) or (cp_before <= -600 and cp_after <= -600)
 
         phase = _move_phase(fullmove)
         cpls.append(cp_loss)
-        accs.append(m_acc)
+        scored.append({"fullmove": fullmove, "phase": phase, "before": cp_before, "after": cp_after, "best": matched_best})
         phase_cpls[phase].append(cp_loss)
-        phase_accs[phase].append(m_acc)
 
         missed_mate = (not matched_best) and (mate_before is not None and mate_before > 0) and (mate_after is None or mate_after <= 0)
         allowed_mate = (not matched_best) and (mate_before is None or mate_before > 0) and (mate_after is not None and mate_after < 0)
@@ -517,10 +517,12 @@ def _analyze_single_game_stockfish(
         "result_code": game_rec["result_code"],
         "opening": game_rec["opening"],
         "moves": game_rec["moves"],
-        "accuracy": round(statistics.mean(accs), 1),
+        **accuracy.score_game(scored),
+        "scoring": accuracy.VERSION,
+        # Enough to score the game again under other rules without running the engine.
+        "evals": " ".join(f"{m['before']},{m['after']}{'*' if m['best'] else ''}" for m in scored),
         "acpl": round(statistics.mean(cpls), 1),
         "phase_acpl": {p: round(statistics.mean(v), 1) for p, v in phase_cpls.items() if v},
-        "phase_acc": {p: round(statistics.mean(v), 1) for p, v in phase_accs.items() if v},
         "clk_at_30": clk_at_move_30,
         "counts": {
             "Best": class_counts["Best"],
@@ -571,9 +573,9 @@ def verify_drill_event(engine: Any, event: dict[str, Any], depth: int = DRILL_VE
     played = engine.analyse(board, limit, root_moves=[chess.Move.from_uci(event["played_uci"])])
     played_cp = _score_to_cp_and_label(played["score"], me_white)[0]
     best_cp = max(cp for _, cp in lines)
-    drop = win_prob(best_cp) - win_prob(played_cp)
+    drop = accuracy.win_pct(best_cp) - accuracy.win_pct(played_cp)
 
-    accept = [uci for uci, cp in lines if win_prob(best_cp) - win_prob(cp) <= DRILL_ACCEPT_WP]
+    accept = [uci for uci, cp in lines if accuracy.win_pct(best_cp) - accuracy.win_pct(cp) <= DRILL_ACCEPT_WP]
     best_known = event["best_uci"] in accept
     if best_known:
         accept.remove(event["best_uci"])
@@ -601,9 +603,8 @@ def verify_new_drills(games: list[dict[str, Any]], stockfish_path: str) -> None:
     ]
     if not todo:
         return
-    engine = chess.engine.SimpleEngine.popen_uci(stockfish_path)
+    engine = open_engine(stockfish_path)
     try:
-        engine.configure({"Threads": 2, "Hash": 128})
         for event in todo:
             verify_drill_event(engine, event)
     finally:
@@ -617,6 +618,14 @@ def merge_drill_bank(*sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
         for drill in source:
             bank[drill["id"]] = {k: drill.get(k) for k in DRILL_FIELDS}
     return sorted(bank.values(), key=lambda d: (-(d.get("end_time") or 0), d.get("ply") or 0))
+
+
+def read_previous(path: Path | None) -> dict[str, Any]:
+    """What the last run published, or nothing if there is no usable file."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8")) if path else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
 
 
 def load_seed(name: str) -> Any:
@@ -636,28 +645,23 @@ def merge_by(key: str, *sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def run_stockfish_batch(
     games: list[dict[str, Any]],
     stockfish_path: str,
-    depth: int,
+    nodes: int,
     max_games: int,
-    threads: int = 2,
-    hash_mb: int = 128,
+    depth: int | None = None,
 ) -> list[dict[str, Any]]:
     import chess.engine
 
     target_games = games[-max_games:] if max_games > 0 else games
     results: list[dict[str, Any]] = []
-    engine = chess.engine.SimpleEngine.popen_uci(stockfish_path)
+    engine = open_engine(stockfish_path)
     try:
-        try:
-            engine.configure({"Threads": threads, "Hash": hash_mb})
-        except Exception:
-            pass
         for idx, g in enumerate(target_games, 1):
             print(
                 f"  [Stockfish {idx}/{len(target_games)}] {g['time_class']} {g['color']} vs {g['opp_name']} ({g['outcome']}, {g['moves']}m)...",
                 file=sys.stderr,
                 flush=True,
             )
-            res = _analyze_single_game_stockfish(engine, g, depth=depth)
+            res = _analyze_single_game_stockfish(engine, g, nodes=nodes, depth=depth)
             if res:
                 results.append(res)
     finally:
@@ -778,6 +782,7 @@ def _compute_period_stats(
                 total_by[k, "n"] += n
     clk30_vals = [r["clk_at_30"] for r in sf_games if r.get("clk_at_30") is not None]
 
+    rated_acc = [r["accuracy"] for r in sf_games if r["accuracy"] is not None]  # very short games have none
     phase_acc = {}
     phase_acpl = {}
     for ph in ("Opening", "Middlegame", "Endgame"):
@@ -847,7 +852,7 @@ def _compute_period_stats(
         "sf_games_n": len(sf_games),
         "errors_by_clock": {k: [by_clock[k, "bad"], by_clock[k, "n"]] for k in ("low", "mid", "full")},
         "errors_by_think": {k: [by_think[k, "bad"], by_think[k, "n"]] for k in ("2", "5", "10", "more")},
-        "avg_accuracy": round(statistics.mean(r["accuracy"] for r in sf_games), 1) if sf_games else None,
+        "avg_accuracy": round(statistics.mean(rated_acc), 1) if rated_acc else None,
         "avg_acpl": round(statistics.mean(r["acpl"] for r in sf_games), 1) if sf_games else None,
         "phase_acc": phase_acc,
         "phase_acpl": phase_acpl,
@@ -985,9 +990,8 @@ def add_engine_lines(items: list[dict[str, Any]], stockfish_path: str) -> None:
     todo = [e for e in items if e.get("fen_before") and e.get("best_uci") and e.get("played_uci") and e.get("reply_uci") is None]
     if not todo:
         return
-    engine = chess.engine.SimpleEngine.popen_uci(stockfish_path)
+    engine = open_engine(stockfish_path)
     try:
-        engine.configure({"Threads": 2, "Hash": 128})
         for e in todo:
             e["reply_uci"], e["line_uci"] = coaching.engine_lines(
                 engine, chess.Board(e["fen_before"]), e["played_uci"], e["best_uci"], DRILL_VERIFY_DEPTH
@@ -1115,6 +1119,22 @@ def _build_coach_plan(
             tips, f"Drill {worst.lower()} mistakes", "drills_phase", worst,
         )
 
+    # Threats that were visible two or three moves ahead
+    import chess
+
+    costly = [e for g in analyzed_games for e in g.get("events", []) if e.get("reply_uci")]
+    ahead = sum(coaching.punished_after(chess.Board(e["fen_before"]), e["played_uci"], e["reply_uci"], e["eval_after"]) in (2, 3) for e in costly)
+    if len(costly) >= 20 and ahead >= 5:
+        add(
+            60 + 100 * ahead / len(costly),
+            "See the threat before it lands",
+            f"{ahead} of the {len(costly)} mistakes in your last {len(analyzed_games)} checked games were punished two or three moves later.",
+            ["After every opponent move ask: what would they play if they could move again?",
+             "Look at quiet moves too. A pawn push that attacks a piece is the one that slips through.",
+             "If you see a threat, deal with it now, not next move."],
+            "Drill threats", "drills_phase", "Threats",
+        )
+
     # An opening family that clearly scores worse than the rest
     leak = next((o for o in rolling.get("openings") or [] if o["sure"] and o["score_pct"] < 45 and o["games"] >= 10), None)
     if leak:
@@ -1217,7 +1237,7 @@ def build_report(
     all_games: list[dict[str, Any]],
     time_classes: set[str],
     sf_results: list[dict[str, Any]] | None = None,
-    sf_depth: int = 13,
+    engine_label: str = "Stockfish",
     only_new_count: int | None = None,
     raw_all_games: list[dict[str, Any]] | None = None,
 ) -> str:
@@ -1267,7 +1287,7 @@ def build_report(
         lines.extend(
             [
                 "",
-                f"## Stockfish Game Review (Depth {sf_depth}, {len(sf_results)} games)",
+                f"## Stockfish Game Review ({engine_label}, {len(sf_results)} games)",
                 "| Date | Color | vs Opponent | Result | Accuracy | ACPL | Move-30 Clock | ?? / ? | Link |",
                 "|---|---|---|---|---:|---:|---:|---:|---|",
             ]
@@ -1321,7 +1341,7 @@ def build_dashboard_payload(
     all_games: list[dict[str, Any]],
     time_classes: set[str],
     sf_results: list[dict[str, Any]],
-    sf_depth: int,
+    engine_label: str,
     existing_json: Path | None = None,
     raw_all_games: list[dict[str, Any]] | None = None,
     stockfish_path: str | None = None,
@@ -1356,8 +1376,12 @@ def build_dashboard_payload(
     # Older games are only checked for the stats and for won positions, so they add no drills.
     fresh = [g for g in all_analyzed + (backfill or []) if g.get("plies")]
     seed = load_seed("history-seed.json") or {"game_stats": [], "won_positions": []}
-    game_stats = merge_by("url", seed["game_stats"], prev.get("game_stats", []),
-                          [coaching.game_stat(g, evals_after_each_ply(g)) for g in fresh])
+    current = lambda rows: [r for r in rows if r.get("scoring") == accuracy.VERSION]  # never mix two ways of scoring
+    game_stats = merge_by("url", current(seed["game_stats"]), current(prev.get("game_stats", [])),
+                          current([coaching.game_stat(g, evals_after_each_ply(g)) for g in fresh]))
+    known_threats = merge_by("id", seed.get("threats", []), prev.get("threats", []))
+    events = {e["id"]: e for e in drill_bank + [e for g in all_analyzed for e in g.get("events", [])]}
+    threats = merge_by("id", known_threats, find_threats(list(events.values()), known_threats, stockfish_path))
     known_won = merge_by("id", seed["won_positions"], prev.get("won_positions", []))
     won_positions = merge_by("id", known_won, find_won_positions(fresh, {w["url"] for w in known_won}, stockfish_path))
 
@@ -1432,7 +1456,7 @@ def build_dashboard_payload(
     return {
         "username": username,
         "generated_vienna": datetime.now(LOCAL_TZ).strftime("%Y-%m-%d %H:%M %Z"),
-        "sf_depth": sf_depth,
+        "engine": engine_label,
         "time_classes": sorted(time_classes),
         "daily_volume": vol,
         "opening_first_mistakes": opening_fms,
@@ -1447,6 +1471,7 @@ def build_dashboard_payload(
         "drill_bank": drill_bank,
         "game_stats": game_stats,
         "won_positions": won_positions,
+        "threats": threats,
         "goal": goal,
     }
 
@@ -1461,10 +1486,30 @@ def find_won_positions(
     found = [w for w in found if w]
     if not found or not stockfish_path:
         return []
-    engine = chess.engine.SimpleEngine.popen_uci(stockfish_path)
+    engine = open_engine(stockfish_path)
     try:
-        engine.configure({"Threads": 2, "Hash": 128})
         return [w for w in found if coaching.verify_won_position(engine, w, DRILL_VERIFY_DEPTH)]
+    finally:
+        engine.quit()
+
+
+def find_threats(events: list[dict[str, Any]], known: list[dict[str, Any]], stockfish_path: str | None) -> list[dict[str, Any]]:
+    """New threat drills. Missing the same reply several times in one game gives one drill, not several."""
+    import chess.engine
+
+    ids = {t["id"] for t in known}
+    seen = {(t["url"], t["line_uci"][0]) for t in known}
+    found = []
+    for e in sorted(events, key=lambda e: e["ply"]):
+        t = coaching.find_threat(e) if e["id"] + "t" not in ids else None
+        if t and (t["url"], t["line_uci"][0]) not in seen:
+            seen.add((t["url"], t["line_uci"][0]))
+            found.append(t)
+    if not found or not stockfish_path:
+        return []
+    engine = open_engine(stockfish_path)
+    try:
+        return [t for t in found if coaching.verify_threat(engine, t, DRILL_VERIFY_DEPTH, accuracy.win_pct)]
     finally:
         engine.quit()
 
@@ -1566,13 +1611,18 @@ def pack_payload_for_html(payload: dict[str, Any], max_games: int = 24, max_puzz
     return {
         "username": payload["username"],
         "generated_vienna": payload["generated_vienna"],
-        "sf_depth": payload["sf_depth"],
+        "engine": payload["engine"],
         "daily_volume": payload["daily_volume"],
         "opening_first_mistakes": payload.get("opening_first_mistakes", []),
         "coach_plan": payload.get("coach_plan", {}),
         "periods": payload["periods"],
         "games": packed_games,
         "goal": payload.get("goal"),
+        "threats": [
+            [t["id"], t["fen"], t["color"][0], t["move_tag"], t["played_uci"], t["opp_name"], t["url"], t["ply"], t["clk"],
+             " ".join(t["accept"]), " ".join(t["line_uci"]), " ".join(t["line_san"]), t["hint"], t["why"]]
+            for t in payload.get("threats", [])[:120]
+        ],
         "won": [
             [w["id"], w["fen"], w["color"][0], w["opp_name"], w["outcome"], w["result_code"], w["lead_cp"], w["lead_moves"], w["clk"], w["url"]]
             for w in payload.get("won_positions", [])[:60]
@@ -1606,7 +1656,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--pgn", type=Path, default=None, help="Analyze a local PGN file instead of fetching live")
     parser.add_argument("--stockfish", action="store_true", help="Run real Stockfish move-by-move blunder analysis")
     parser.add_argument("--stockfish-bin", default=None, help="Explicit path to stockfish binary")
-    parser.add_argument("--depth", type=int, default=13, help="Stockfish search depth per move (default: 13)")
+    parser.add_argument("--nodes", type=int, default=150_000, help="Positions Stockfish looks at per move (default: 150000)")
+    parser.add_argument("--depth", type=int, default=None, help="Use a fixed search depth instead of --nodes")
     parser.add_argument("--max-sf-games", type=int, default=10, help="Max games to run through Stockfish per run (default: 10)")
     parser.add_argument("--backfill", type=int, default=0, help="Also check older games for the stats, up to this many games per run in total")
     parser.add_argument("--state-file", type=Path, default=None, help="JSON state file to track already-analyzed game URLs")
@@ -1650,10 +1701,15 @@ def main(argv: list[str] | None = None) -> int:
             return 2
 
         sf_targets = new_games if (args.only_new and args.state_file) else games
+        if sf_targets is new_games:
+            # The replayable games need their moves scored again when the scoring changes.
+            done = {g["url"]: g.get("scoring") for g in read_previous(args.json_out).get("analyzed_games", [])}
+            stale = [g for g in games[-KEEP_GAMES:] if g["url"] in done and done[g["url"]] != accuracy.VERSION]
+            sf_targets = sorted(new_games + stale, key=lambda g: g["end_time"])
         is_initial_seed = bool(args.state_file) and len(seen_set) == 0
         if sf_targets:
             sf_results = run_stockfish_batch(
-                sf_targets, stockfish_path=sf_bin, depth=args.depth, max_games=args.max_sf_games
+                sf_targets, stockfish_path=sf_bin, nodes=args.nodes, depth=args.depth, max_games=args.max_sf_games
             )
             if is_initial_seed:
                 for g in games:
@@ -1684,23 +1740,25 @@ def main(argv: list[str] | None = None) -> int:
             state.setdefault("seen_urls", []).append(g["url"])
         save_state(args.state_file, state)
 
+    label = (engine_name(sf_bin) if sf_bin else "Stockfish") + (f" at depth {args.depth}" if args.depth else f" with {args.nodes:,} positions per move")
+
     if args.stockfish and args.json_out and args.backfill > 0:
         # Quiet days leave room to check older games, until the 60-day stats rest on all of them.
         have = {r["url"] for r in sf_results}
         if args.json_out.exists():
-            have |= {r["url"] for r in json.loads(args.json_out.read_text(encoding="utf-8")).get("game_stats", [])}
-        have |= {r["url"] for r in (load_seed("history-seed.json") or {"game_stats": []})["game_stats"]}
+            have |= {r["url"] for r in read_previous(args.json_out).get("game_stats", []) if r.get("scoring") == accuracy.VERSION}
+        have |= {r["url"] for r in (load_seed("history-seed.json") or {"game_stats": []})["game_stats"] if r.get("scoring") == accuracy.VERSION}
         older = [g for g in games if g["url"] in seen_set and g["url"] not in have]
         room = max(0, args.backfill - len(sf_results))
         if older and room:
-            backfill = run_stockfish_batch(older, stockfish_path=sf_bin, depth=args.depth, max_games=room)
+            backfill = run_stockfish_batch(older, stockfish_path=sf_bin, nodes=args.nodes, depth=args.depth, max_games=room)
 
     payload = build_dashboard_payload(
         args.username,
         games,
         tclasses,
         sf_results,
-        sf_depth=args.depth,
+        engine_label=label,
         existing_json=args.json_out,
         raw_all_games=raw,
         stockfish_path=sf_bin,
@@ -1714,7 +1772,7 @@ def main(argv: list[str] | None = None) -> int:
             games,
             tclasses,
             sf_results=payload["analyzed_games"],
-            sf_depth=args.depth,
+            engine_label=label,
             only_new_count=only_new_cnt,
             raw_all_games=raw,
         )
@@ -1730,7 +1788,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.output or args.json_out or args.html_out:
         print(f"OK: rolling={len(games)} new_sf={len(sf_results)} -> {args.output or args.html_out}")
     else:
-        print(build_report(args.username, games, tclasses, sf_results=sf_results, sf_depth=args.depth, raw_all_games=raw))
+        print(build_report(args.username, games, tclasses, sf_results=sf_results, engine_label=label, raw_all_games=raw))
     return 0
 
 

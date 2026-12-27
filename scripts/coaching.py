@@ -219,11 +219,91 @@ def engine_lines(engine: Any, board: Any, played_uci: str, best_uci: str, depth:
 
 
 # ---------------------------------------------------------------------------
+# Threats: what the opponent could do two or three moves ahead
+# ---------------------------------------------------------------------------
+
+def _balance_path(board: Any, line: list[str]) -> list[int]:
+    """Material compared with the start after each half-move of `line`, for the side to move."""
+    import chess
+
+    me, b = board.turn, board.copy()
+
+    def total() -> int:
+        return sum(VALUES[p.piece_type] * (1 if p.color == me else -1) for p in b.piece_map().values())
+
+    start, out = total(), []
+    for uci in line:
+        mv = chess.Move.from_uci(uci)
+        if mv not in b.legal_moves:
+            break
+        b.push(mv)
+        out.append(total() - start)
+    return out
+
+
+def punished_after(board: Any, played_uci: str, reply_line: list[str], eval_after: str) -> int | None:
+    """How many opponent moves it takes until the mistake has cost material or allowed mate; None if it does not."""
+    if eval_after.startswith("-M"):
+        return int(re.sub(r"\D", "", eval_after) or 1)
+    line = [played_uci] + reply_line
+    if _line_facts(board, line)["net"] > -1:
+        return None
+    path = _balance_path(board, line)
+    # Look after each of the player's own answers, so a normal recapture is not a loss.
+    mine = range(2, len(path), 2)
+    first = next((i for i in mine if all(path[k] <= -1 for k in mine if k >= i)), None)
+    return first // 2 if first else None
+
+
+def find_threat(e: dict[str, Any]) -> dict[str, Any] | None:
+    """A 'what does your opponent threaten?' drill from a mistake that was punished two or three moves later."""
+    import chess
+
+    if not e.get("reply_uci"):
+        return None
+    board = chess.Board(e["fen_before"])
+    after = punished_after(board, e["played_uci"], e["reply_uci"], e["eval_after"])
+    if after not in (2, 3) or e["reply_uci"][0][2:4] == e["played_uci"][2:4]:
+        return None  # simply taking the piece that just moved is not a hidden threat
+    note = explain(board, e["played_uci"], e["best_uci"], e["reply_uci"], e["line_uci"], e["eval_before"], e["eval_after"])
+    if not note:
+        return None
+    best_san = board.san(chess.Move.from_uci(e["best_uci"]))
+    board.push(chess.Move.from_uci(e["played_uci"]))
+    reply = chess.Move.from_uci(e["reply_uci"][0])
+    hint = ("It starts with a check." if board.gives_check(reply) else "It starts with a capture." if board.is_capture(reply)
+            else "It starts with a quiet move: no check, no capture. Look for a move that attacks something.")
+    fen, sans = board.fen(), []
+    for uci in e["reply_uci"][:6]:
+        mv = chess.Move.from_uci(uci)
+        sans.append(board.san(mv))
+        board.push(mv)
+    return {
+        "id": e["id"] + "t", "url": e["url"], "ply": e["ply"], "end_time": e.get("end_time"), "fen": fen, "color": e["color"],
+        "move_tag": e["move_tag"], "played_uci": e["played_uci"], "opp_name": e["opp_name"], "clk": e.get("clk_before"),
+        "line_uci": e["reply_uci"][:6], "line_san": sans, "hint": hint,
+        "why": f"{note['why_bad']} Better was {best_san}.",
+    }
+
+
+def verify_threat(engine: Any, t: dict[str, Any], depth: int, win_prob: Any) -> bool:
+    """Keep it only if few replies punish the move, and store all of those that do."""
+    import chess
+    import chess.engine
+
+    infos = engine.analyse(chess.Board(t["fen"]), chess.engine.Limit(depth=depth), multipv=5)
+    moves = [(i["pv"][0].uci(), win_prob(i["score"].relative.score(mate_score=1500))) for i in infos if i.get("pv")]
+    good = [m for m, wp in moves if moves[0][1] - wp <= 5]
+    t["accept"] = [t["line_uci"][0]] + [m for m in good if m != t["line_uci"][0]]
+    return t["line_uci"][0] in good and len(good) <= 2
+
+
+# ---------------------------------------------------------------------------
 # Long-term history: a small record per checked game, kept for good
 # ---------------------------------------------------------------------------
 
 STAT_FIELDS = ("url", "end_time", "time_class", "color", "outcome", "result_code", "accuracy", "acpl",
-               "phase_acc", "phase_acpl", "clk_at_30")
+               "phase_acc", "phase_acpl", "clk_at_30", "scoring", "evals")
 
 
 def _bucket(v: float, edges: tuple[tuple[float, str], ...], last: str) -> str:

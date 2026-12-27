@@ -10,10 +10,10 @@ on:
         description: "Max new games to analyze with Stockfish"
         required: false
         default: "20"
-      depth:
-        description: "Stockfish search depth"
+      nodes:
+        description: "Positions Stockfish looks at per move"
         required: false
-        default: "13"
+        default: "150000"
 
 permissions:
   contents: write
@@ -25,35 +25,47 @@ concurrency:
 jobs:
   update-dashboard:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Checkout chess-dashboard
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Install Stockfish and python-chess
+      - name: Keep the Stockfish download between runs
+        id: engine
+        uses: actions/cache@v4
+        with:
+          path: ~/engine
+          key: stockfish-19-linux-x86-64-universal
+
+      - name: Install Stockfish 19 and python-chess
         timeout-minutes: 10
+        env:
+          # The official build. It picks the fastest instructions for the CPU itself and has its network built in.
+          URL: https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz
+          SHA256: 9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f
         run: |
-          # The package mirror sometimes hangs, so give each try two minutes and try again.
-          for try in 1 2 3; do
-            if sudo timeout -k 10 120 apt-get update -qq && sudo timeout -k 10 120 apt-get install -y -qq stockfish \
-              && timeout 60 python3 -m pip install -q chess; then exit 0; fi
-            echo "Install attempt $try failed, trying again"
-            sleep 10
-          done
-          exit 1
+          if [ ! -x ~/engine/stockfish ]; then
+            mkdir -p ~/engine
+            curl -fsSL --retry 4 --retry-all-errors --max-time 120 -o sf.tar.gz "$URL"
+            echo "$SHA256  sf.tar.gz" | sha256sum -c -
+            tar -xzf sf.tar.gz -O stockfish/stockfish-linux-x86-64-universal > ~/engine/stockfish
+            chmod +x ~/engine/stockfish
+            rm sf.tar.gz
+          fi
+          timeout 60 python3 -m pip install -q chess
 
       - name: Run Stockfish analyzer and rebuild index.html
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: |
-          DEPTH="${{ github.event.inputs.depth || '13' }}"
+          NODES="${{ github.event.inputs.nodes || '150000' }}"
           MAX_GAMES="${{ github.event.inputs.max_games || '20' }}"
           python3 scripts/analyze_chess.py \
             --username go_lose_fast \
             --months 2 \
             --time-class rapid,blitz \
-            --stockfish --depth "$DEPTH" --max-sf-games "$MAX_GAMES" --backfill "$MAX_GAMES" \
+            --stockfish --stockfish-bin ~/engine/stockfish --nodes "$NODES" --max-sf-games "$MAX_GAMES" --backfill "$MAX_GAMES" \
             --only-new --state-file data/chess-state.json \
             --json-out data/chess-data.json \
             --html-out index.html
