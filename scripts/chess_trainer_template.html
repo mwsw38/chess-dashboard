@@ -204,9 +204,10 @@ nav button[aria-selected="true"] { color: var(--ink); border-color: var(--hot); 
     <div class="panel only-drills">
       <div class="row between"><h2>Your drills</h2><span class="soft" id="pzMasteryBadge"></span></div>
       <div class="row" style="margin-top:12px">
-        <button data-pz-filter="due" class="pz-filter">Due</button><button data-pz-filter="Opening" class="pz-filter">Opening</button><button data-pz-filter="Middlegame" class="pz-filter">Middlegame</button><button data-pz-filter="Endgame" class="pz-filter">Endgame</button><button data-pz-filter="mastered" class="pz-filter">Mastered</button><button data-pz-filter="all" class="pz-filter">All</button>
+        <button data-pz-filter="due" class="pz-filter">Due</button><button data-pz-filter="Threats" class="pz-filter">Threats</button><button data-pz-filter="Opening" class="pz-filter">Opening</button><button data-pz-filter="Middlegame" class="pz-filter">Middlegame</button><button data-pz-filter="Endgame" class="pz-filter">Endgame</button><button data-pz-filter="mastered" class="pz-filter">Mastered</button><button data-pz-filter="all" class="pz-filter">All</button>
       </div>
       <div id="pzList" class="pzlist"></div>
+      <p class="soft sm" id="pzLook" style="margin-top:12px"></p>
       <div class="row tools"><button id="pzCopySync">Send progress to another device</button><button id="pzToggleImport">Paste a code</button><button id="pzResetAll">Reset progress</button></div>
       <p class="soft sm" id="pzSaved" style="margin-top:10px"></p>
       <div id="pzSyncBox" class="hidden stack" style="margin-top:14px">
@@ -342,13 +343,23 @@ function unpackPuzzle(p) {
     coach: unpackCoach(p[18]), accept: p[19] ? p[19].split(" ") : [p[7]], packed: p,
   };
 }
+// "What does your opponent threaten?": the position after your move, with your opponent to play.
+function unpackThreat(t) {
+  const line = t[10].split(" "), names = t[11].split(" ");
+  return {
+    id: t[0], threat: true, severity: "Mistake", phase: "Threats", fen_before: t[1], color: t[2] === "w" ? "white" : "black",
+    move_tag: t[3], played_uci: t[4], opp_name: t[5], url: t[6], ply: t[7], clk_before: t[8],
+    best: names[0], best_uci: line[0], accept: t[9].split(" "), pv_san: names, eval_before: "", eval_after: "", opening: "",
+    coach: { motif: "", hint_idea: t[12], why_bad: t[13], best_idea: t[13], pv_uci: line }, packed: t,
+  };
+}
 // Compares from/to squares only, since the board always promotes to a queen.
 const isAccepted = (uci, accept) => accept.some(a => a.slice(0, 4) === uci.slice(0, 4));
 
 const DATA = {
   username: PACKED.username,
   generated_vienna: PACKED.generated_vienna,
-  sf_depth: PACKED.sf_depth,
+  engine: PACKED.engine || "Stockfish",
   daily_volume: PACKED.daily_volume || [],
   opening_first_mistakes: PACKED.opening_first_mistakes || [],
   coach_plan: PACKED.coach_plan || {},
@@ -365,7 +376,7 @@ const DATA = {
       coach: unpackCoach(p[10]), accept: p[11] ? p[11].split(" ") : [p[3]],
     }))
   })),
-  puzzles: (PACKED.puzzles || []).map(unpackPuzzle),
+  puzzles: [...(PACKED.puzzles || []).map(unpackPuzzle), ...(PACKED.threats || []).map(unpackThreat)],
   goal: PACKED.goal || null,
   // Positions you were winning in a game you did not win. They share the drills' review schedule.
   won: (PACKED.won || []).map(w => ({
@@ -807,7 +818,7 @@ function swingHTML(g) {
 }
 const outcomeCls = o => (o === "win" ? "t-win" : o === "loss" ? "t-hot" : "soft");
 function renderGameCards(el, limit) {
-  el.innerHTML = DATA.games.slice(0, limit).map((g, i) => `<div class="game" data-gi="${i}"><button class="open" aria-label="Open game against ${esc(g.opp_name)}"></button><div class="top"><span>${esc(g.opp_name)}</span><span class="${outcomeCls(g.outcome)}">${esc(g.outcome)}</span></div><small>${g.end_time ? new Date(g.end_time * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " : ""}${g.accuracy}% accuracy</small><div class="swing">${swingHTML(g)}</div></div>`).join("") || `<p class="soft">Your games show up here after the next update.</p>`;
+  el.innerHTML = DATA.games.slice(0, limit).map((g, i) => `<div class="game" data-gi="${i}"><button class="open" aria-label="Open game against ${esc(g.opp_name)}"></button><div class="top"><span>${esc(g.opp_name)}</span><span class="${outcomeCls(g.outcome)}">${esc(g.outcome)}</span></div><small>${g.end_time ? new Date(g.end_time * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " : ""}${g.accuracy === null ? "too short to rate" : `${g.accuracy}% accuracy`}</small><div class="swing">${swingHTML(g)}</div></div>`).join("") || `<p class="soft">Your games show up here after the next update.</p>`;
   el.onclick = e => {
     const card = e.target.closest(".game"), dot = e.target.closest(".bd");
     if (!card) return;
@@ -820,7 +831,7 @@ function renderGameCards(el, limit) {
 // =========================================================================
 $("hdrTitle").textContent = DATA.username;
 document.title = `${DATA.username}: chess trainer`;
-$("hdrSub").textContent = `Updated ${DATA.generated_vienna}. ${((DATA.periods.rolling || {}).all || {}).sf_games_n || 0} games checked by Stockfish at depth ${DATA.sf_depth}, the last ${DATA.games.length} to replay, ${DATA.puzzles.length} drills from your own mistakes.`;
+$("hdrSub").textContent = `Updated ${DATA.generated_vienna}. ${((DATA.periods.rolling || {}).all || {}).sf_games_n || 0} games checked by ${DATA.engine}, the last ${DATA.games.length} to replay, ${DATA.puzzles.length} drills from your own mistakes.`;
 {
   const all = (DATA.periods.rolling || {}).all || {}, curve = (all.rating_curve || []).map(p => p[1]);
   const now = ((DATA.periods.weekly || {}).all || {}).rating_latest || all.rating_latest || "";
@@ -1160,7 +1171,7 @@ function loadGame(idx, jumpPly = 0) {
   for (const pl of g.plies || []) { const res = applyUCI(st, pl.uci); st = res ? res.state : cloneState(st); replayStates.push(st); }
   curPly = Math.max(0, Math.min(jumpPly, replayStates.length - 1));
   $("gameExternalLink").href = g.url || "#";
-  $("reviewHeader").innerHTML = `<strong>${esc(g.opp_name)}</strong> (${g.opp_rating}), you were ${g.color}. ${g.accuracy}% accuracy, <strong class="${outcomeCls(g.outcome)}">${esc(g.outcome)}</strong>. ${esc(g.opening)}.`;
+  $("reviewHeader").innerHTML = `<strong>${esc(g.opp_name)}</strong> (${g.opp_rating}), you were ${g.color}. ${g.accuracy === null ? "too short to rate" : `${g.accuracy}% accuracy`}, <strong class="${outcomeCls(g.outcome)}">${esc(g.outcome)}</strong>. ${esc(g.opening)}.`;
   document.querySelectorAll("#reviewGames .game").forEach(c => c.classList.toggle("cur", Number(c.dataset.gi) === idx));
   renderEvalGraph(g); renderMoveList(g); renderReplayBoard();
 }
@@ -1616,7 +1627,19 @@ const pzSeen = new Set();    // drills whose answer was shown since the page was
 
 {
   const listed = new Set(DATA.puzzles.map(p => p.id)), kept = readStore(KEPT_KEY);
-  for (const p of Array.isArray(kept) ? kept : []) if (Array.isArray(p) && !listed.has(p[0])) DATA.puzzles.push(unpackPuzzle(p));
+  for (const p of Array.isArray(kept) ? kept : []) if (Array.isArray(p) && !listed.has(p[0])) DATA.puzzles.push(String(p[0]).endsWith("t") ? unpackThreat(p) : unpackPuzzle(p));
+  // New drills alternate between finding your move and seeing your opponent's.
+  let own = 0, theirs = 0;
+  for (const p of DATA.puzzles) p.order = p.threat ? 2 * theirs++ + 1 : 2 * own++;
+}
+
+// Whether each threat was seen at the first try: tells a missing habit from missing pattern knowledge.
+const LOOK_KEY = `chess_first_looks_v1_${DATA.username}`, firstLooks = readStore(LOOK_KEY) || {};
+function renderLooks() {
+  const v = Object.values(firstLooks), n = v.length, ok = v.filter(Boolean).length, pct = n ? ok / n * 100 : 0;
+  $("pzLook").classList.toggle("hidden", !DATA.puzzles.some(p => p.threat));
+  $("pzLook").innerHTML = !n ? "Solve 10 threat drills to learn whether you miss threats because you don’t see them or because you don’t look." : n < 10 ? `Threats seen at the first try: <strong>${ok} of ${n}</strong>. After 10 this tells you whether to work on seeing them or on looking for them.`
+    : `Threats seen at the first try: <strong>${ok} of ${n}</strong>. ${pct >= 75 ? "You see them when you look, so in games the habit is missing: ask what they threaten before every move." : pct >= 50 ? "You see some of them. Keep drilling, and ask what they threaten before every move." : "Seeing them is the hard part, so these drills are your best training."}`;
 }
 
 function isMastered(p) { const c = cards[p.id]; return !!c && c.box >= MASTERED_BOX; }
@@ -1625,6 +1648,7 @@ function isDue(p) { const c = cards[p.id]; return !c || (!isMastered(p) && c.due
 function gradeDrill(p, result) {
   if (!isDue(p)) return;
   const box = (cards[p.id] || { box: 0 }).box;
+  if (p.threat && !(p.id in firstLooks)) { firstLooks[p.id] = result === "clean" ? 1 : 0; try { localStorage.setItem(LOOK_KEY, JSON.stringify(firstLooks)); } catch {} }
   if (result === "clean") cards[p.id] = { box: box + 1, due: dayFromToday(REVIEW_DAYS[box] || 0), last: todayKey() };
   else cards[p.id] = { box: result === "idea" ? box : 0, due: dayFromToday(1), last: todayKey() };
   saveCards();
@@ -1639,7 +1663,7 @@ function filteredPuzzleIndices() {
   // Due reviews first (oldest first), then new drills (newest game first), then the rest.
   const rank = i => (!isDue(P(i)) ? 2 : cards[P(i).id] ? 0 : 1);
   const dueOf = i => (cards[P(i).id] || { due: "" }).due;
-  all.sort((a, b) => rank(a) - rank(b) || (dueOf(a) < dueOf(b) ? -1 : dueOf(a) > dueOf(b) ? 1 : a - b));
+  all.sort((a, b) => rank(a) - rank(b) || (dueOf(a) < dueOf(b) ? -1 : dueOf(a) > dueOf(b) ? 1 : P(a).order - P(b).order));
   if (pzFilter === "due") return all.filter(i => isDue(P(i)));
   if (pzFilter === "mastered") return all.filter(i => isMastered(P(i)));
   return pzFilter === "all" ? all : all.filter(i => P(i).phase === pzFilter);
@@ -1663,6 +1687,8 @@ function renderPuzzleStatus() {
   $("pzCostPiece").textContent = $("pzCostShow").textContent = due ? "counts as missed" : "just practice now";
   $("pzHints").classList.toggle("hidden", pzSolved); $("pzAfter").classList.toggle("hidden", !pzSolved);
   $("pzNext").classList.toggle("hidden", pzSolved);
+  ["pzSimHere", "pzGoSim", "pzWhyBad"].forEach(id => $(id).classList.toggle("hidden", !!pz.threat));
+  renderLooks();
   $("pzLeft").textContent = left ? `${left} due or new` : "nothing else is due";
 }
 function say(cls, html) { const fb = $("pzFeedback"); fb.className = "say " + cls; fb.innerHTML = html; }
@@ -1678,6 +1704,12 @@ function loadPuzzle(idx) {
   const winning = /^\+M|^\+?([2-9]|\d\d)\./.test(pz.eval_before);
   $("pzHeadline").textContent = `You played ${pz.move_tag.replace(/^\d+\.+\s*/, "")} here. ${winning ? "What wins instead?" : "What’s better?"}`;
   $("pzContext").innerHTML = `${pz.color === "white" ? "White" : "Black"} to move against <strong>${esc(pz.opp_name)}</strong>.${has(pz.clk_before) ? ` You had <strong>${fmtClk(pz.clk_before)}</strong> left${has(spent) ? ` and spent <strong>${Math.round(spent)} ${Math.round(spent) === 1 ? "second" : "seconds"}</strong>` : ""}.` : ""}`;
+  if (pz.threat) {
+    const them = pz.color === "white" ? "Black" : "White";
+    pzLastMove = pz.played_uci;
+    $("pzHeadline").textContent = `You just played ${pz.move_tag.replace(/^\d+\.+\s*/, "")}. How does ${them} punish it?`;
+    $("pzContext").innerHTML = `Play <strong>${them}’s</strong> best move for <strong>${esc(pz.opp_name)}</strong>. It pays off two or three moves later.`;
+  }
   $("pzExtLink").href = pz.url || "#";
   say("", ""); renderPuzzleStatus(); renderPuzzleList(); renderPuzzleBoard();
 }
@@ -1687,7 +1719,7 @@ function renderPuzzleList() {
   el.innerHTML = idxs.map(i => {
     const p = DATA.puzzles[i], c = cards[p.id];
     const when = !c ? "new" : isMastered(p) ? "mastered" : c.due <= today ? "due" : new Date(c.due + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-    return `<button data-pzi="${i}" ${i === pzIdx ? 'aria-current="true"' : ""}><span>${esc(p.move_tag)}</span><small>${when}</small></button>`;
+    return `<button data-pzi="${i}" ${i === pzIdx ? 'aria-current="true"' : ""}><span>${p.threat ? "After " : ""}${esc(p.move_tag)}</span><small>${when}</small></button>`;
   }).join("");
   if (!idxs.length) el.textContent = pzFilter === "due" ? "Nothing due today. Come back tomorrow, or pick another filter to practise." : "No drills here yet.";
 }
@@ -1721,10 +1753,11 @@ function onPuzzleClick(sq) {
       : pzHelp === "idea" ? "Solved with a hint, so it comes back tomorrow."
       : `Comes back on ${new Date(cards[pz.id].due + "T12:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}.`;
     const pv = (pz.pv_san || []).slice(0, 5).join(" ");
-    say("ok", `<b>${exact ? `${esc(pz.best)}, that's it` : `Correct. Just as good as ${esc(pz.best)}`}</b><div class="soft">${esc(cNote.best_idea || "")}${pv ? ` The line goes <strong>${esc(pv)}</strong>.` : ""}</div><div>${esc(outcome)}</div>`);
+    say("ok", `<b>${exact ? `${esc(pz.best)}, ${pz.threat ? "that’s the threat" : "that's it"}` : `Correct. Just as good as ${esc(pz.best)}`}</b><div class="soft">${esc(cNote.best_idea || "")}${pv ? ` The line goes <strong>${esc(pv)}</strong>.` : ""}</div><div>${esc(outcome)}</div>`);
   } else {
     gradeDrill(pz, "failed"); shakeBoard($("puzzleBoard"));
-    if (match.uci.slice(0, 4) === pz.played_uci.slice(0, 4)) {
+    if (pz.threat) say("bad", `<b>That’s not the threat</b><div class="soft">You tried ${squares(match.uci)}. Something hurts more. Look two or three moves ahead.</div>`);
+    else if (match.uci.slice(0, 4) === pz.played_uci.slice(0, 4)) {
       pzBadSq = match.uci.slice(2, 4);
       say("bad", `<b>That's the move you played</b><div class="soft">${esc(cNote.why_bad || "")} Try another one.</div>`);
     } else say("bad", `<b>Not strong enough</b><div class="soft">You tried ${squares(match.uci)}. There is something better, or ask for an idea.</div>`);
